@@ -24,6 +24,7 @@ class SingleSiteTemplateTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $site = Site::sole();
+        $this->assertSame('Oficina Norte', $site->name);
         $this->assertEqualsCanonicalizing(
             ['pagina-inicial', 'projetos', 'equipa', 'artigos', 'contactos'],
             $site->collections()->pluck('handle')->all(),
@@ -53,11 +54,11 @@ class SingleSiteTemplateTest extends TestCase
         $this->withToken($key)->getJson('/api/v1/content/artigos?include=autor')
             ->assertOk()
             ->assertJsonCount(3, 'data')
-            ->assertJsonPath('data.0.data.autor.data.nome', 'Ana Silva');
+            ->assertJsonPath('data.0.data.autor.data.nome', 'Inês Moreira');
 
         $this->withToken($key)->getJson('/api/v1/content/contactos')
             ->assertOk()
-            ->assertJsonPath('data.data.email', 'ola@example.com');
+            ->assertJsonPath('data.data.email', 'ola@oficinanorte.pt');
     }
 
     public function test_sites_cannot_be_created_or_deleted_through_the_api(): void
@@ -109,6 +110,6 @@ class SingleSiteTemplateTest extends TestCase
 
     public function test_the_demo_website_works_before_any_content_exists(): void
     {
-        $this->get('/')->assertOk()->assertSee('Ainda não há conteúdo publicado.');
+        $this->get('/')->assertOk()->assertSee('Ainda não há nada publicado.');
     }
 }

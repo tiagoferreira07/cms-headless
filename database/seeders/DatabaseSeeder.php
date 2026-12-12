@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $site = Site::current();
-        $site->update(['domains' => ['localhost']]);
+        $site->update(['name' => config('cms.site.demo_name'), 'domains' => ['localhost']]);
 
         $admin = $this->user('Administrador', 'admin@example.test');
         $admin->forceFill(['is_super_admin' => true])->save();
