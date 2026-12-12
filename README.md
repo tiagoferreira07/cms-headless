@@ -52,6 +52,8 @@ O script cria o `.env`, gera a chave da app, arranca os contentores, instala as 
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
 
+O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks e a publicação agendada precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
+
 Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
 
 ### Painel de administração
@@ -193,7 +195,7 @@ Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir u
 - **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
 - **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
 
-Os webhooks precisam de um worker da fila e do agendador a correr:
+Os webhooks precisam de um worker da fila e do agendador a correr. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
 
 ```bash
 php artisan queue:work

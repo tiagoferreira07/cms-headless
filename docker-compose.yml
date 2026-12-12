@@ -14,6 +14,47 @@ services:
       redis:
         condition: service_started
 
+  # Runs queued jobs (webhook deliveries). Restarts until vendor/ and the
+  # database are ready. Code changes need: docker compose restart queue
+  queue:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: ["php", "/var/www/html/artisan", "queue:work"]
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 10s
+
+  # Runs scheduled commands every minute (cms:publish-scheduled).
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
   db:
     image: postgres:17-alpine
     environment:
