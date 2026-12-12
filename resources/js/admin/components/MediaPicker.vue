@@ -1,0 +1,130 @@
+<template>
+    <div class="flex flex-col gap-2">
+        <div v-if="selected.length" class="flex flex-wrap gap-2">
+            <div v-for="item in selected" :key="item.id" class="flex items-center gap-3 rounded-ui border border-line p-2">
+                <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="h-16 w-24 rounded-[3px] bg-hover object-cover" />
+                <span v-else class="flex h-16 w-24 items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
+                <span class="flex flex-col gap-1">
+                    <span class="max-w-56 truncate font-mono text-xs">{{ item.filename }}</span>
+                    <span v-if="item.width" class="handle">{{ item.width }}×{{ item.height }}</span>
+                    <button type="button" class="self-start text-xs text-danger hover:underline" @click="removeItem(item.id)">Remover</button>
+                </span>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : 'Escolher da Media' }}</button>
+        </div>
+
+        <dialog ref="dialog" class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line p-0 backdrop:bg-black/40" @close="open = false">
+            <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+                <h2 class="font-semibold">Media</h2>
+                <div class="flex items-center gap-2">
+                    <label class="btn cursor-pointer">
+                        {{ uploading ? 'A enviar…' : 'Enviar ficheiro' }}
+                        <input type="file" class="sr-only" :accept="accept === 'image' ? 'image/*' : undefined" @change="upload" />
+                    </label>
+                    <button type="button" class="btn" @click="dialog.close()">Fechar</button>
+                </div>
+            </div>
+            <p v-if="uploadError" class="px-5 pt-3 text-sm text-danger">{{ uploadError }}</p>
+            <div class="grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 overflow-y-auto p-5">
+                <button
+                    v-for="item in library"
+                    :key="item.id"
+                    type="button"
+                    class="flex flex-col gap-1.5 rounded-ui border p-1.5 text-left"
+                    :class="modelIds.includes(item.id) ? 'border-accent bg-accent-soft' : 'border-line hover:border-ink'"
+                    @click="choose(item)"
+                >
+                    <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px] bg-hover object-cover" />
+                    <span v-else class="flex aspect-[4/3] w-full items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
+                    <span class="truncate font-mono text-[11px]">{{ item.filename }}</span>
+                </button>
+                <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">Ainda não há ficheiros. Envia o primeiro.</p>
+            </div>
+        </dialog>
+    </div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { api } from '../api';
+
+const props = defineProps({
+    modelValue: { type: [String, Array], default: null },
+    siteId: { type: String, required: true },
+    multiple: { type: Boolean, default: false },
+    accept: { type: String, default: 'any' },
+});
+const emit = defineEmits(['update:modelValue']);
+
+const dialog = ref(null);
+const open = ref(false);
+const library = ref([]);
+const known = ref({});
+const uploading = ref(false);
+const uploadError = ref('');
+
+const modelIds = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : props.modelValue ? [props.modelValue] : []));
+const selected = computed(() => modelIds.value.map((id) => known.value[id]).filter(Boolean));
+
+const isImage = (item) => item.mime_type?.startsWith('image/');
+const extension = (item) => item.filename.split('.').pop().toUpperCase();
+
+function remember(items) {
+    for (const item of items) {
+        known.value[item.id] = item;
+    }
+}
+
+watch(modelIds, async (ids) => {
+    const missing = ids.filter((id) => !known.value[id]);
+    if (missing.length) {
+        remember((await api(`/sites/${props.siteId}/media`, { query: { ids: missing.join(',') } })).data);
+    }
+}, { immediate: true });
+
+async function openLibrary() {
+    open.value = true;
+    dialog.value.showModal();
+    const result = await api(`/sites/${props.siteId}/media`, { query: { type: props.accept === 'image' ? 'image' : undefined } });
+    library.value = result.data;
+    remember(result.data);
+}
+
+function choose(item) {
+    if (props.multiple) {
+        const ids = modelIds.value.includes(item.id) ? modelIds.value.filter((id) => id !== item.id) : [...modelIds.value, item.id];
+        emit('update:modelValue', ids);
+    } else {
+        emit('update:modelValue', item.id);
+        dialog.value.close();
+    }
+}
+
+function removeItem(id) {
+    emit('update:modelValue', props.multiple ? modelIds.value.filter((x) => x !== id) : null);
+}
+
+async function upload(event) {
+    const file = event.target.files[0];
+    if (!file) {
+        return;
+    }
+    uploading.value = true;
+    uploadError.value = '';
+    try {
+        const form = new FormData();
+        form.append('file', file);
+        const item = await api(`/sites/${props.siteId}/media`, { method: 'POST', body: form });
+        library.value.unshift(item);
+        remember([item]);
+        choose(item);
+    } catch (e) {
+        uploadError.value = e.field('file') || e.message;
+    } finally {
+        uploading.value = false;
+        event.target.value = '';
+    }
+}
+</script>

@@ -1,0 +1,44 @@
+/** The field types the API accepts (App\Fields\FieldTypes), with labels for the builder. */
+export const FIELD_TYPES = [
+    { type: 'text', label: 'Texto curto' },
+    { type: 'textarea', label: 'Texto longo' },
+    { type: 'richtext', label: 'Texto formatado' },
+    { type: 'number', label: 'Número' },
+    { type: 'boolean', label: 'Sim / Não' },
+    { type: 'date', label: 'Data' },
+    { type: 'datetime', label: 'Data e hora' },
+    { type: 'email', label: 'Email' },
+    { type: 'url', label: 'Link' },
+    { type: 'select', label: 'Escolha' },
+    { type: 'media', label: 'Imagem / ficheiro' },
+    { type: 'relation', label: 'Relação' },
+    { type: 'json', label: 'JSON' },
+    { type: 'blocks', label: 'Blocos' },
+];
+
+/** Default options when a field of that type is added. */
+export function defaultOptions(type) {
+    return { select: { choices: ['opcao_1'] }, media: { accept: 'image' }, relation: { collection: '' } }[type] ?? {};
+}
+
+/** An example value for the API preview. */
+export function exampleValue(field) {
+    const o = field.options ?? {};
+    const many = (v) => (o.multiple ? [v] : v);
+    return {
+        text: 'Texto',
+        textarea: 'Texto mais longo…',
+        richtext: '<p>Texto <strong>formatado</strong></p>',
+        number: o.integer ? 2025 : 9.5,
+        boolean: true,
+        date: '2026-12-12',
+        datetime: '2026-12-12T14:00:00Z',
+        email: 'ola@exemplo.pt',
+        url: 'https://exemplo.pt',
+        select: many(o.choices?.[0] ?? 'opcao'),
+        media: many({ url: '…/imagem.jpg', alt: '…', width: 1600, height: 1067 }),
+        relation: many('01a2…'),
+        json: {},
+        blocks: [{ type: o.blocks?.[0] ?? 'texto', data: {} }],
+    }[field.type];
+}

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+/** Admin accounts. Only super admins manage them. */
+class UserController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $this->requireSuperAdmin($request);
+
+        return response()->json(User::orderBy('name')->paginate(50));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $this->requireSuperAdmin($request);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', Password::min(12)->letters()->numbers()],
+            'is_super_admin' => ['sometimes', 'boolean'],
+        ]);
+
+        $user = User::create($data);
+        $user->forceFill(['is_super_admin' => $data['is_super_admin'] ?? false])->save();
+
+        return response()->json($user, 201);
+    }
+
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $this->requireSuperAdmin($request);
+
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['sometimes', Password::min(12)->letters()->numbers()],
+            'is_super_admin' => ['sometimes', 'boolean'],
+        ]);
+
+        if (isset($data['is_super_admin']) && ! $data['is_super_admin'] && $user->is($request->user())) {
+            abort(422, 'You cannot remove your own super admin rights.');
+        }
+
+        $user->fill($data);
+        if (array_key_exists('is_super_admin', $data)) {
+            $user->is_super_admin = $data['is_super_admin'];
+        }
+        $user->save();
+
+        if (isset($data['password'])) {
+            $user->tokens()->delete(); // sign out everywhere after a password change
+        }
+
+        return response()->json($user);
+    }
+
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        $this->requireSuperAdmin($request);
+        abort_if($user->is($request->user()), 422, 'You cannot delete your own account.');
+
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json(null, 204);
+    }
+}

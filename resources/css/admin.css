@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+@source '../js/admin/**/*.vue';
+@source '../views/admin.blade.php';
+
+@theme {
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+    --color-canvas: #f3f3f0;
+    --color-ink: #141414;
+    --color-muted: #5a5a55;
+    --color-line: #e3e3df;
+    --color-control: #cfcfca;
+    --color-hover: #ecece8;
+    --color-accent: #c2410c;
+    --color-accent-soft: #fdf0e8;
+    --color-danger: #b42318;
+    --color-ok: #2f7d3b;
+
+    --radius-ui: 4px;
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-ui border border-control bg-white px-3.5 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .btn-primary {
+        @apply border-ink bg-ink text-white hover:bg-black;
+    }
+    .btn-danger {
+        @apply text-danger;
+    }
+    .input {
+        @apply w-full rounded-ui border border-control bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-ink focus:ring-1 focus:ring-ink;
+    }
+    .card {
+        @apply rounded-ui border border-line bg-white;
+    }
+    .label {
+        @apply flex flex-col gap-1.5 text-sm font-medium;
+    }
+    .handle {
+        @apply font-mono text-xs text-muted;
+    }
+    .tag {
+        @apply rounded-[3px] border border-line bg-[#fafaf8] px-1.5 py-0.5 font-mono text-xs;
+    }
+    .th {
+        @apply border-b border-line px-4 py-2.5 text-left text-xs font-medium text-muted;
+    }
+    .td {
+        @apply border-b border-line px-4 py-3 align-middle;
+    }
+}

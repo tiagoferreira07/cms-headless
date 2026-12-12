@@ -1,0 +1,38 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { loadSites, loadUser, session } from './session';
+
+const routes = [
+    { path: '/admin/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { guest: true } },
+    { path: '/admin', name: 'home', component: () => import('./views/HomeView.vue') },
+    { path: '/admin/sites', name: 'sites', component: () => import('./views/SitesView.vue') },
+    { path: '/admin/users', name: 'users', component: () => import('./views/UsersView.vue') },
+    { path: '/admin/s/:siteId', name: 'site', component: () => import('./views/HomeView.vue') },
+    { path: '/admin/s/:siteId/content/:collectionId', name: 'entries', component: () => import('./views/EntriesView.vue') },
+    { path: '/admin/s/:siteId/content/:collectionId/new', name: 'entry.new', component: () => import('./views/EntryEditView.vue') },
+    { path: '/admin/s/:siteId/content/:collectionId/:entryId', name: 'entry.edit', component: () => import('./views/EntryEditView.vue') },
+    { path: '/admin/s/:siteId/collections', name: 'collections', component: () => import('./views/CollectionsView.vue') },
+    { path: '/admin/s/:siteId/collections/new', name: 'collection.new', component: () => import('./views/CollectionBuilderView.vue') },
+    { path: '/admin/s/:siteId/collections/:collectionId', name: 'collection.edit', component: () => import('./views/CollectionBuilderView.vue') },
+    { path: '/admin/s/:siteId/media', name: 'media', component: () => import('./views/MediaView.vue') },
+    { path: '/admin/s/:siteId/api-keys', name: 'api-keys', component: () => import('./views/ApiKeysView.vue') },
+    { path: '/admin/s/:siteId/webhooks', name: 'webhooks', component: () => import('./views/WebhooksView.vue') },
+    { path: '/admin/s/:siteId/members', name: 'members', component: () => import('./views/MembersView.vue') },
+    { path: '/admin/:pathMatch(.*)*', redirect: '/admin' },
+];
+
+export const router = createRouter({ history: createWebHistory(), routes });
+
+router.beforeEach(async (to) => {
+    if (!session.loaded) {
+        await loadUser();
+    }
+    if (!session.user && !to.meta.guest) {
+        return { name: 'login', query: to.fullPath !== '/admin' ? { next: to.fullPath } : {} };
+    }
+    if (session.user && to.meta.guest) {
+        return { name: 'home' };
+    }
+    if (session.user && !session.sites.length) {
+        await loadSites();
+    }
+});

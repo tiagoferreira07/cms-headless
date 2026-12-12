@@ -1,0 +1,102 @@
+# @cms-headless/client
+
+Cliente para a API pública do CMS, mais a verificação da assinatura dos webhooks. Não tem dependências e funciona em Node 18+, no browser, em Next.js, Nuxt, Deno, Bun e edge runtimes.
+
+## Instalar
+
+Enquanto não for publicado no npm, instala a partir da pasta:
+
+```bash
+npm install ../cms-headless/packages/cms-client
+```
+
+Para publicar: tira `"private": true` do `package.json`, muda o `name` para o teu âmbito npm e corre `npm publish`.
+
+## Ler conteúdo
+
+```js
+import { createClient } from '@cms-headless/client';
+
+const cms = createClient({
+  url: 'https://cms.exemplo.pt',
+  apiKey: process.env.CMS_API_KEY, // cms_… (painel › Chaves de API)
+});
+
+// Lista com filtros, ordenação e paginação
+const { data, meta } = await cms.list('projetos', {
+  filter: { categoria: 'web', ano: { gte: 2025 } },
+  sort: ['-ano', 'titulo'],
+  perPage: 12,
+  page: 1,
+  fields: ['titulo', 'imagem'],
+});
+
+// Um registo pelo slug ou id (null se não existir ou não estiver publicado)
+const projeto = await cms.get('projetos', 'website-para-pastelaria', { include: ['autor'] });
+
+// Um singleton
+const contactos = await cms.single('contactos');
+
+// Todos os registos, página a página
+for await (const entry of cms.all('projetos')) {
+  console.log(entry.slug);
+}
+
+// Esquema das coleções do site
+const collections = await cms.collections();
+```
+
+Filtros: `{ campo: valor }` (igual), `{ campo: { gte: 10 } }` (operadores `eq ne gt gte lt lte contains in null`), `{ campo: ['a', 'b'] }` (um de) e `{ campo: null }` (vazio).
+
+Os erros chegam como `CmsError`, com `status`, `message` e `errors` (os erros de validação por campo).
+
+### Tipos (TypeScript)
+
+```ts
+type Projeto = { titulo: string; ano: number; imagem: import('@cms-headless/client').Media | null };
+const { data } = await cms.list<Projeto>('projetos');
+data[0].data.titulo; // string
+```
+
+### Next.js (App Router)
+
+```js
+const cms = createClient({
+  url: process.env.CMS_URL,
+  apiKey: process.env.CMS_API_KEY,
+  fetchOptions: { next: { revalidate: 300, tags: ['cms'] } },
+});
+```
+
+Usa a chave só no servidor (Server Components, route handlers). Uma chave com a permissão `preview` nunca deve ir para o browser.
+
+## Webhooks
+
+O CMS assina cada entrega com o segredo do webhook (`whsec_…`, mostrado uma vez no painel). Confirma sempre a assinatura antes de agir:
+
+```js
+// app/api/cms-webhook/route.js (Next.js)
+import { revalidateTag } from 'next/cache';
+import { verifyWebhook } from '@cms-headless/client/webhooks';
+
+export async function POST(request) {
+  const body = await request.text(); // o corpo em bruto, não request.json()
+  try {
+    const event = await verifyWebhook({ secret: process.env.CMS_WEBHOOK_SECRET, body, headers: request.headers });
+    if (event.event.startsWith('entry.')) revalidateTag('cms');
+    return new Response('ok');
+  } catch {
+    return new Response('invalid signature', { status: 401 });
+  }
+}
+```
+
+`verifyWebhook` recusa assinaturas erradas, corpos alterados e entregas com mais de 5 minutos (para impedir que um pedido capturado seja repetido). O `event.id` é igual em todas as tentativas de uma entrega, por isso podes usá-lo para ignorar duplicados.
+
+Eventos: `entry.created`, `entry.updated`, `entry.published`, `entry.unpublished`, `entry.deleted`, `collection.saved`, `collection.deleted`, `media.uploaded`, `media.deleted`, e `ping` (botão "Enviar teste"). O payload traz só ids e metadados, nunca o conteúdo: para isso, pede o registo pela API.
+
+## Testes
+
+```bash
+npm test
+```

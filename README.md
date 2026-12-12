@@ -1,0 +1,217 @@
+# CMS Headless
+
+CMS headless e multi-site em Laravel. Uma instância gere vários sites. Cada site tem as suas coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. Qualquer frontend (HTML/JS, React, Next.js, Vue…) lê o conteúdo pela API.
+
+## Stack
+
+- Laravel 13 · PHP 8.4
+- PostgreSQL 17 (JSONB para os campos dinâmicos). SQLite serve para desenvolver sem Docker e corre os testes.
+- Redis (cache, filas, limite de pedidos)
+- Sanctum (tokens do painel de administração)
+
+## Arrancar
+
+### Com Docker
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan storage:link
+```
+
+A app fica em http://localhost:8080 e os emails de teste em http://localhost:8025.
+
+### Sem Docker (PHP 8.4 + Composer)
+
+No `.env`, usa `DB_CONNECTION=sqlite` e apaga as outras linhas `DB_*`. Depois:
+
+```bash
+composer install
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
+
+### Painel de administração
+
+O painel é uma app Vue 3 em `/admin` (ex.: http://localhost:8000/admin). Precisa de Node 20 ou mais recente para compilar:
+
+```bash
+npm install
+npm run build      # ou "npm run dev" enquanto desenvolves
+```
+
+O painel entra com um cookie de sessão (httpOnly), por isso nunca há tokens guardados no browser. Os tokens Sanctum continuam disponíveis para scripts e integrações.
+
+O seeder cria dados de demonstração **só fora de produção**: o admin `admin@example.test` com a palavra-passe `password`, um site "Demo" com a coleção "Projects", e uma chave de API que aparece no terminal.
+
+Em produção, cria o primeiro admin assim:
+
+```bash
+php artisan cms:admin tu@exemplo.pt --name="O teu nome"
+```
+
+## Testes
+
+```bash
+php artisan test
+```
+
+## Conceitos
+
+| Conceito | O que é |
+|---|---|
+| **Site** | Um projeto ou cliente. Tudo o resto pertence a um site. |
+| **Membro** | Um utilizador num site, com o papel `owner` (gere tudo), `editor` (edita conteúdo e media) ou `viewer` (só vê). O **super admin** vê todos os sites e cria sites e utilizadores. |
+| **Coleção** | Um tipo de conteúdo ("Projetos", "Blog"), do tipo `collection` (vários registos) ou `singleton` (um só, ex.: "Contactos"). |
+| **Campo** | `text`, `textarea`, `richtext`, `number`, `boolean`, `date`, `datetime`, `email`, `url`, `select`, `media`, `relation`, `json`, `blocks` |
+| **Registo** | O conteúdo de uma coleção. Fica em JSON (`entries.data`), validado pelos campos da coleção. Cada gravação cria uma revisão (guardam-se as últimas 50). |
+| **Chave de API** | Dá ao frontend acesso de leitura a um site. Habilidades: `read`, e `preview` para ver também rascunhos. |
+
+Criar uma coleção nova **não altera a base de dados**: só se acrescentam linhas em `collections` e `fields`.
+
+## API pública (`/api/v1`)
+
+Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs.
+
+```
+GET /api/v1/collections                      coleções e campos do site
+GET /api/v1/content/{coleção}                lista (ou o objeto, num singleton)
+GET /api/v1/content/{coleção}/{slug-ou-id}   um registo
+```
+
+Parâmetros da lista:
+
+| Parâmetro | Exemplo |
+|---|---|
+| Filtro (igual) | `filter[category]=web` |
+| Operadores | `filter[year][gte]=2025` — `eq ne gt gte lt lte contains in null` |
+| Vários valores | `filter[category][in]=web,app` |
+| Ordenação | `sort=-published_at,title` (`-` = descendente) |
+| Paginação | `page=2&per_page=20` (máx. 100) |
+| Escolher campos | `fields=title,image` |
+| Expandir relações | `include=author` |
+| Rascunhos | `preview=1` (só com uma chave que tenha a habilidade `preview`) |
+
+Os campos `media` vêm já como objeto (`url`, `alt`, `width`, `height`…). Só se aceitam filtros e ordenações por campos da coleção ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.
+
+Exemplo em JavaScript:
+
+```js
+const res = await fetch('https://cms.exemplo.pt/api/v1/content/projects?sort=-year', {
+  headers: { Authorization: 'Bearer cms_xxxxxxxx_…' },
+});
+const { data, meta } = await res.json();
+```
+
+## API de administração (`/api/admin`)
+
+É a API que o painel usa. Começa com `POST /api/admin/login` (`email`, `password`), que devolve um token Sanctum válido por 7 dias. Os pedidos seguintes levam `Authorization: Bearer <token>`.
+
+```
+GET  me · POST logout
+     users                                          (super admin)
+     sites, sites/{site}
+     sites/{site}/members[/{user}]                  (owner)
+     sites/{site}/api-keys[/{id}]                   (owner; a chave só aparece ao criar)
+     sites/{site}/collections[/{id}]                (ver: todos; alterar: owner)
+     sites/{site}/collections/{id}/entries[/{id}]   (ver: todos; alterar: editor+)
+     …/entries/{id}/revisions · …/revisions/{id}/restore
+     sites/{site}/media[/{id}]                      (upload: campo "file")
+```
+
+Exemplo de criação de uma coleção:
+
+```json
+POST /api/admin/sites/{site}/collections
+{
+  "name": "Projetos",
+  "handle": "projetos",
+  "settings": { "slug_from": "titulo" },
+  "fields": [
+    { "handle": "titulo", "label": "Título", "type": "text", "is_required": true },
+    { "handle": "imagem", "label": "Imagem", "type": "media", "options": { "accept": "image" } },
+    { "handle": "link",   "label": "Link",   "type": "url" }
+  ]
+}
+```
+
+Na atualização, `fields` é a lista completa: os campos são sincronizados pelo `handle`, e os que faltam na lista são apagados.
+
+## Webhooks
+
+Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir um site estático (Vercel, Netlify) ou limpar uma cache. Configuram-se no painel, em **Webhooks** (só owners).
+
+- **Eventos:** `entry.created`, `entry.updated`, `entry.published`, `entry.unpublished`, `entry.deleted`, `collection.saved`, `collection.deleted`, `media.uploaded`, `media.deleted`. O botão "Enviar teste" manda um `ping`.
+- **`entry.published`** sai quando o registo fica visível na API, incluindo os agendados: o comando `cms:publish-scheduled` corre a cada minuto e anuncia cada registo uma única vez.
+- **Payload:** só ids e metadados (`site`, `entry.id`, `collection`, `slug`, `status`…), nunca o conteúdo, para que rascunhos não saiam por um webhook.
+- **Assinatura:** cabeçalhos `X-CMS-Event`, `X-CMS-Delivery` (igual nas novas tentativas), `X-CMS-Timestamp` e `X-CMS-Signature: sha256=HMAC_SHA256(segredo, "{timestamp}.{corpo}")`. O SDK verifica-a com `verifyWebhook()`.
+- **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
+- **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
+
+Os webhooks precisam de um worker da fila e do agendador a correr:
+
+```bash
+php artisan queue:work
+```
+
+```bash
+php artisan schedule:work
+```
+
+Em produção, o `queue:work` corre num supervisor (ou num serviço do Docker) e o agendador num cron com `* * * * * php artisan schedule:run`.
+
+## SDK em JavaScript
+
+Está em [`packages/cms-client`](packages/cms-client/README.md): um cliente para a API pública (`list`, `get`, `single`, `all`, `collections`, com tipos TypeScript) e o `verifyWebhook()`. Não tem dependências.
+
+```js
+import { createClient } from '@cms-headless/client';
+
+const cms = createClient({ url: 'https://cms.exemplo.pt', apiKey: process.env.CMS_API_KEY });
+const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, sort: '-ano' });
+```
+
+## Segurança
+
+- Palavras-passe com hash bcrypt. Mínimo de 12 caracteres, com letras e números.
+- Login limitado a 5 tentativas por minuto (por email e IP). Os tokens expiram. Mudar a palavra-passe termina todas as sessões.
+- Chaves de API guardadas só como hash SHA-256. Podem ser revogadas e ter data de expiração. Limite de 120 pedidos por minuto por chave.
+- Isolamento entre sites: a API pública obtém o site **a partir da chave**, nunca do URL. No painel, as rotas encadeadas (`scopeBindings`) impedem chegar a recursos de outro site através de um site teu. Quem não é membro de um site recebe 404.
+- O `richtext` e o texto dentro dos `blocks` são limpos com o Symfony HtmlSanitizer, que remove scripts, handlers `on*` e links `javascript:`.
+- Uploads: só tipos permitidos (sem SVG, que pode conter scripts), nomes de ficheiro aleatórios, uma pasta por site.
+- Filtros e ordenações só aceitam campos conhecidos, por isso nada do pedido chega ao SQL sem validação.
+
+## Estrutura
+
+```
+app/
+├── Actions/SaveEntry.php            criar/atualizar registos + revisões
+├── Fields/                          tipos de campo, validação, limpeza de HTML
+├── Http/Controllers/Admin/          API do painel
+resources/js/admin/                  painel Vue 3 (views/, components/, api.js, router.js)
+├── Http/Controllers/Api/V1/         API pública
+├── Http/Middleware/AuthenticateApiKey.php
+├── Jobs/SendWebhook.php             entrega assinada de um evento
+├── Webhooks/                        eventos e proteção dos URLs
+├── Models/                          Site, ApiKey, ContentCollection, Field, Entry, EntryRevision, Media, User
+└── Support/                         Role, EntryQuery (filtros), EntryPresenter (formato da resposta)
+config/cms.php                       limites e definições do CMS
+database/migrations/                 esquema
+docker/ · docker-compose.yml
+packages/cms-client/                 SDK em JavaScript
+tests/Feature/                       testes da API pública, de administração e dos webhooks
+```
+
+## Próximos marcos
+
+- [x] Painel de administração (Vue 3)
+- [ ] 2FA no login do painel
+- [ ] Redimensionamento de imagens e disco S3
+- [ ] Registo de atividade, backups, documentação OpenAPI, imagem Docker de produção
+- [x] SDK em JS e webhooks
+- [ ] Publicar o SDK no npm

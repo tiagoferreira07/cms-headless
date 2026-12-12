@@ -1,0 +1,26 @@
+{
+    "name": "@cms-headless/client",
+    "version": "0.1.0",
+    "description": "Client for the headless CMS public API, with webhook signature verification.",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.d.ts",
+            "default": "./src/index.js"
+        },
+        "./webhooks": {
+            "types": "./src/webhooks.d.ts",
+            "default": "./src/webhooks.js"
+        }
+    },
+    "files": ["src"],
+    "sideEffects": false,
+    "engines": {
+        "node": ">=18"
+    },
+    "scripts": {
+        "test": "node --test"
+    },
+    "license": "MIT"
+}

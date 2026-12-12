@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\SendWebhook;
+use App\Models\Site;
+use App\Models\Webhook;
+use App\Support\Role;
+use App\Webhooks\WebhookUrlGuard;
+use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+/** Webhooks of a site. The secret is shown only when it is created or rotated. */
+class WebhookController extends Controller
+{
+    public function index(Request $request, Site $site): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        return response()->json($site->webhooks()->latest()->get());
+    }
+
+    public function store(Request $request, Site $site): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        $webhook = new Webhook($this->validated($request));
+        $webhook->site()->associate($site);
+        $webhook->secret = Webhook::newSecret();
+        $webhook->save();
+
+        return response()->json(['webhook' => $webhook, 'secret' => $webhook->secret], 201);
+    }
+
+    public function update(Request $request, Site $site, Webhook $webhook): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        $webhook->update($this->validated($request, $webhook));
+
+        return response()->json($webhook);
+    }
+
+    public function destroy(Request $request, Site $site, Webhook $webhook): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        $webhook->delete();
+
+        return response()->json(null, 204);
+    }
+
+    public function rotateSecret(Request $request, Site $site, Webhook $webhook): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        $webhook->secret = Webhook::newSecret();
+        $webhook->save();
+
+        return response()->json(['secret' => $webhook->secret]);
+    }
+
+    /** Sends a "ping" event now, so the receiver can be checked. */
+    public function test(Request $request, Site $site, Webhook $webhook): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        SendWebhook::dispatch($webhook, 'ping', [
+            'id' => (string) Str::uuid(),
+            'event' => 'ping',
+            'occurred_at' => now()->toIso8601String(),
+            'site' => ['id' => $site->id, 'slug' => $site->slug],
+            'data' => ['message' => 'Test delivery from the CMS.'],
+        ]);
+
+        return response()->json(['message' => 'Test delivery queued.'], 202);
+    }
+
+    public function deliveries(Request $request, Site $site, Webhook $webhook): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::MANAGE);
+
+        return response()->json($webhook->deliveries()->limit(50)->get());
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?Webhook $webhook = null): array
+    {
+        $required = $webhook ? 'sometimes' : 'required';
+
+        return $request->validate([
+            'name' => [$required, 'string', 'max:100'],
+            'url' => [$required, 'string', 'url:http,https', 'max:2048', function (string $attribute, mixed $value, Closure $fail) {
+                if ($problem = WebhookUrlGuard::problem((string) $value)) {
+                    $fail($problem);
+                }
+            }],
+            'events' => ['sometimes', 'array', 'min:1'],
+            'events.*' => [Rule::in([...Webhook::EVENTS, '*'])],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+    }
+}
