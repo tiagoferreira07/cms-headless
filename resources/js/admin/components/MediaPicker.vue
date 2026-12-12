@@ -15,7 +15,7 @@
             <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : 'Escolher da Media' }}</button>
         </div>
 
-        <dialog ref="dialog" class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line p-0 backdrop:bg-black/40" @close="open = false">
+        <dialog ref="dialog" class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line bg-surface p-0 text-ink backdrop:bg-black/40" @close="open = false">
             <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
                 <h2 class="font-semibold">Media</h2>
                 <div class="flex items-center gap-2">

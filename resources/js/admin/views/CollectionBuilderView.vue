@@ -2,7 +2,7 @@
     <AppShell>
         <template #crumbs>
             <RouterLink :to="{ name: 'collections', params: { siteId } }" class="hover:text-ink">Coleções</RouterLink>
-            <span class="text-[#a3a39e]">/</span>
+            <span class="text-faint">/</span>
             <span class="text-ink">{{ isNew ? 'Nova coleção' : form.name }}</span>
         </template>
         <template #actions>
@@ -51,7 +51,7 @@
                         :key="field.key"
                         draggable="true"
                         class="flex min-h-12 items-center gap-3.5 rounded-ui border px-3.5 py-2"
-                        :class="[selectedKey === field.key ? 'border-accent bg-accent-soft' : 'border-line bg-white', dragKey === field.key ? 'opacity-50' : '', fieldHasError(index) ? 'border-danger' : '']"
+                        :class="[selectedKey === field.key ? 'border-accent bg-accent-soft' : 'border-line bg-surface', dragKey === field.key ? 'opacity-50' : '', fieldHasError(index) ? 'border-danger' : '']"
                         @dragstart="dragKey = field.key"
                         @dragend="dragKey = null"
                         @dragover.prevent="dragOver(index)"
@@ -68,14 +68,14 @@
                             <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30" :disabled="index === form.fields.length - 1" aria-label="Descer campo" @click="move(index, 1)">↓</button>
                         </span>
                     </div>
-                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-white p-6 text-center text-muted">Adiciona o primeiro campo abaixo.</p>
+                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-surface p-6 text-center text-muted">Adiciona o primeiro campo abaixo.</p>
                     <ErrorText :message="error?.field('fields')" />
                 </div>
 
-                <div class="flex flex-col gap-2 rounded-ui border border-dashed border-[#bdbdb7] p-3.5">
+                <div class="flex flex-col gap-2 rounded-ui border border-dashed border-control p-3.5">
                     <span class="text-[13px] text-muted">Adicionar campo</span>
                     <div class="flex flex-wrap gap-1.5">
-                        <button v-for="t in FIELD_TYPES" :key="t.type" type="button" class="rounded-ui border border-line bg-white px-2.5 py-1.5 text-[13px] hover:border-ink" :title="t.type" @click="addField(t.type)">
+                        <button v-for="t in FIELD_TYPES" :key="t.type" type="button" class="rounded-ui border border-line bg-surface px-2.5 py-1.5 text-[13px] hover:border-ink" :title="t.type" @click="addField(t.type)">
                             + {{ t.label }}
                         </button>
                     </div>
@@ -148,7 +148,7 @@
                     <button type="button" class="self-start py-1 text-[13px] text-danger hover:underline" @click="removeField(selected)">Remover campo</button>
                 </section>
 
-                <section class="flex flex-col gap-2.5 rounded-ui bg-ink p-4 text-[#e8e8e4]">
+                <section class="flex flex-col gap-2.5 rounded-ui bg-code p-4 text-[#e8e8e4]">
                     <span class="font-mono text-xs text-[#b5b5af]">GET /api/v1/content/{{ form.handle || '…' }}{{ form.kind === 'singleton' ? '' : '/…' }}</span>
                     <pre class="overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre-wrap">{{ preview }}</pre>
                 </section>

@@ -2,7 +2,7 @@
     <div class="flex min-h-screen flex-col md:flex-row">
         <aside class="flex w-full shrink-0 flex-col gap-6 px-3 pt-3 pb-3 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto">
             <RouterLink :to="{ name: 'home' }" class="flex items-center gap-2.5 rounded-ui px-2 py-1.5 hover:bg-hover">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-ink text-[12px] font-semibold text-white">{{ siteInitial }}</span>
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-ink text-[12px] font-semibold text-on-ink">{{ siteInitial }}</span>
                 <span class="flex min-w-0 flex-col leading-tight">
                     <span class="truncate text-[13.5px] font-semibold">{{ siteName }}</span>
                     <span class="truncate text-xs text-muted">{{ siteDomain }}</span>
@@ -61,7 +61,8 @@
                 </RouterLink>
             </nav>
 
-            <div class="mt-auto flex items-center gap-2.5 rounded-ui px-2 py-1.5">
+            <ThemeSwitch class="mx-2 mt-auto" />
+            <div class="-mt-3 flex items-center gap-2.5 rounded-ui px-2 py-1.5">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-control bg-surface text-[11px] font-semibold">{{ initials }}</span>
                 <span class="flex min-w-0 flex-1 flex-col leading-tight">
                     <span class="truncate text-[13px] font-medium">{{ session.user?.name }}</span>
@@ -95,6 +96,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import { can, loadCollections, roleIn, session } from '../session';
 import Icon from './ui/Icon.vue';
+import ThemeSwitch from './ui/ThemeSwitch.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -117,7 +119,7 @@ const roleLabel = computed(() => {
 function navClass(active) {
     return [
         'flex h-8 items-center gap-2.5 rounded-ui px-2 text-[13.5px] transition-colors',
-        active ? 'bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]' : 'text-[#3d3d41] hover:bg-hover [&_svg]:text-muted',
+        active ? 'bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]' : 'text-ink/85 hover:bg-hover [&_svg]:text-muted',
     ];
 }
 

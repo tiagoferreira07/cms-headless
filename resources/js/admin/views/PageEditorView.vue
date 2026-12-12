@@ -34,13 +34,16 @@
 
             <div class="flex items-center justify-end gap-2">
                 <span class="hidden text-xs text-muted lg:inline">{{ saveLabel }}</span>
+                <button type="button" class="btn btn-ghost btn-icon text-muted" :title="isDark ? 'Modo claro' : 'Modo escuro'" :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'" @click="setTheme(isDark ? 'light' : 'dark')">
+                    <Icon :name="isDark ? 'sun' : 'moon'" />
+                </button>
                 <a v-if="page?.status === 'published' && !demo.active" :href="page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
                 <button type="button" class="btn" :disabled="!canEdit || busy || !editor.dirty.value" @click="save()">Gravar</button>
                 <button type="button" class="btn btn-primary" :disabled="!page || !canEdit || busy" @click="publish">{{ page?.status === 'published' ? 'Publicar alterações' : 'Publicar' }}</button>
             </div>
         </header>
 
-        <div v-if="localDraft" class="flex shrink-0 items-center gap-3 border-b border-[#ecd9b8] bg-[#fdf6e9] px-4 py-2 text-[13px]">
+        <div v-if="localDraft" class="flex shrink-0 items-center gap-3 border-b border-notice-line bg-notice px-4 py-2 text-[13px]">
             <Icon name="clock" :size="15" class="text-warn" />
             <span class="flex-1">Este navegador tem alterações a esta página que não foram gravadas ({{ formatDate(localDraft.at) }}).</span>
             <button type="button" class="btn h-7" @click="recoverDraft">Recuperar</button>
@@ -175,8 +178,8 @@
                             <span class="eyebrow">Motores de busca</span>
                             <div class="rounded-ui border border-line bg-subtle p-3">
                                 <p class="truncate text-[12px] text-muted">{{ siteDomain }}{{ page.path }}</p>
-                                <p class="truncate text-[15px] text-[#1a3fb4]">{{ page.seo.title || page.title }}</p>
-                                <p class="line-clamp-2 text-[12.5px] text-[#4d4d52]">{{ page.seo.description || 'Sem descrição: os motores de busca escolhem um excerto da página.' }}</p>
+                                <p class="truncate text-[15px] text-accent">{{ page.seo.title || page.title }}</p>
+                                <p class="line-clamp-2 text-[12.5px] text-muted">{{ page.seo.description || 'Sem descrição: os motores de busca escolhem um excerto da página.' }}</p>
                             </div>
                             <label class="label">
                                 <span class="flex justify-between">Título para pesquisa <span class="hint" :class="(page.seo.title ?? '').length > 60 ? 'text-warn' : ''">{{ (page.seo.title ?? '').length }}/60</span></span>
@@ -213,6 +216,7 @@ import PreviewFrame from '../page-builder/PreviewFrame.vue';
 import StructureList from '../page-builder/StructureList.vue';
 import { can, formatDate, notify, session } from '../session';
 import { slugify } from '../text';
+import { setTheme, theme } from '../theme';
 
 const DEVICES = [
     { value: 'desktop', label: 'Computador' },
@@ -224,6 +228,7 @@ const TABS = [
     { value: 'add', label: 'Adicionar' },
 ];
 const RENDER_DELAY_MS = 300;
+const isDark = computed(() => theme.value === 'dark' || (theme.value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches));
 
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);

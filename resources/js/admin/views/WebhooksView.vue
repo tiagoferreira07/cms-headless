@@ -11,7 +11,7 @@
             <section v-if="secret" class="flex flex-col gap-2.5 rounded-ui border border-accent bg-accent-soft px-4.5 py-4" role="alert">
                 <strong class="font-semibold">Segredo de assinatura: copia-o agora. Não voltará a ser mostrado.</strong>
                 <div class="flex flex-wrap items-center gap-2">
-                    <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-[#e8c9b5] bg-white px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ secret }}</code>
+                    <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-control bg-surface px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ secret }}</code>
                     <button type="button" class="btn btn-primary" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
                 </div>
                 <span class="text-[13px] text-muted">Usa-o para confirmar que os pedidos vêm deste CMS (cabeçalho <span class="font-mono text-ink">X-CMS-Signature</span>). O SDK tem <span class="font-mono text-ink">verifyWebhook()</span>.</span>
@@ -114,7 +114,7 @@ function statusColor(hook) {
         return 'bg-line';
     }
     if (hook.last_status === null) {
-        return 'bg-[#8a8a84]';
+        return 'bg-faint';
     }
     return hook.last_status >= 200 && hook.last_status < 300 ? 'bg-ok' : 'bg-danger';
 }

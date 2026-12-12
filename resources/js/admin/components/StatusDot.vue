@@ -17,6 +17,6 @@ const color = computed(() => {
     if (scheduled.value) {
         return 'bg-accent';
     }
-    return { published: 'bg-ok', draft: 'bg-[#8a8a84]', archived: 'bg-line' }[props.entry.status];
+    return { published: 'bg-ok', draft: 'bg-faint', archived: 'bg-line' }[props.entry.status];
 });
 </script>
