@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\Page;
+use App\Models\Site;
+use App\Support\Role;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BuildsCms;
+use Tests\TestCase;
+
+class MenuApiTest extends TestCase
+{
+    use BuildsCms, RefreshDatabase;
+
+    private Site $site;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->site = $this->makeSite();
+        Sanctum::actingAs($this->member($this->site, Role::EDITOR));
+    }
+
+    private function url(string $suffix = ''): string
+    {
+        return "/api/admin/sites/{$this->site->id}/menus".$suffix;
+    }
+
+    public function test_saving_a_menu_replaces_its_tree_and_maps_new_item_ids_to_parents(): void
+    {
+        $page = Page::factory()->for($this->site)->create(['title' => 'Serviços']);
+        $menu = Menu::factory()->for($this->site)->create(['handle' => 'topo']);
+        $old = MenuItem::factory()->for($menu)->create(['label' => 'Antigo']);
+        $kept = MenuItem::factory()->for($menu)->create(['label' => 'Blog']);
+
+        $this->putJson($this->url("/{$menu->id}"), ['name' => 'Topo', 'items' => [
+            ['id' => 'new-1', 'parent_id' => null, 'label' => 'Serviços', 'type' => 'page', 'page_id' => $page->id],
+            ['id' => 'new-2', 'parent_id' => 'new-1', 'label' => 'Orçamento', 'type' => 'url', 'url' => '/contactos#orcamento'],
+            ['id' => $kept->id, 'parent_id' => null, 'label' => 'Notas', 'type' => 'url', 'url' => 'https://blog.example.com', 'open_in_new_tab' => true],
+        ]])->assertOk()->assertJsonCount(3, 'items');
+
+        $items = $menu->items()->get()->keyBy('label');
+        $this->assertSame($items['Serviços']->id, $items['Orçamento']->parent_id);
+        $this->assertSame($kept->id, $items['Notas']->id);
+        $this->assertModelMissing($old);
+    }
+
+    public function test_menu_items_are_checked_for_their_target_and_for_loops(): void
+    {
+        $menu = Menu::factory()->for($this->site)->create();
+        $foreignPage = Page::factory()->create();
+
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'a', 'parent_id' => null, 'label' => 'Página', 'type' => 'page', 'page_id' => $foreignPage->id],
+            ['id' => 'b', 'parent_id' => null, 'label' => 'Link', 'type' => 'url', 'url' => 'javascript:alert(1)'],
+            ['id' => 'c', 'parent_id' => null, 'label' => 'Vazio', 'type' => 'url'],
+        ]])->assertJsonValidationErrors(['items.0.page_id', 'items.1.url', 'items.2.url']);
+
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'a', 'parent_id' => 'b', 'label' => 'A', 'type' => 'url', 'url' => '/a'],
+            ['id' => 'b', 'parent_id' => 'a', 'label' => 'B', 'type' => 'url', 'url' => '/b'],
+        ]])->assertJsonValidationErrors('items.0.parent_id');
+    }
+
+    public function test_handles_are_unique_per_site_and_viewers_cannot_change_menus(): void
+    {
+        Menu::factory()->for($this->site)->create(['handle' => 'topo']);
+
+        $this->postJson($this->url(), ['handle' => 'topo', 'name' => 'Outro'])->assertJsonValidationErrors('handle');
+        $this->postJson($this->url(), ['handle' => 'rodape', 'name' => 'Rodapé'])->assertCreated();
+        $this->getJson($this->url())->assertOk()->assertJsonCount(2, 'data');
+
+        Sanctum::actingAs($this->member($this->site, Role::VIEWER));
+        $this->postJson($this->url(), ['handle' => 'lateral', 'name' => 'Lateral'])->assertForbidden();
+    }
+}

@@ -18,7 +18,13 @@ final class FieldTypes
 {
     public const TYPES = [
         'text', 'textarea', 'richtext', 'number', 'boolean', 'date', 'datetime',
-        'email', 'url', 'select', 'media', 'relation', 'json', 'blocks',
+        'email', 'url', 'link', 'color', 'select', 'media', 'relation', 'json', 'blocks', 'repeater',
+    ];
+
+    /** Types a repeater's sub-fields may use (no nested lists of blocks or repeaters). */
+    public const REPEATER_ITEM_TYPES = [
+        'text', 'textarea', 'richtext', 'number', 'boolean', 'date', 'datetime',
+        'email', 'url', 'link', 'color', 'select', 'media', 'relation',
     ];
 
     /** Rules for the field's options, keyed relative to "options". */
@@ -31,16 +37,28 @@ final class FieldTypes
             'media' => ['multiple' => ['sometimes', 'boolean'], 'accept' => ['sometimes', Rule::in(['image', 'any'])]],
             'relation' => ['collection' => ['required', 'string'], 'multiple' => ['sometimes', 'boolean']],
             'blocks' => ['blocks' => ['sometimes', 'array'], 'blocks.*' => ['string', 'max:50']],
+            'repeater' => [
+                'fields' => ['required', 'array', 'min:1', 'max:20'],
+                'fields.*.handle' => ['required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_]*$/', 'distinct'],
+                'fields.*.label' => ['required', 'string', 'max:100'],
+                'fields.*.type' => ['required', Rule::in(self::REPEATER_ITEM_TYPES)],
+                'fields.*.is_required' => ['sometimes', 'boolean'],
+                'fields.*.options' => ['sometimes', 'array'],
+                'min' => ['sometimes', 'integer', 'min:0'],
+                'max' => ['sometimes', 'integer', 'min:1', 'max:200'],
+                'item_label' => ['sometimes', 'string', 'max:50'],
+            ],
             default => [],
         };
     }
 
     /**
-     * Rules for one field's value, keyed by "data.<handle>" (and "data.<handle>.*" for lists).
+     * Rules for one field's value, keyed by "<prefix><handle>" (and "<prefix><handle>.*" for lists).
+     * The prefix is "data." for an entry and "blocks.<n>.data." for a block of a page.
      */
-    public static function valueRules(Field $field, ContentCollection $collection): array
+    public static function valueRules(Field $field, ContentCollection $collection, string $prefix = 'data.'): array
     {
-        $key = 'data.'.$field->handle;
+        $key = $prefix.$field->handle;
         $presence = $field->is_required ? 'required' : 'nullable';
         $multiple = (bool) $field->option('multiple', false);
         $siteId = $collection->site_id;
@@ -59,6 +77,9 @@ final class FieldTypes
             'datetime' => [$key => ['date']],
             'email' => [$key => ['string', 'email:rfc', 'max:255']],
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
+            // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
+            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
+            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}$/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]
                 : [$key => [Rule::in($field->option('choices', []))]],
@@ -75,6 +96,7 @@ final class FieldTypes
                     $field->option('blocks') ? Rule::in($field->option('blocks')) : null])),
                 "$key.*.data" => ['present', 'array'],
             ],
+            'repeater' => self::repeaterRules($field, $collection, $key),
         };
 
         array_unshift($rules[$key], $presence);
@@ -93,7 +115,9 @@ final class FieldTypes
             'richtext' => $html->clean($value),
             'number' => $field->option('integer') ? (int) $value : $value + 0,
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            'color' => strtolower($value),
             'blocks' => $html->cleanStrings($value),
+            'repeater' => array_values(array_map(fn (array $item) => self::cleanItem(self::subFields($field), $item, $html), $value)),
             'media', 'relation', 'select' => $field->option('multiple') ? array_values((array) $value) : $value,
             default => $value,
         };
@@ -105,6 +129,52 @@ final class FieldTypes
         return (string) ContentCollection::where('site_id', $collection->site_id)
             ->where('handle', $field->option('collection'))
             ->value('id');
+    }
+
+    /**
+     * The sub-fields of a repeater, as unsaved Field models built from options.fields.
+     *
+     * @return list<Field>
+     */
+    public static function subFields(Field $field): array
+    {
+        return array_map(
+            fn (array $definition) => new Field($definition + ['options' => []]),
+            array_values($field->option('fields', [])),
+        );
+    }
+
+    /**
+     * Clean one object of field values (an item of a repeater, or the data of a block), dropping unknown keys.
+     *
+     * @param  iterable<Field>  $fields
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    public static function cleanItem(iterable $fields, array $values, HtmlCleaner $html): array
+    {
+        $clean = [];
+        foreach ($fields as $field) {
+            $clean[$field->handle] = self::clean($field, $values[$field->handle] ?? null, $html);
+        }
+
+        return $clean;
+    }
+
+    private static function repeaterRules(Field $field, ContentCollection $collection, string $key): array
+    {
+        $rules = [$key => array_values(array_filter([
+            'array',
+            'list',
+            $field->option('min') !== null ? 'min:'.$field->option('min') : null,
+            'max:'.$field->option('max', 200),
+        ])), "$key.*" => ['array']];
+
+        foreach (self::subFields($field) as $subField) {
+            $rules += self::valueRules($subField, $collection, "$key.*.");
+        }
+
+        return $rules;
     }
 
     private static function listOrOne(string $key, bool $multiple, array $itemRules): array
