@@ -3,14 +3,24 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* Demo website. Change these per client: fonts, then the five colors. */
+/*
+ * Demo website. Change these per client: the fonts (loaded in vite.config.js), then the colors.
+ * The demo is a Porto studio, so the palette comes from azulejos: cobalt glaze on a white tile.
+ */
 @theme {
-    --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
-    --font-serif: 'Newsreader', ui-serif, Georgia, serif;
+    --font-sans: 'Funnel Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Funnel Display', ui-sans-serif, system-ui, sans-serif;
 
-    --color-paper: #f2efe9;
-    --color-ink: #1a1a17;
-    --color-muted: #6b675f;
-    --color-line: #d9d4ca;
-    --color-accent: #c2410c;
+    --color-paper: #f7f8fb;
+    --color-ink: #14213d;
+    --color-muted: #586178;
+    --color-tile: #dde5f6;
+    --color-cobalt: #2445c8;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+    }
 }

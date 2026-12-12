@@ -12,8 +12,8 @@ export default defineConfig({
             fonts: [
                 bunny('IBM Plex Sans', { weights: [400, 500, 600] }),
                 bunny('IBM Plex Mono', { weights: [400, 500] }),
-                bunny('Newsreader', { weights: [400, 500], styles: ['normal', 'italic'] }),
-                bunny('Inter Tight', { weights: [400, 500, 600] }),
+                bunny('Funnel Display', { weights: [500, 600, 700] }),
+                bunny('Funnel Sans', { weights: [400, 500] }),
             ],
         }),
         vue({ template: { transformAssetUrls: { base: null, includeAbsolute: false } } }),

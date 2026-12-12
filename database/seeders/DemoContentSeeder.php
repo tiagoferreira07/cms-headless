@@ -20,17 +20,17 @@ use Illuminate\Support\Str;
  */
 class DemoContentSeeder extends Seeder
 {
-    private const PAPER = [242, 239, 233];
+    private const PAPER = [247, 248, 251];
 
-    private const INK = [26, 26, 23];
+    private const INK = [20, 33, 61];
 
-    private const RUST = [194, 65, 12];
+    private const COBALT = [36, 69, 200];
 
-    private const SAND = [222, 205, 170];
+    private const TILE = [221, 229, 246];
 
-    private const OLIVE = [86, 96, 64];
+    private const OCHRE = [232, 168, 28];
 
-    private const SLATE = [70, 88, 104];
+    private const SKY = [127, 156, 224];
 
     public function __construct(private SaveEntry $save) {}
 
@@ -38,7 +38,7 @@ class DemoContentSeeder extends Seeder
     {
         $home = $this->collection($site, 'Página inicial', 'pagina-inicial', 'singleton', 'titulo', [
             ['handle' => 'titulo', 'label' => 'Título', 'type' => 'text', 'is_required' => true],
-            ['handle' => 'titulo_destaque', 'label' => 'Fim do título (em itálico)', 'type' => 'text'],
+            ['handle' => 'titulo_destaque', 'label' => 'Fim do título', 'type' => 'text'],
             ['handle' => 'subtitulo', 'label' => 'Subtítulo', 'type' => 'textarea'],
             ['handle' => 'imagem', 'label' => 'Imagem de destaque', 'type' => 'media', 'options' => ['accept' => 'image']],
             ['handle' => 'legenda', 'label' => 'Legenda da imagem', 'type' => 'text'],
@@ -89,7 +89,7 @@ class DemoContentSeeder extends Seeder
             'titulo' => 'Desenhamos marcas e sites para negócios',
             'titulo_destaque' => 'que fazem as coisas bem.',
             'subtitulo' => 'Somos um estúdio pequeno no Porto. Trabalhamos com padarias, quintas, clubes e restaurantes que querem uma presença online à altura do que fazem.',
-            'imagem' => $this->image($site, $author, 'estudio.png', 'Composição gráfica com um arco laranja', 'arch', 1600, 900),
+            'imagem' => $this->image($site, $author, 'estudio.png', 'Composição gráfica com um arco azul', 'arch', 1600, 900),
             'legenda' => 'Rua do Almada, Porto. O estúdio desde 2014.',
             'sobre' => 'Começamos sempre por ouvir. Passamos tempo no negócio do cliente antes de desenhar a primeira página, e entregamos sites que a equipa dele consegue atualizar sozinha.',
             'servicos' => ['Identidade visual', 'Websites', 'Lojas online', 'Direção de arte'],
@@ -198,28 +198,28 @@ class DemoContentSeeder extends Seeder
 
         match ($composition) {
             'arch' => (function () use ($image, $color, $w, $h) {
-                imagefill($image, 0, 0, $color(self::SAND));
+                imagefill($image, 0, 0, $color(self::TILE));
                 $archWidth = (int) ($h * 0.62);
                 $left = (int) ($w * 0.56);
-                imagefilledrectangle($image, $left, (int) ($h * 0.42), $left + $archWidth, $h, $color(self::RUST));
-                imagefilledellipse($image, $left + intdiv($archWidth, 2), (int) ($h * 0.42), $archWidth, $archWidth, $color(self::RUST));
+                imagefilledrectangle($image, $left, (int) ($h * 0.42), $left + $archWidth, $h, $color(self::COBALT));
+                imagefilledellipse($image, $left + intdiv($archWidth, 2), (int) ($h * 0.42), $archWidth, $archWidth, $color(self::COBALT));
                 imagefilledellipse($image, (int) ($w * 0.2), (int) ($h * 0.3), (int) ($h * 0.16), (int) ($h * 0.16), $color(self::INK));
                 imagefilledrectangle($image, 0, (int) ($h * 0.86), $w, $h, $color(self::INK));
             })(),
             'circles' => (function () use ($image, $color, $w, $h) {
-                imagefill($image, 0, 0, $color(self::OLIVE));
-                imagefilledellipse($image, (int) ($w * 0.38), (int) ($h * 0.55), (int) ($h * 0.75), (int) ($h * 0.75), $color(self::SAND));
-                imagefilledellipse($image, (int) ($w * 0.62), (int) ($h * 0.45), (int) ($h * 0.75), (int) ($h * 0.75), $color(self::RUST));
+                imagefill($image, 0, 0, $color(self::OCHRE));
+                imagefilledellipse($image, (int) ($w * 0.38), (int) ($h * 0.55), (int) ($h * 0.75), (int) ($h * 0.75), $color(self::TILE));
+                imagefilledellipse($image, (int) ($w * 0.62), (int) ($h * 0.45), (int) ($h * 0.75), (int) ($h * 0.75), $color(self::COBALT));
             })(),
             'stripes' => (function () use ($image, $color, $w, $h) {
                 imagefill($image, 0, 0, $color(self::PAPER));
                 $x = (int) ($w * 0.08);
                 foreach ([0.05, 0.02, 0.09, 0.015, 0.04, 0.12, 0.025] as $i => $band) {
                     $bandWidth = (int) ($w * $band);
-                    imagefilledrectangle($image, $x, 0, $x + $bandWidth, $h, $color($i === 5 ? self::SLATE : self::INK));
+                    imagefilledrectangle($image, $x, 0, $x + $bandWidth, $h, $color($i === 5 ? self::SKY : self::INK));
                     $x += $bandWidth + (int) ($w * 0.05);
                 }
-                imagefilledellipse($image, (int) ($w * 0.78), (int) ($h * 0.3), (int) ($h * 0.3), (int) ($h * 0.3), $color(self::RUST));
+                imagefilledellipse($image, (int) ($w * 0.78), (int) ($h * 0.3), (int) ($h * 0.3), (int) ($h * 0.3), $color(self::COBALT));
             })(),
             'tiles' => (function () use ($image, $color, $w, $h) {
                 // Quarter circles turned cell by cell, like a wall of azulejos.
@@ -229,20 +229,20 @@ class DemoContentSeeder extends Seeder
                     for ($col = 0; $col * $size < $w; $col++) {
                         [$x, $y] = [$col * $size, $row * $size];
                         $dark = ($row + $col) % 2 === 0;
-                        imagefilledrectangle($image, $x, $y, $x + $size, $y + $size, $color($dark ? self::SLATE : self::PAPER));
+                        imagefilledrectangle($image, $x, $y, $x + $size, $y + $size, $color($dark ? self::SKY : self::PAPER));
                         [$cornerX, $cornerY, $start] = $corners[($row * 3 + $col) % 4];
                         imagefilledarc($image, $x + $cornerX * $size, $y + $cornerY * $size, $size * 2, $size * 2, $start, $start + 90,
-                            $color(($row + $col) % 5 === 0 ? self::RUST : ($dark ? self::PAPER : self::SLATE)), IMG_ARC_PIE);
+                            $color(($row + $col) % 5 === 0 ? self::COBALT : ($dark ? self::PAPER : self::SKY)), IMG_ARC_PIE);
                     }
                 }
             })(),
             default => (function () use ($image, $color, $w, $h) {
                 imagefill($image, 0, 0, $color(self::INK));
-                imagefilledellipse($image, intdiv($w, 2), (int) ($h * 0.62), (int) ($h * 0.7), (int) ($h * 0.7), $color(self::RUST));
-                imagefilledrectangle($image, 0, (int) ($h * 0.62), $w, $h, $color(self::SLATE));
+                imagefilledellipse($image, intdiv($w, 2), (int) ($h * 0.62), (int) ($h * 0.7), (int) ($h * 0.7), $color(self::COBALT));
+                imagefilledrectangle($image, 0, (int) ($h * 0.62), $w, $h, $color(self::SKY));
                 for ($line = 0; $line < 5; $line++) {
                     $y = (int) ($h * (0.68 + $line * 0.06));
-                    imagefilledrectangle($image, (int) ($w * (0.3 + $line * 0.03)), $y, (int) ($w * (0.7 - $line * 0.03)), $y + 4, $color(self::SAND));
+                    imagefilledrectangle($image, (int) ($w * (0.3 + $line * 0.03)), $y, (int) ($w * (0.7 - $line * 0.03)), $y + 4, $color(self::TILE));
                 }
             })(),
         };
