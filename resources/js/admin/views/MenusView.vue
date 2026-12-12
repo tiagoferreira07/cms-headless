@@ -166,8 +166,20 @@ function addItem() {
     selectedId.value = item.id;
 }
 
+/** Removes an item with every item below it, at any depth. */
 function removeItem(item) {
-    menu.value.items = menu.value.items.filter((i) => i.id !== item.id && i.parent_id !== item.id);
+    const removed = new Set([item.id]);
+    let grew = true;
+    while (grew) {
+        grew = false;
+        for (const i of menu.value.items) {
+            if (i.parent_id && removed.has(i.parent_id) && !removed.has(i.id)) {
+                removed.add(i.id);
+                grew = true;
+            }
+        }
+    }
+    menu.value.items = menu.value.items.filter((i) => !removed.has(i.id));
     renumber(null);
     selectedId.value = null;
 }
@@ -184,8 +196,13 @@ function switchMenu(m) {
 async function save() {
     busy.value = true;
     try {
-        await saveMenu(siteId.value, menu.value);
-        savedJson.value = JSON.stringify(menu.value.items);
+        const selectedRow = rows.value.findIndex((row) => row.item.id === selectedId.value);
+        const saved = await saveMenu(siteId.value, menu.value);
+        // New items come back with their real ids: keep those, so the next save updates them.
+        menus.value = menus.value.map((m) => (m.id === saved.id ? saved : m));
+        menu.value = saved;
+        savedJson.value = JSON.stringify(saved.items);
+        selectedId.value = selectedRow >= 0 ? (rows.value[selectedRow]?.item.id ?? null) : null;
         notify('Menu gravado.');
     } catch (e) {
         notify(e.message, 'error');

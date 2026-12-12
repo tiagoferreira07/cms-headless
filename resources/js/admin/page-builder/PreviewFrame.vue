@@ -103,6 +103,7 @@ function attach() {
     doc.head.appendChild(style);
 
     doc.addEventListener('click', onClick, true);
+    doc.addEventListener('submit', (event) => event.preventDefault(), true);
     doc.addEventListener('mouseover', onHover);
     doc.addEventListener('mouseleave', () => (hoverId.value = null));
     doc.addEventListener('scroll', measure, { passive: true });
@@ -117,13 +118,15 @@ function blockFrom(target) {
 }
 
 function onClick(event) {
-    const block = blockFrom(event.target);
-    if (!block) {
-        return;
+    // Nothing in the preview navigates, inside a block or in the layout's header and footer.
+    if (event.target.closest?.('a, button, [type=submit]')) {
+        event.preventDefault();
     }
-    // Links and buttons in the preview select their block instead of navigating.
-    event.preventDefault();
-    emit('select', block.dataset.blockId);
+    const block = blockFrom(event.target);
+    if (block) {
+        event.preventDefault();
+        emit('select', block.dataset.blockId);
+    }
 }
 
 function onHover(event) {

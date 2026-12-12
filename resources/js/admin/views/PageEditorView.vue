@@ -36,7 +36,7 @@
                 <span class="hidden text-xs text-muted lg:inline">{{ saveLabel }}</span>
                 <a v-if="page?.status === 'published' && !demo.active" :href="page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
                 <button type="button" class="btn" :disabled="!canEdit || busy || !editor.dirty.value" @click="save()">Gravar</button>
-                <button type="button" class="btn btn-primary" :disabled="!canEdit || busy" @click="publish">{{ page?.status === 'published' ? 'Publicar alterações' : 'Publicar' }}</button>
+                <button type="button" class="btn btn-primary" :disabled="!page || !canEdit || busy" @click="publish">{{ page?.status === 'published' ? 'Publicar alterações' : 'Publicar' }}</button>
             </div>
         </header>
 
