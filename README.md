@@ -24,6 +24,8 @@ docker compose exec app php artisan storage:link
 
 A app fica em http://localhost:8080 e os emails de teste em http://localhost:8025.
 
+O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks e a publicação agendada precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
+
 ### Sem Docker (PHP 8.4 + Composer)
 
 No `.env`, usa `DB_CONNECTION=sqlite` e apaga as outras linhas `DB_*`. Depois:
@@ -153,7 +155,7 @@ Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir u
 - **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
 - **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
 
-Os webhooks precisam de um worker da fila e do agendador a correr:
+Os webhooks precisam de um worker da fila e do agendador a correr. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
 
 ```bash
 php artisan queue:work
