@@ -78,7 +78,7 @@ final class FieldTypes
             'email' => [$key => ['string', 'email:rfc', 'max:255']],
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
             // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
-            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
+            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
             'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}$/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]

@@ -177,6 +177,19 @@ class PageApiTest extends TestCase
         ]])->assertJsonValidationErrors('items');
     }
 
+    public function test_reordering_refuses_to_move_a_page_to_a_reserved_address(): void
+    {
+        $this->actingAsRole(Role::EDITOR);
+        $parent = $this->savePage(['title' => 'Serviços']);
+        $admin = $this->savePage(['title' => 'Admin', 'parent_id' => $parent->id]);
+
+        $this->postJson($this->url('/reorder'), ['items' => [
+            ['id' => $admin->id, 'parent_id' => null, 'sort_order' => 0],
+        ]])->assertJsonValidationErrors('items');
+
+        $this->assertSame('/servicos/admin', $admin->fresh()->path);
+    }
+
     public function test_a_page_with_sub_pages_cannot_be_deleted_and_a_deleted_path_can_be_reused(): void
     {
         $this->actingAsRole(Role::EDITOR);

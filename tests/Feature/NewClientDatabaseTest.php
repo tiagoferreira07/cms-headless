@@ -22,7 +22,7 @@ class NewClientDatabaseTest extends TestCase
         }
 
         $this->envFile = tempnam(sys_get_temp_dir(), 'env');
-        file_put_contents($this->envFile, "APP_NAME=Base\nDB_CONNECTION=sqlite\n# DB_HOST=127.0.0.1\n");
+        file_put_contents($this->envFile, "APP_NAME=Base\nAPP_KEY=base64:baseKeyOfTheTemplate=\nDB_CONNECTION=sqlite\n# DB_HOST=127.0.0.1\n");
         $this->dropClient('padaria_silva_teste');
     }
 
@@ -48,6 +48,8 @@ class NewClientDatabaseTest extends TestCase
         $this->assertStringContainsString("APP_NAME=Base\n", $env);
         $this->assertMatchesRegularExpression('/^DB_PASSWORD=[A-Za-z0-9]{32}$/m', $env);
         $this->assertFileExists($this->envFile.'.backup');
+        $this->assertStringNotContainsString('baseKeyOfTheTemplate', $env, 'The client gets its own APP_KEY.');
+        $this->assertMatchesRegularExpression('/^APP_KEY=base64:[A-Za-z0-9+\/=]{44}$/m', $env);
 
         $owner = DB::connection($this->adminConnection())->selectOne(
             "SELECT pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname = 'padaria_silva_teste'"

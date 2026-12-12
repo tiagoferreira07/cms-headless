@@ -43,6 +43,7 @@ class PreviewController extends Controller
         $request->validate([
             'page' => ['required', 'array'],
             'page.title' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'page.blocks' => ['sometimes', 'array'],
         ]);
 
         $blocks = $validator->validate($site, $request->input('page.blocks', []));

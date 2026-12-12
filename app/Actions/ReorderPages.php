@@ -44,6 +44,9 @@ final class ReorderPages
         $paths = [];
         foreach ($pages as $page) {
             $page->path = $this->pathOf($page, $pages);
+            if ($page->parent_id === null && in_array($page->slug, SavePage::RESERVED_SLUGS, true)) {
+                throw ValidationException::withMessages(['items' => "The address {$page->path} is reserved by the CMS."]);
+            }
             if ($page->path === '/' && $page->parent_id !== null) {
                 throw ValidationException::withMessages(['items' => 'The home page cannot be placed under another page.']);
             }

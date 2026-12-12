@@ -73,6 +73,7 @@ class PagePreviewTest extends TestCase
         Sanctum::actingAs($this->member($this->site, Role::EDITOR));
         $this->postJson($url, ['page' => ['blocks' => [['type' => 'hero', 'data' => []]]]])
             ->assertJsonValidationErrors('blocks.0.data.title');
+        $this->postJson($url, ['page' => ['blocks' => 'x']])->assertJsonValidationErrors('page.blocks');
 
         Sanctum::actingAs($this->member($this->site, Role::VIEWER));
         $this->postJson($url, ['page' => ['blocks' => []]])->assertForbidden();

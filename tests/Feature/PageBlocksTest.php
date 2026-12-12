@@ -61,11 +61,12 @@ class PageBlocksTest extends TestCase
                 ['type' => 'cards', 'data' => ['cards' => [['title' => 'Ok'], ['text' => 'sem título']]]],
                 ['type' => 'unknown', 'data' => []],
                 ['type' => 'cta', 'data' => ['title' => 'x', 'button_label' => 'Ir', 'button_url' => 'javascript:alert(1)']],
+                ['type' => 'cta', 'data' => ['title' => 'x', 'button_label' => 'Ir', 'button_url' => '/\\evil.example']],
             ]);
             $this->fail('Expected a validation error.');
         } catch (ValidationException $e) {
             $this->assertEqualsCanonicalizing(
-                ['blocks.0.data.title', 'blocks.1.data.cards.1.title', 'blocks.2.type', 'blocks.3.data.button_url'],
+                ['blocks.0.data.title', 'blocks.1.data.cards.1.title', 'blocks.2.type', 'blocks.3.data.button_url', 'blocks.4.data.button_url'],
                 array_keys($e->errors()),
             );
         }

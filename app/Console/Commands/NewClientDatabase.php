@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -83,7 +84,9 @@ class NewClientDatabase extends Command
             'DB_DATABASE' => $database,
             'DB_USERNAME' => $database,
             'DB_PASSWORD' => $password,
-            'CMS_SITE_NAME' => '"'.str_replace('"', '', $name).'"',
+            // Each client gets its own key, so encryption and signed links (preview) are never shared.
+            'APP_KEY' => 'base64:'.base64_encode(Encrypter::generateKey(config('app.cipher'))),
+            'CMS_SITE_NAME' => '"'.str_replace(['"', '$', '\\'], '', $name).'"',
         ];
         $envFile = $this->option('env-file') ?: base_path('.env');
         $this->writeEnv($envFile, $settings);
@@ -95,6 +98,7 @@ class NewClientDatabase extends Command
             'database.connections.pgsql.database' => $database,
             'database.connections.pgsql.username' => $database,
             'database.connections.pgsql.password' => $password,
+            'app.key' => $settings['APP_KEY'],
             'cms.site.name' => $name,
             'cms.site.demo_name' => $name,
         ]);
