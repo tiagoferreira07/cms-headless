@@ -8,7 +8,8 @@ export const FIELD_TYPES = [
     { type: 'date', label: 'Data' },
     { type: 'datetime', label: 'Data e hora' },
     { type: 'email', label: 'Email' },
-    { type: 'url', label: 'Link' },
+    { type: 'url', label: 'URL' },
+    { type: 'link', label: 'Link' },
     { type: 'select', label: 'Escolha' },
     { type: 'media', label: 'Imagem / ficheiro' },
     { type: 'relation', label: 'Relação' },
@@ -35,10 +36,12 @@ export function exampleValue(field) {
         datetime: '2026-12-12T14:00:00Z',
         email: 'ola@exemplo.pt',
         url: 'https://exemplo.pt',
+        link: '/contactos',
         select: many(o.choices?.[0] ?? 'opcao'),
         media: many({ url: '…/imagem.jpg', alt: '…', width: 1600, height: 1067 }),
         relation: many('01a2…'),
         json: {},
         blocks: [{ type: o.blocks?.[0] ?? 'texto', data: {} }],
+        repeater: [{}],
     }[field.type];
 }

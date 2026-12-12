@@ -30,7 +30,7 @@ const VIEWS = {
     },
     text: (d) => `<section class="block"><div class="wrap ${d.width === 'larga' ? '' : 'narrow'}">
         ${d.title ? `<h2>${esc(d.title)}</h2>` : ''}<div class="prose">${d.body || '<p class="empty">Texto</p>'}</div></div></section>`,
-    image_text: (d) => `<section class="block"><div class="wrap split ${d.image_right ? '' : 'flip'}">
+    'image-text': (d) => `<section class="block"><div class="wrap split ${d.image_right ? '' : 'flip'}">
         <div>${d.title ? `<h2>${esc(d.title)}</h2>` : ''}<div class="prose">${d.body || ''}</div></div>
         <div>${image(d.image)}</div></div></section>`,
     cards: (d) => `<section class="block"><div class="wrap">
@@ -54,11 +54,11 @@ const VIEWS = {
         <div><h2>${esc(d.title) || '<span class="empty">Título</span>'}</h2>${d.text ? `<p>${esc(d.text)}</p>` : ''}</div>
         ${button(d.button_label, d.button_url)}
     </div></div></section>`,
-    contact_form: (d) => `<section class="block"><div class="wrap narrow">
+    'contact-form': (d) => `<section class="block"><div class="wrap narrow">
         ${d.title ? `<h2>${esc(d.title)}</h2>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}
         <form class="form" onsubmit="return false"><label>Nome<input></label><label>Email<input></label><label>Mensagem<textarea rows="4"></textarea></label><button class="btn" type="button">Enviar</button></form>
     </div></section>`,
-    collection_list: (d) => `<section class="block"><div class="wrap">
+    'collection-list': (d) => `<section class="block"><div class="wrap">
         ${d.title ? `<h2>${esc(d.title)}</h2>` : ''}
         <div class="grid">${Array.from({ length: Math.min(d.limit || 3, 6) }, (_, i) => `<article>${image(null, '3/2')}<h3>${esc(d.collection || 'registo')} ${i + 1}</h3></article>`).join('')}</div>
     </div></section>`,

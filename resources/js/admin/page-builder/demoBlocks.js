@@ -31,7 +31,7 @@ export const DEMO_BLOCKS = [
         ],
     },
     {
-        type: 'image_text',
+        type: 'image-text',
         name: 'Imagem e texto',
         category: 'Texto',
         description: 'Imagem ao lado de um texto, à esquerda ou à direita.',
@@ -132,7 +132,7 @@ export const DEMO_BLOCKS = [
         ],
     },
     {
-        type: 'contact_form',
+        type: 'contact-form',
         name: 'Formulário de contacto',
         category: 'Formulários',
         description: 'Nome, email e mensagem; as respostas chegam a Mensagens.',
@@ -143,7 +143,7 @@ export const DEMO_BLOCKS = [
         ],
     },
     {
-        type: 'collection_list',
+        type: 'collection-list',
         name: 'Lista de coleção',
         category: 'Listas',
         description: 'Os últimos registos de uma coleção (artigos, projetos…).',
@@ -199,7 +199,7 @@ export function demoPage(id) {
             },
             {
                 id: 'b3text',
-                type: 'image_text',
+                type: 'image-text',
                 data: {
                     title: 'Uma equipa pequena, de propósito.',
                     body: '<p>Somos seis. Quem fala consigo na primeira reunião é quem desenha e quem programa o projeto até ao fim.</p>',

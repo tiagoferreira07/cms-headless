@@ -102,7 +102,7 @@ export function createEditor() {
     }
 
     function addBlock(definition, at = null) {
-        const block = { id: newBlockId(), type: definition.type, data: emptyData(definition) };
+        const block = { id: newBlockId(), type: definition.type, data: { ...emptyData(definition), ...clone(definition.example ?? {}) } };
         change((page) => page.blocks.splice(at ?? page.blocks.length, 0, block));
         state.selectedId = block.id;
         return block;

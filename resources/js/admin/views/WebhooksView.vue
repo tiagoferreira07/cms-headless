@@ -95,7 +95,7 @@ import AppShell from '../components/AppShell.vue';
 import ErrorText from '../components/ErrorText.vue';
 import { formatDate, notify } from '../session';
 
-const EVENTS = ['entry.created', 'entry.updated', 'entry.published', 'entry.unpublished', 'entry.deleted', 'collection.saved', 'collection.deleted', 'media.uploaded', 'media.deleted'];
+const EVENTS = ['entry.created', 'entry.updated', 'entry.published', 'entry.unpublished', 'entry.deleted', 'page.created', 'page.updated', 'page.published', 'page.unpublished', 'page.deleted', 'collection.saved', 'collection.deleted', 'media.uploaded', 'media.deleted'];
 
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);

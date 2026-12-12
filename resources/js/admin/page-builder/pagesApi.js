@@ -13,6 +13,9 @@ import { renderDemoBlocks } from './demoRenderer';
  */
 export const demo = reactive({ active: false });
 
+/** List routes answer {data: [...]}. */
+const unwrap = (response) => response?.data ?? response;
+
 async function withDemo(call, fallback) {
     try {
         return await call();
@@ -26,11 +29,11 @@ async function withDemo(call, fallback) {
 }
 
 export function listBlocks() {
-    return withDemo(() => api('/blocks'), () => DEMO_BLOCKS);
+    return withDemo(async () => unwrap(await api('/blocks')), () => DEMO_BLOCKS);
 }
 
 export function listPages(siteId) {
-    return withDemo(() => api(`/sites/${siteId}/pages`), () => DEMO_PAGES);
+    return withDemo(async () => unwrap(await api(`/sites/${siteId}/pages`)), () => DEMO_PAGES);
 }
 
 export function getPage(siteId, pageId) {
@@ -60,7 +63,7 @@ export async function renderPreview(siteId, page) {
 }
 
 export function listMenus(siteId) {
-    return withDemo(() => api(`/sites/${siteId}/menus`), () => JSON.parse(JSON.stringify(DEMO_MENUS)));
+    return withDemo(async () => unwrap(await api(`/sites/${siteId}/menus`)), () => JSON.parse(JSON.stringify(DEMO_MENUS)));
 }
 
 export function saveMenu(siteId, menu) {
