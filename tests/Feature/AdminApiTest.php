@@ -60,15 +60,13 @@ class AdminApiTest extends TestCase
         $this->getJson('/api/admin/sites')->assertUnauthorized();
     }
 
-    public function test_only_super_admins_create_sites_and_users(): void
+    public function test_only_super_admins_create_users(): void
     {
         $site = $this->makeSite();
         Sanctum::actingAs($this->member($site, Role::OWNER));
-        $this->postJson('/api/admin/sites', ['name' => 'New', 'slug' => 'new'])->assertForbidden();
         $this->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'abcdefgh1234'])->assertForbidden();
 
         Sanctum::actingAs($this->superAdmin());
-        $this->postJson('/api/admin/sites', ['name' => 'New', 'slug' => 'new'])->assertCreated();
         $this->postJson('/api/admin/users', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'short'])->assertUnprocessable();
     }
 

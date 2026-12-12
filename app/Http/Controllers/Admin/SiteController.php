@@ -19,16 +19,6 @@ class SiteController extends Controller
         return response()->json($query->orderBy('name')->get());
     }
 
-    public function store(Request $request): JsonResponse
-    {
-        $this->requireSuperAdmin($request);
-
-        $site = Site::create($this->validated($request));
-        $site->users()->attach($request->user()->id, ['role' => Role::OWNER]);
-
-        return response()->json($site, 201);
-    }
-
     public function show(Request $request, Site $site): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::VIEW);
@@ -45,23 +35,11 @@ class SiteController extends Controller
         return response()->json($site);
     }
 
-    public function destroy(Request $request, Site $site): JsonResponse
+    private function validated(Request $request, Site $site): array
     {
-        $this->requireSuperAdmin($request);
-
-        $site->apiKeys()->update(['revoked_at' => now()]);
-        $site->delete();
-
-        return response()->json(null, 204);
-    }
-
-    private function validated(Request $request, ?Site $site = null): array
-    {
-        $sometimes = $site ? 'sometimes' : 'required';
-
         return $request->validate([
-            'name' => [$sometimes, 'string', 'max:255'],
-            'slug' => [$sometimes, 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('sites', 'slug')->ignore($site?->id)],
+            'name' => ['sometimes', 'string', 'max:255'],
+            'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('sites', 'slug')->ignore($site->id)],
             'domains' => ['sometimes', 'array'],
             'domains.*' => ['string', 'max:255'],
             'settings' => ['sometimes', 'array'],

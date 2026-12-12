@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Site;
 use App\Models\User;
+use App\Support\Role;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -10,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
 #[Signature('cms:admin {email} {--name=Admin} {--password= : Leave empty to be asked}')]
-#[Description('Create a super admin, or make an existing user one')]
+#[Description('Create a super admin, or make an existing user one (creates the site on a fresh install)')]
 class CreateAdmin extends Command
 {
     public function handle(): int
@@ -37,6 +39,8 @@ class CreateAdmin extends Command
         }
         $user->is_super_admin = true;
         $user->save();
+
+        Site::current()->users()->syncWithoutDetaching([$user->id => ['role' => Role::OWNER]]);
 
         $this->info("Super admin ready: {$user->email}");
 

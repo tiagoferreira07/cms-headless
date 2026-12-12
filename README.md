@@ -1,6 +1,10 @@
 # CMS Headless
 
-CMS headless e multi-site em Laravel. Uma instância gere vários sites. Cada site tem as suas coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. Qualquer frontend (HTML/JS, React, Next.js, Vue…) lê o conteúdo pela API.
+CMS headless em Laravel, feito para servir de **base para cada cliente**. Mostras esta base ao cliente, depois copias o repositório para um projeto só dele e fazes o design à medida. Cada cliente tem o seu código, a sua base de dados e o seu servidor.
+
+Cada instalação tem um site, com coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. O site de demonstração em `/` mostra esse conteúdo, e qualquer outro frontend (HTML/JS, React, Next.js, Vue…) lê-o pela API.
+
+Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
 ## Stack
 
@@ -11,22 +15,29 @@ CMS headless e multi-site em Laravel. Uma instância gere vários sites. Cada si
 
 ## Arrancar
 
-### Com Docker
+### Com Docker (recomendado)
+
+Precisas só do Docker Desktop. Na pasta do projeto:
 
 ```bash
-cp .env.example .env
-docker compose up -d --build
-docker compose exec app composer install
-docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate --seed
-docker compose exec app php artisan storage:link
+./docker/setup.sh
 ```
 
-A app fica em http://localhost:8080 e os emails de teste em http://localhost:8025.
+O script cria o `.env`, gera a chave da app, arranca os contentores, instala as dependências, cria as tabelas, carrega os dados de demonstração e compila o painel. No fim mostra a chave da API de demonstração. Podes corrê-lo outra vez sempre que quiseres: não apaga dados. Para voltar aos dados de demonstração do zero, usa `./docker/setup.sh --fresh`.
+
+| O quê | Onde |
+|---|---|
+| Site de demonstração | http://localhost:8080 |
+| Painel | http://localhost:8080/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe `change-me`, base de dados `cms` |
+| Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
+| Emails de teste | http://localhost:8025 |
+
+Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
 
 ### Sem Docker (PHP 8.4 + Composer)
 
-No `.env`, usa `DB_CONNECTION=sqlite` e apaga as outras linhas `DB_*`. Depois:
+No `.env`, usa `DB_CONNECTION=sqlite`, apaga as outras linhas `DB_*` e muda `APP_URL` para `http://localhost:8000`. Depois:
 
 ```bash
 composer install
@@ -47,13 +58,35 @@ npm run build      # ou "npm run dev" enquanto desenvolves
 
 O painel entra com um cookie de sessão (httpOnly), por isso nunca há tokens guardados no browser. Os tokens Sanctum continuam disponíveis para scripts e integrações.
 
-O seeder cria dados de demonstração **só fora de produção**: o admin `admin@example.test` com a palavra-passe `password`, um site "Demo" com a coleção "Projects", e uma chave de API que aparece no terminal.
+O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções:
 
-Em produção, cria o primeiro admin assim:
+- o site, com o nome de `CMS_SITE_NAME` (ou `APP_NAME`);
+- o admin `admin@example.test` e a editora `editor@example.test`, ambos com a palavra-passe `password`;
+- as coleções **Página inicial** e **Contactos** (registo único), **Projetos**, **Equipa** e **Artigos** (com um autor da equipa e um rascunho), com imagens de exemplo;
+- uma chave de API, que aparece no terminal.
+
+O conteúdo de demonstração está em `database/seeders/DemoContentSeeder.php`. É só dados: podes mudá-lo ou apagá-lo à vontade.
+
+Em produção, cria o primeiro admin assim (se o site ainda não existir, é criado nesse momento):
 
 ```bash
 php artisan cms:admin tu@exemplo.pt --name="O teu nome"
 ```
+
+## A base de dados
+
+É PostgreSQL. Vês as tabelas no Adminer (http://localhost:8081) ou ligando uma app a `localhost:5433`. As principais:
+
+| Tabela | O que guarda |
+|---|---|
+| `sites` | O site do cliente (uma linha) |
+| `users`, `site_user` | Contas do painel e o papel de cada uma no site |
+| `collections`, `fields` | Os tipos de conteúdo e os seus campos, criados no painel |
+| `entries` | O conteúdo. Os campos ficam em JSON na coluna `data` |
+| `entry_revisions` | O histórico de cada registo |
+| `media` | Ficheiros carregados (o ficheiro em si fica em `storage/app/public`) |
+| `api_keys` | Chaves de API (só o hash) |
+| `webhooks`, `webhook_deliveries` | Webhooks e as suas entregas |
 
 ## Testes
 
@@ -65,8 +98,8 @@ php artisan test
 
 | Conceito | O que é |
 |---|---|
-| **Site** | Um projeto ou cliente. Tudo o resto pertence a um site. |
-| **Membro** | Um utilizador num site, com o papel `owner` (gere tudo), `editor` (edita conteúdo e media) ou `viewer` (só vê). O **super admin** vê todos os sites e cria sites e utilizadores. |
+| **Site** | O site do cliente. Há um por instalação, e tudo o resto pertence a ele. A API não cria nem apaga sites. |
+| **Membro** | Um utilizador com acesso ao site, com o papel `owner` (gere tudo), `editor` (edita conteúdo e media) ou `viewer` (só vê). O **super admin** (tu) gere tudo e cria utilizadores. |
 | **Coleção** | Um tipo de conteúdo ("Projetos", "Blog"), do tipo `collection` (vários registos) ou `singleton` (um só, ex.: "Contactos"). |
 | **Campo** | `text`, `textarea`, `richtext`, `number`, `boolean`, `date`, `datetime`, `email`, `url`, `select`, `media`, `relation`, `json`, `blocks` |
 | **Registo** | O conteúdo de uma coleção. Fica em JSON (`entries.data`), validado pelos campos da coleção. Cada gravação cria uma revisão (guardam-se as últimas 50). |
@@ -115,7 +148,7 @@ const { data, meta } = await res.json();
 ```
 GET  me · POST logout
      users                                          (super admin)
-     sites, sites/{site}
+     sites, sites/{site}                            (ver e mudar o nome; não se criam sites)
      sites/{site}/members[/{user}]                  (owner)
      sites/{site}/api-keys[/{id}]                   (owner; a chave só aparece ao criar)
      sites/{site}/collections[/{id}]                (ver: todos; alterar: owner)
@@ -189,6 +222,10 @@ const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, so
 ## Estrutura
 
 ```
+app/Http/Controllers/DemoSiteController.php   site de demonstração em "/"
+resources/views/demo.blade.php       o design do site de demonstração (substitui-o pelo do cliente)
+database/seeders/                    dados de demonstração
+docker/setup.sh                      arranque num só comando
 app/
 ├── Actions/SaveEntry.php            criar/atualizar registos + revisões
 ├── Fields/                          tipos de campo, validação, limpeza de HTML

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Site extends Model
 {
@@ -20,6 +21,16 @@ class Site extends Model
     protected function casts(): array
     {
         return ['domains' => 'array', 'settings' => 'array'];
+    }
+
+    /**
+     * Each install of the CMS serves one client site. Returns it, creating it on first use
+     * with the name from config('cms.site.name').
+     */
+    public static function current(): self
+    {
+        return static::query()->oldest()->first()
+            ?? static::create(['name' => config('cms.site.name'), 'slug' => Str::slug(config('cms.site.name')) ?: 'site']);
     }
 
     public function users(): BelongsToMany
