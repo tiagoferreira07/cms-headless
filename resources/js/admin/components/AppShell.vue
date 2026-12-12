@@ -1,62 +1,89 @@
 <template>
-    <div class="flex min-h-screen flex-wrap">
-        <aside class="flex w-full flex-col gap-5 border-b border-line bg-white px-3 py-4 md:sticky md:top-0 md:h-screen md:w-62 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
-            <RouterLink :to="{ name: 'home' }" class="flex flex-col px-2.5">
-                <span class="truncate font-semibold">{{ siteName }}</span>
-                <span class="text-xs text-muted">Painel de conteúdos</span>
+    <div class="flex min-h-screen flex-col md:flex-row">
+        <aside class="flex w-full shrink-0 flex-col gap-6 px-3 pt-3 pb-3 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto">
+            <RouterLink :to="{ name: 'home' }" class="flex items-center gap-2.5 rounded-ui px-2 py-1.5 hover:bg-hover">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-ink text-[12px] font-semibold text-white">{{ siteInitial }}</span>
+                <span class="flex min-w-0 flex-col leading-tight">
+                    <span class="truncate text-[13.5px] font-semibold">{{ siteName }}</span>
+                    <span class="truncate text-xs text-muted">{{ siteDomain }}</span>
+                </span>
             </RouterLink>
 
-            <nav v-if="siteId" aria-label="Conteúdo" class="flex flex-col gap-0.5">
-                <span class="px-2.5 pb-1.5 text-xs font-semibold text-muted">Conteúdo</span>
+            <nav v-if="siteId" aria-label="Conteúdo" class="flex flex-col gap-px">
+                <span class="eyebrow px-2 pb-1.5">Conteúdo</span>
+                <RouterLink :to="{ name: 'pages', params: { siteId } }" :class="navClass(route.name?.startsWith('page'))">
+                    <Icon name="pages" /><span class="flex-1 truncate">Páginas</span>
+                </RouterLink>
                 <RouterLink
                     v-for="c in session.collections"
                     :key="c.id"
                     :to="{ name: 'entries', params: { siteId, collectionId: c.id } }"
                     :class="navClass(route.params.collectionId === c.id && route.name?.startsWith('entr'))"
                 >
-                    <span class="truncate">{{ c.name }}</span>
-                    <span class="font-mono text-xs text-muted">{{ c.kind === 'singleton' ? '1' : c.entries_count }}</span>
+                    <Icon name="collection" /><span class="flex-1 truncate">{{ c.name }}</span>
+                    <span class="font-mono text-[11px] text-faint">{{ c.kind === 'singleton' ? '' : c.entries_count }}</span>
                 </RouterLink>
-                <p v-if="!session.collections.length" class="px-2.5 text-sm text-muted">Ainda sem coleções.</p>
+                <RouterLink :to="{ name: 'media', params: { siteId } }" :class="navClass(route.name === 'media')">
+                    <Icon name="media" /><span class="flex-1 truncate">Ficheiros</span>
+                </RouterLink>
             </nav>
 
-            <nav v-if="siteId" aria-label="Site" class="flex flex-col gap-0.5">
-                <span class="px-2.5 pb-1.5 text-xs font-semibold text-muted">Site</span>
-                <RouterLink :to="{ name: 'media', params: { siteId } }" :class="navClass(route.name === 'media')">Media</RouterLink>
-                <template v-if="can(siteId, 'manage')">
-                    <RouterLink :to="{ name: 'collections', params: { siteId } }" :class="navClass(route.name?.startsWith('collection'))">Coleções</RouterLink>
-                    <RouterLink :to="{ name: 'api-keys', params: { siteId } }" :class="navClass(route.name === 'api-keys')">Chaves de API</RouterLink>
-                    <RouterLink :to="{ name: 'webhooks', params: { siteId } }" :class="navClass(route.name === 'webhooks')">Webhooks</RouterLink>
-                    <RouterLink :to="{ name: 'members', params: { siteId } }" :class="navClass(route.name === 'members')">Membros</RouterLink>
-                </template>
+            <nav v-if="siteId && can(siteId, 'manage')" aria-label="Site" class="flex flex-col gap-px">
+                <span class="eyebrow px-2 pb-1.5">Site</span>
+                <RouterLink :to="{ name: 'menus', params: { siteId } }" :class="navClass(route.name === 'menus')">
+                    <Icon name="menu" /><span class="flex-1 truncate">Menus</span>
+                </RouterLink>
+                <RouterLink :to="{ name: 'settings', params: { siteId } }" :class="navClass(route.name === 'settings')">
+                    <Icon name="settings" /><span class="flex-1 truncate">Definições</span>
+                </RouterLink>
             </nav>
 
-            <nav v-if="session.user?.is_super_admin" aria-label="Administração" class="flex flex-col gap-0.5">
-                <span class="px-2.5 pb-1.5 text-xs font-semibold text-muted">Administração</span>
-                <RouterLink :to="{ name: 'users' }" :class="navClass(route.name === 'users')">Utilizadores</RouterLink>
+            <nav v-if="siteId && can(siteId, 'manage')" aria-label="Programadores" class="flex flex-col gap-px">
+                <span class="eyebrow px-2 pb-1.5">Programadores</span>
+                <RouterLink :to="{ name: 'collections', params: { siteId } }" :class="navClass(route.name?.startsWith('collection'))">
+                    <Icon name="builder" /><span class="flex-1 truncate">Coleções</span>
+                </RouterLink>
+                <RouterLink :to="{ name: 'api-keys', params: { siteId } }" :class="navClass(route.name === 'api-keys')">
+                    <Icon name="key" /><span class="flex-1 truncate">Chaves de API</span>
+                </RouterLink>
+                <RouterLink :to="{ name: 'webhooks', params: { siteId } }" :class="navClass(route.name === 'webhooks')">
+                    <Icon name="webhook" /><span class="flex-1 truncate">Webhooks</span>
+                </RouterLink>
             </nav>
 
-            <div class="mt-auto flex items-center gap-2.5 border-t border-line px-2 pt-3">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{{ initials }}</span>
-                <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate text-sm font-medium">{{ session.user?.name }}</span>
+            <nav v-if="(siteId && can(siteId, 'manage')) || session.user?.is_super_admin" aria-label="Equipa" class="flex flex-col gap-px">
+                <span class="eyebrow px-2 pb-1.5">Equipa</span>
+                <RouterLink v-if="siteId && can(siteId, 'manage')" :to="{ name: 'members', params: { siteId } }" :class="navClass(route.name === 'members')">
+                    <Icon name="member" /><span class="flex-1 truncate">Membros</span>
+                </RouterLink>
+                <RouterLink v-if="session.user?.is_super_admin" :to="{ name: 'users' }" :class="navClass(route.name === 'users')">
+                    <Icon name="users" /><span class="flex-1 truncate">Utilizadores</span>
+                </RouterLink>
+            </nav>
+
+            <div class="mt-auto flex items-center gap-2.5 rounded-ui px-2 py-1.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-control bg-surface text-[11px] font-semibold">{{ initials }}</span>
+                <span class="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span class="truncate text-[13px] font-medium">{{ session.user?.name }}</span>
                     <span class="text-xs text-muted">{{ roleLabel }}</span>
                 </span>
-                <button type="button" class="text-xs text-muted underline-offset-2 hover:text-ink hover:underline" @click="logout">Sair</button>
+                <button type="button" class="btn btn-ghost btn-icon text-muted" title="Sair" aria-label="Sair" @click="logout"><Icon name="logout" /></button>
             </div>
         </aside>
 
-        <main class="flex min-w-0 flex-[999_1_640px] flex-col">
-            <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-7 py-3.5">
-                <div class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
-                    <slot name="crumbs" />
+        <main class="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">
+            <div class="flex min-h-full flex-1 flex-col border-line bg-surface max-md:border-t md:rounded-sheet md:border">
+                <header class="flex min-h-13 flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-2">
+                    <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-muted [&_a:hover]:text-ink">
+                        <slot name="crumbs" />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <slot name="actions" />
+                    </div>
+                </header>
+                <div class="flex flex-col gap-5 px-6 py-6 lg:px-8">
+                    <slot />
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <slot name="actions" />
-                </div>
-            </header>
-            <div class="flex flex-col gap-4 px-7 py-6">
-                <slot />
             </div>
         </main>
     </div>
@@ -67,11 +94,15 @@ import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import { can, loadCollections, roleIn, session } from '../session';
+import Icon from './ui/Icon.vue';
 
 const route = useRoute();
 const router = useRouter();
 const siteId = computed(() => route.params.siteId || session.sites[0]?.id || '');
-const siteName = computed(() => session.sites.find((s) => s.id === siteId.value)?.name ?? 'CMS');
+const site = computed(() => session.sites.find((s) => s.id === siteId.value));
+const siteName = computed(() => site.value?.name ?? 'CMS');
+const siteInitial = computed(() => siteName.value.trim().charAt(0).toUpperCase());
+const siteDomain = computed(() => site.value?.domains?.[0] ?? 'Painel de conteúdos');
 
 watch(siteId, (id) => id && loadCollections(id), { immediate: true });
 
@@ -85,8 +116,8 @@ const roleLabel = computed(() => {
 
 function navClass(active) {
     return [
-        'flex items-center justify-between gap-2 rounded-ui px-2.5 py-2 text-sm hover:bg-hover',
-        active ? 'bg-hover font-semibold' : '',
+        'flex h-8 items-center gap-2.5 rounded-ui px-2 text-[13.5px] transition-colors',
+        active ? 'bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]' : 'text-[#3d3d41] hover:bg-hover [&_svg]:text-muted',
     ];
 }
 
