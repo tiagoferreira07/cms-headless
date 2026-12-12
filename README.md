@@ -15,7 +15,26 @@ Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
 ## Arrancar
 
-### Com Docker (recomendado)
+### Sem Docker (o mais rápido)
+
+Precisas de PHP 8.4, Composer e Node 20 ou mais recente (o Laravel Herd traz o PHP e o Composer). A base de dados é SQLite: um ficheiro em `database/database.sqlite`, sem nada para instalar.
+
+```bash
+composer run setup     # .env, chave, tabelas, dados de demonstração, painel
+php artisan serve
+```
+
+| O quê | Onde |
+|---|---|
+| Site de demonstração | http://localhost:8000 |
+| Painel | http://localhost:8000/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Base de dados | Abre `database/database.sqlite` numa app como o TablePlus ou o DB Browser for SQLite |
+
+Para apagar tudo e voltar aos dados de demonstração: `composer run demo`.
+
+Se já tinhas um `.env` de antes, confirma que tem `DB_CONNECTION=sqlite` (e nenhuma outra linha `DB_*` ativa) e `APP_URL=http://localhost:8000`.
+
+### Com Docker (PostgreSQL)
 
 Precisas só do Docker Desktop. Na pasta do projeto:
 
@@ -34,18 +53,6 @@ O script cria o `.env`, gera a chave da app, arranca os contentores, instala as 
 | Emails de teste | http://localhost:8025 |
 
 Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
-
-### Sem Docker (PHP 8.4 + Composer)
-
-No `.env`, usa `DB_CONNECTION=sqlite`, apaga as outras linhas `DB_*` e muda `APP_URL` para `http://localhost:8000`. Depois:
-
-```bash
-composer install
-php artisan key:generate
-php artisan migrate --seed
-php artisan storage:link
-php artisan serve
-```
 
 ### Painel de administração
 

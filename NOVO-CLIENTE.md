@@ -10,17 +10,18 @@ cms-headless (base)  ──copia──▶  cms-padaria-central  (design da padar
 ## 1. Mostrar a base ao cliente
 
 ```bash
-./docker/setup.sh --fresh
+composer run demo      # apaga a base de dados local e carrega os dados de demonstração
+php artisan serve
 ```
 
-Abre http://localhost:8080 (o site de demonstração) e http://localhost:8080/admin (o painel). Um percurso que funciona bem:
+Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080. Um percurso que funciona bem:
 
 1. No site, mostra as secções: página inicial, projetos, equipa, artigos e contactos.
 2. Entra no painel como `admin@example.test` / `password`, muda o título da **Página inicial**, grava e atualiza o site.
 3. Abre **Artigos**: há um rascunho que não aparece no site até ser publicado. Mostra o histórico de revisões.
 4. Em **Coleções**, cria um tipo de conteúdo novo ("Serviços", "Menu", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
 5. Entra como `editor@example.test` / `password` para mostrar o que um funcionário do cliente pode e não pode fazer.
-6. Se perguntarem pelos dados, mostra o Adminer em http://localhost:8081.
+6. Se perguntarem pelos dados, abre `database/database.sqlite` no TablePlus (ou o Adminer em http://localhost:8081, com Docker).
 
 ## 2. Criar o projeto do cliente
 
@@ -41,21 +42,23 @@ git push -u origin main
 
 ## 3. Configurar e arrancar
 
-No `.env` do projeto novo (o `setup.sh` cria-o a partir do `.env.example` na primeira vez):
+```bash
+composer run setup
+```
+
+Depois, no `.env` do projeto novo, muda o nome e carrega outra vez os dados de demonstração:
 
 ```dotenv
 APP_NAME="Padaria Central"
 CMS_SITE_NAME="Padaria Central"
-DB_PASSWORD=uma-palavra-passe-nova
 ```
-
-Depois:
 
 ```bash
-./docker/setup.sh
+composer run demo
+php artisan serve
 ```
 
-Dois clientes ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
+Cada projeto tem o seu `database/database.sqlite`, por isso os clientes nunca partilham dados. Com Docker, usa `./docker/setup.sh` (e muda também o `DB_PASSWORD`). Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
 
 ## 4. Adaptar o conteúdo
 

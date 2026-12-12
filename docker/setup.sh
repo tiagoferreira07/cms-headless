@@ -6,9 +6,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if ! command -v docker >/dev/null 2>&1; then
+    echo "O Docker não está instalado. Instala o Docker Desktop, ou arranca sem Docker: composer run setup && php artisan serve" >&2
+    exit 1
+fi
+
 if [ ! -f .env ]; then
     cp .env.example .env
     echo "Criado o .env a partir do .env.example"
+fi
+
+# Docker uses PostgreSQL on port 8080: switch .env from the no-Docker defaults (SQLite, port 8000).
+if grep -q '^DB_CONNECTION=sqlite' .env; then
+    sed -i.bak -E 's/^DB_CONNECTION=sqlite/DB_CONNECTION=pgsql/; s/^# (DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=)/\1/; s|^APP_URL=http://localhost:8000|APP_URL=http://localhost:8080|' .env && rm -f .env.bak
+    echo "O .env passou a usar PostgreSQL (Docker) e a porta 8080"
 fi
 
 # The key goes into .env before the containers start, because they read .env only when they start.
