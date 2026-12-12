@@ -1,18 +1,10 @@
 <template>
     <div class="flex min-h-screen flex-wrap">
         <aside class="flex w-full flex-col gap-5 border-b border-line bg-white px-3 py-4 md:sticky md:top-0 md:h-screen md:w-62 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
-            <label class="flex flex-col gap-1">
-                <span class="sr-only">Site</span>
-                <select
-                    v-if="session.sites.length"
-                    :value="siteId"
-                    class="input cursor-pointer font-semibold"
-                    @change="switchSite($event.target.value)"
-                >
-                    <option v-if="!siteId" value="" disabled>Escolhe um site</option>
-                    <option v-for="site in session.sites" :key="site.id" :value="site.id">{{ site.name }}</option>
-                </select>
-            </label>
+            <RouterLink :to="{ name: 'home' }" class="flex flex-col px-2.5">
+                <span class="truncate font-semibold">{{ siteName }}</span>
+                <span class="text-xs text-muted">Painel de conteúdos</span>
+            </RouterLink>
 
             <nav v-if="siteId" aria-label="Conteúdo" class="flex flex-col gap-0.5">
                 <span class="px-2.5 pb-1.5 text-xs font-semibold text-muted">Conteúdo</span>
@@ -41,7 +33,6 @@
 
             <nav v-if="session.user?.is_super_admin" aria-label="Administração" class="flex flex-col gap-0.5">
                 <span class="px-2.5 pb-1.5 text-xs font-semibold text-muted">Administração</span>
-                <RouterLink :to="{ name: 'sites' }" :class="navClass(route.name === 'sites')">Sites</RouterLink>
                 <RouterLink :to="{ name: 'users' }" :class="navClass(route.name === 'users')">Utilizadores</RouterLink>
             </nav>
 
@@ -79,7 +70,8 @@ import { can, loadCollections, roleIn, session } from '../session';
 
 const route = useRoute();
 const router = useRouter();
-const siteId = computed(() => route.params.siteId || '');
+const siteId = computed(() => route.params.siteId || session.sites[0]?.id || '');
+const siteName = computed(() => session.sites.find((s) => s.id === siteId.value)?.name ?? 'CMS');
 
 watch(siteId, (id) => id && loadCollections(id), { immediate: true });
 
@@ -96,10 +88,6 @@ function navClass(active) {
         'flex items-center justify-between gap-2 rounded-ui px-2.5 py-2 text-sm hover:bg-hover',
         active ? 'bg-hover font-semibold' : '',
     ];
-}
-
-function switchSite(id) {
-    router.push({ name: 'site', params: { siteId: id } });
 }
 
 async function logout() {

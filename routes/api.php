@@ -25,7 +25,8 @@ Route::prefix('admin')->group(function () {
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 
         Route::apiResource('users', Admin\UserController::class)->except('show');
-        Route::apiResource('sites', Admin\SiteController::class);
+        // One site per install: it is created by the seeder or by cms:admin, never through the API.
+        Route::apiResource('sites', Admin\SiteController::class)->only(['index', 'show', 'update']);
 
         Route::prefix('sites/{site}')->scopeBindings()->group(function () {
             Route::get('members', [Admin\SiteMemberController::class, 'index']);

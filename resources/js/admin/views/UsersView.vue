@@ -13,7 +13,7 @@
                     <tr v-for="user in users" :key="user.id">
                         <td class="td font-medium">{{ user.name }}</td>
                         <td class="td text-muted">{{ user.email }}</td>
-                        <td class="td">{{ user.is_super_admin ? 'Super admin' : 'Membro de sites' }}</td>
+                        <td class="td">{{ user.is_super_admin ? 'Super admin' : 'Membro' }}</td>
                         <td class="td text-right">
                             <button v-if="user.id !== session.user.id" type="button" class="btn btn-danger" @click="remove(user)">Apagar</button>
                         </td>
@@ -29,7 +29,7 @@
             <label class="flex items-center gap-2 pb-3 text-sm"><input v-model="form.is_super_admin" type="checkbox" /> Super admin</label>
             <button class="btn btn-primary" :disabled="busy">Criar utilizador</button>
         </form>
-        <p class="text-[13px] text-muted">Para dar acesso a um site, adiciona o utilizador em <em>Membros</em> desse site.</p>
+        <p class="text-[13px] text-muted">Depois de criar o utilizador, dá-lhe acesso ao site em <em>Membros</em>.</p>
     </AppShell>
 </template>
 

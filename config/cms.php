@@ -2,6 +2,13 @@
 
 return [
 
+    // One install = one client site. Its name, used when the site is first created.
+    'site' => [
+        'name' => env('CMS_SITE_NAME') ?: env('APP_NAME', 'CMS'),
+        // Name the demo seeder gives the site: a fictional studio, unless CMS_SITE_NAME is set.
+        'demo_name' => env('CMS_SITE_NAME') ?: 'Oficina Norte',
+    ],
+
     // Public API: requests per minute for each API key.
     'api' => [
         'rate_limit' => (int) env('CMS_API_RATE_LIMIT', 120),

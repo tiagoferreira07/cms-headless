@@ -4,7 +4,6 @@ import { loadSites, loadUser, session } from './session';
 const routes = [
     { path: '/admin/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { guest: true } },
     { path: '/admin', name: 'home', component: () => import('./views/HomeView.vue') },
-    { path: '/admin/sites', name: 'sites', component: () => import('./views/SitesView.vue') },
     { path: '/admin/users', name: 'users', component: () => import('./views/UsersView.vue') },
     { path: '/admin/s/:siteId', name: 'site', component: () => import('./views/HomeView.vue') },
     { path: '/admin/s/:siteId/content/:collectionId', name: 'entries', component: () => import('./views/EntriesView.vue') },
