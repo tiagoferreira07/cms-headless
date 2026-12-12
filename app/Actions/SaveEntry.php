@@ -6,6 +6,7 @@ use App\Fields\EntryDataValidator;
 use App\Models\ContentCollection;
 use App\Models\Entry;
 use App\Models\User;
+use App\Support\Activity;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -21,7 +22,7 @@ final class SaveEntry
 {
     public const KEEP_REVISIONS = 50;
 
-    public function __construct(private EntryDataValidator $validator, private WebhookEvents $events) {}
+    public function __construct(private EntryDataValidator $validator, private WebhookEvents $events, private Activity $activity) {}
 
     public function __invoke(ContentCollection $collection, ?Entry $entry, array $input, ?User $user): Entry
     {
@@ -65,12 +66,22 @@ final class SaveEntry
 
             $entry->updated_by = $user?->id;
             $entry->save();
+            $changes = $this->activity->changedFields($entry);
 
             $entry->revisions()->create(['status' => $entry->status, 'data' => $entry->data, 'user_id' => $user?->id]);
             $this->pruneRevisions($entry);
 
             $this->events->entry($isNew ? 'entry.created' : 'entry.updated', $entry);
             $this->events->entryVisibility($entry, $wasLive);
+
+            $isLive = $this->events->isLive($entry);
+            $action = match (true) {
+                $isNew => 'entry.created',
+                ! $wasLive && $isLive => 'entry.published',
+                $wasLive && ! $isLive => 'entry.unpublished',
+                default => 'entry.updated',
+            };
+            $this->activity->record($collection->site, $user, $action, $entry, $isNew ? [] : $changes);
 
             return $entry->refresh();
         });

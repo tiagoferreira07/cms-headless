@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\Site;
+use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
@@ -60,7 +61,7 @@ class PageController extends Controller
     }
 
     /** Moves the page to the bin. Pages with sub-pages must be emptied or moved first. */
-    public function destroy(Request $request, Site $site, Page $page, WebhookEvents $events): JsonResponse
+    public function destroy(Request $request, Site $site, Page $page, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
@@ -70,6 +71,7 @@ class PageController extends Controller
 
         $page->delete();
         $events->page('page.deleted', $page);
+        $activity->record($site, $request->user(), 'page.deleted', $page);
 
         return response()->json(null, 204);
     }

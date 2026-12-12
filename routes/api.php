@@ -58,6 +58,11 @@ Route::prefix('admin')->group(function () {
             Route::post('pages/{page}/duplicate', [Admin\PageController::class, 'duplicate']);
             Route::get('pages/{page}/revisions', [Admin\PageController::class, 'revisions']);
             Route::post('pages/{page}/revisions/{revision}/restore', [Admin\PageController::class, 'restore']);
+            Route::apiResource('menus', Admin\MenuController::class);
+            Route::get('activity', [Admin\ActivityController::class, 'index']);
+            Route::get('settings', [Admin\SiteSettingsController::class, 'show']);
+            Route::patch('settings', [Admin\SiteSettingsController::class, 'update']);
+
             Route::post('preview/render', [PreviewController::class, 'render']);
 
             Route::get('media', [Admin\MediaController::class, 'index']);

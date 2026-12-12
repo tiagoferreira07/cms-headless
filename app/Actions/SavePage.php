@@ -6,6 +6,7 @@ use App\Blocks\BlockValidator;
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
+use App\Support\Activity;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -25,7 +26,7 @@ final class SavePage
     /** First path segments the site cannot use, because the app answers them itself. */
     public const RESERVED_SLUGS = ['admin', 'api', 'preview', 'up', 'storage', 'build', 'formularios', 'sitemap.xml', 'robots.txt'];
 
-    public function __construct(private BlockValidator $blocks, private WebhookEvents $events) {}
+    public function __construct(private BlockValidator $blocks, private WebhookEvents $events, private Activity $activity) {}
 
     /**
      * @param  array<string, mixed>  $input  title, slug, parent_id, template, status, published_at, sort_order, blocks, seo
@@ -66,7 +67,7 @@ final class SavePage
 
         $wasLive = $page->exists && $page->isLive();
 
-        return DB::transaction(function () use ($page, $valid, $blocks, $parent, $slug, $path, $user, $wasLive) {
+        return DB::transaction(function () use ($site, $page, $valid, $blocks, $parent, $slug, $path, $user, $wasLive) {
             $isNew = ! $page->exists;
             $oldPath = $page->path;
 
@@ -86,6 +87,7 @@ final class SavePage
 
             $page->updated_by = $user?->id;
             $page->save();
+            $changes = $this->activity->changedFields($page);
 
             if (! $isNew && $oldPath !== $path) {
                 $this->movePaths($page);
@@ -98,6 +100,14 @@ final class SavePage
 
             $this->events->page($isNew ? 'page.created' : 'page.updated', $page);
             $this->events->pageVisibility($page, $wasLive);
+
+            $action = match (true) {
+                $isNew => 'page.created',
+                ! $wasLive && $page->isLive() => 'page.published',
+                $wasLive && ! $page->isLive() => 'page.unpublished',
+                default => 'page.updated',
+            };
+            $this->activity->record($site, $user, $action, $page, $isNew ? [] : $changes);
 
             return $page->refresh();
         });

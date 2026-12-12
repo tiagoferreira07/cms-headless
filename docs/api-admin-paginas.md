@@ -121,3 +121,51 @@ Dentro do HTML:
 
 Só os blocos, sem layout, prontos para trocar o conteúdo de `[data-cms-blocks]` no iframe (mesma origem que `/admin`).
 Nada é gravado. Blocos inválidos: 422 com as chaves de cima (`blocks.N.data.campo`).
+
+## Menus
+
+Base: `/api/admin/sites/{site}/menus`
+
+| Método e rota | Papel | O que faz |
+| --- | --- | --- |
+| `GET /menus` | viewer | `{ "data": [ menu, … ] }`, cada menu com `items` |
+| `GET /menus/{menu}` | viewer | Um menu com `items` |
+| `POST /menus` | editor | Cria `{ "handle": "topo", "name": "Topo", "items": [ … ] }` (201) |
+| `PUT /menus/{menu}` | editor | Altera `name`/`handle` e, se vier `items`, substitui a árvore inteira |
+| `DELETE /menus/{menu}` | editor | Apaga o menu e os itens (204) |
+
+```json
+{ "id": 1, "handle": "topo", "name": "Topo", "items": [
+  { "id": 10, "parent_id": null, "label": "Serviços", "type": "page", "page_id": "<uuid>", "entry_id": null, "url": null, "open_in_new_tab": false, "sort_order": 0 } ] }
+```
+
+- `items` é uma lista plana; a árvore monta-se com `parent_id`. Máximo 3 níveis.
+- Ao gravar, itens com `id` conhecido são atualizados, itens com outro `id` (ex. `"new-1"`) são criados, e os que faltam são apagados. `parent_id` pode apontar para um `id` novo do mesmo pedido.
+- `type`: `page` (exige `page_id`), `entry` (exige `entry_id`) ou `url` (exige `url`, com as regras do tipo `link`). 422 com `items.N.campo`.
+- `handle` é único no site (`^[a-z][a-z0-9_-]*$`).
+
+## Definições do site
+
+`GET /api/admin/sites/{site}/settings` (viewer) e `PATCH` (owner):
+
+```json
+{ "groups": [ { "handle": "identity", "label": "Identidade", "description": "…",
+    "fields": [ { "handle": "color_primary", "label": "Cor principal", "type": "color", "is_required": false, "options": {} } ] } ],
+  "values": { "logo": null, "color_primary": "#1a2b3c", "email": "ola@exemplo.pt" } }
+```
+
+- `PATCH { "values": { "color_primary": "#1A2B3C" } }` altera só o que vier; o resto mantém-se. Devolve o mesmo formato.
+- Tipo novo `color`: `#rrggbb` (guardado em minúsculas). Erros 422 em `values.campo`.
+- Grupos: `identity`, `contacts`, `social`, `seo`. Declarados em `app/Settings/SiteSettings.php`.
+
+## Histórico de atividade
+
+`GET /api/admin/sites/{site}/activity?subject_type=page&subject_id=<id>&user_id=&per_page=25` (viewer), paginado, mais recente primeiro:
+
+```json
+{ "data": [ { "id": 7, "action": "page.published", "subject_type": "page", "subject_id": "<uuid>",
+  "subject_label": "Sobre nós", "changes": { "fields": ["status", "published_at"] },
+  "user": { "id": 1, "name": "Ana" }, "created_at": "…" } ], "current_page": 1, "last_page": 1, … }
+```
+
+Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`.

@@ -18,13 +18,13 @@ final class FieldTypes
 {
     public const TYPES = [
         'text', 'textarea', 'richtext', 'number', 'boolean', 'date', 'datetime',
-        'email', 'url', 'link', 'select', 'media', 'relation', 'json', 'blocks', 'repeater',
+        'email', 'url', 'link', 'color', 'select', 'media', 'relation', 'json', 'blocks', 'repeater',
     ];
 
     /** Types a repeater's sub-fields may use (no nested lists of blocks or repeaters). */
     public const REPEATER_ITEM_TYPES = [
         'text', 'textarea', 'richtext', 'number', 'boolean', 'date', 'datetime',
-        'email', 'url', 'link', 'select', 'media', 'relation',
+        'email', 'url', 'link', 'color', 'select', 'media', 'relation',
     ];
 
     /** Rules for the field's options, keyed relative to "options". */
@@ -79,6 +79,7 @@ final class FieldTypes
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
             // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
             'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
+            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}$/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]
                 : [$key => [Rule::in($field->option('choices', []))]],
@@ -114,6 +115,7 @@ final class FieldTypes
             'richtext' => $html->clean($value),
             'number' => $field->option('integer') ? (int) $value : $value + 0,
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            'color' => strtolower($value),
             'blocks' => $html->cleanStrings($value),
             'repeater' => array_values(array_map(fn (array $item) => self::cleanItem(self::subFields($field), $item, $html), $value)),
             'media', 'relation', 'select' => $field->option('multiple') ? array_values((array) $value) : $value,
