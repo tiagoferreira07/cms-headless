@@ -58,7 +58,15 @@ composer run demo
 php artisan serve
 ```
 
-Cada projeto tem o seu `database/database.sqlite`, por isso os clientes nunca partilham dados. Com Docker, usa `./docker/setup.sh` (e muda também o `DB_PASSWORD`). Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
+**Base de dados PostgreSQL própria do cliente** (recomendado; no Mac com o PostgreSQL do Homebrew a correr):
+
+```bash
+php artisan cms:novo-cliente "Padaria Central" --seed
+```
+
+Cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, escreve-os no `.env` (guarda o anterior em `.env.backup`), corre as migrações e, com `--seed`, os dados de demonstração. Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
+
+Sem PostgreSQL: Cada projeto tem o seu `database/database.sqlite`, por isso os clientes nunca partilham dados. Com Docker, usa `./docker/setup.sh` (e muda também o `DB_PASSWORD`). Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
 
 ## 4. Adaptar o conteúdo
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Site;
+use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class MediaController extends Controller
         return response()->json($media);
     }
 
-    public function store(Request $request, Site $site, WebhookEvents $events): JsonResponse
+    public function store(Request $request, Site $site, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
@@ -67,6 +68,7 @@ class MediaController extends Controller
 
         $media->save();
         $events->media('media.uploaded', $media);
+        $activity->record($site, $request->user(), 'media.uploaded', $media);
 
         return response()->json($media->toPublicArray(), 201);
     }
@@ -80,13 +82,14 @@ class MediaController extends Controller
         return response()->json($media->toPublicArray());
     }
 
-    public function destroy(Request $request, Site $site, Media $media, WebhookEvents $events): JsonResponse
+    public function destroy(Request $request, Site $site, Media $media, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
         Storage::disk($media->disk)->delete($media->path);
         $media->delete();
         $events->media('media.deleted', $media);
+        $activity->record($site, $request->user(), 'media.deleted', $media);
 
         return response()->json(null, 204);
     }

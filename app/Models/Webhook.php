@@ -11,6 +11,7 @@ class Webhook extends Model
 {
     public const EVENTS = [
         'entry.created', 'entry.updated', 'entry.published', 'entry.unpublished', 'entry.deleted',
+        'page.created', 'page.updated', 'page.published', 'page.unpublished', 'page.deleted',
         'collection.saved', 'collection.deleted',
         'media.uploaded', 'media.deleted',
     ];

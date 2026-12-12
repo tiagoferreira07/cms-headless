@@ -8,6 +8,7 @@ use App\Models\ContentCollection;
 use App\Models\Entry;
 use App\Models\EntryRevision;
 use App\Models\Site;
+use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
@@ -58,12 +59,13 @@ class EntryController extends Controller
         return response()->json($save($collection, $entry, $request->all(), $request->user()));
     }
 
-    public function destroy(Request $request, Site $site, ContentCollection $collection, Entry $entry, WebhookEvents $events): JsonResponse
+    public function destroy(Request $request, Site $site, ContentCollection $collection, Entry $entry, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
         $entry->delete();
         $events->entry('entry.deleted', $entry);
+        $activity->record($site, $request->user(), 'entry.deleted', $entry);
 
         return response()->json(null, 204);
     }
