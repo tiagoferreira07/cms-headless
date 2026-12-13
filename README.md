@@ -191,9 +191,11 @@ POST forgot-password · reset-password              (sem sessão: link por email
      sites/{site}/media[/{id}]                      (upload: campo "file"; apagar vai para o caixote, 409 se estiver em uso)
      sites/{site}/media/{id}/usage                  (páginas, registos e definições que usam o ficheiro)
      sites/{site}/submissions[/{id}]                (mensagens do formulário de contacto; ver: todos; alterar: editor+)
+     sites/{site}/trash · trash/{type}/{id}/restore (caixote: páginas, registos e ficheiros apagados; ver e repor: editor+)
+DELETE sites/{site}/trash/{type}/{id}               (apagar de vez: owner)
 ```
 
-O contrato completo das páginas, componentes, menus, definições, mensagens e histórico está em [`docs/api-admin-paginas.md`](docs/api-admin-paginas.md).
+O contrato completo das páginas, componentes, menus, definições, mensagens, caixote e histórico está em [`docs/api-admin-paginas.md`](docs/api-admin-paginas.md).
 
 Exemplo de criação de uma coleção:
 

@@ -4,7 +4,7 @@ Estado real a 13 de dezembro de 2026, depois do PR 11: o que o código faz, o qu
 
 ## Resumo em quatro frases
 
-1. O servidor está completo para um site de cliente e bem testado: 286 testes passam no CI em PostgreSQL 17 (283 em SQLite, porque 3 são só de PostgreSQL), incluindo um teste por componente e um por fluxo principal.
+1. O servidor está completo para um site de cliente e bem testado: 317 testes passam no CI em PostgreSQL 17 (314 em SQLite, porque 3 são só de PostgreSQL), incluindo um teste por componente e um por fluxo principal.
 2. O painel (`/admin`) mostra tudo o que o servidor faz, em português, e funciona num telemóvel de 390 px.
 3. Há um só site público, montado com páginas. A demonstração cria um site completo (páginas, menus, Definições, imagens e coleções) com uma palavra-passe aleatória.
 4. O visual do painel e do site é neutro e ainda não é o design final: o design novo é a fase 4 do plano, com um protótipo para o Tiago aprovar primeiro.
@@ -54,13 +54,13 @@ Estado real a 13 de dezembro de 2026, depois do PR 11: o que o código faz, o qu
 | --- | --- | --- |
 | Coleções com campos tipados | ✅ | 17 tipos: texto, texto longo, texto rico, número, sim/não, data, data e hora, email, URL, link, cor, escolha, ficheiro, relação, JSON, componentes e lista repetida. |
 | Coleções de registo único (singletons) | ✅ | |
-| Registos: criar, editar, apagar, rascunho e publicação | ✅ | |
+| Registos: criar, editar, apagar, rascunho e publicação | ✅ | Apagar manda para o caixote, e o endereço (slug) fica livre para outro registo. |
 | Versões dos registos e repor | ✅ | |
 | Agendar a publicação de um registo | ✅ | O aviso por webhook só sai com o agendador a correr. |
 | Campo "componentes" nas coleções | 🟡 | Ainda não usa os mesmos 10 componentes das páginas. |
 | Ficheiros: carregar, texto alternativo, escolher | ✅ | Imagens, PDF e vídeo até 10 MB. SVG recusado de propósito. |
 | Saber onde um ficheiro é usado antes de o apagar | ✅ | "Onde é usado" na ficha do ficheiro. Apagar um ficheiro em uso mostra as páginas, registos e Definições que o usam e pede confirmação. |
-| Caixote dos ficheiros | 🟡 | Um ficheiro apagado fica 30 dias no caixote e depois sai do disco (`cms:media-purge`). Ainda não há ecrã para o repor. |
+| Caixote: ver, repor e apagar de vez páginas, registos e ficheiros | 🔌 | Só na API por agora (`/api/admin/sites/{site}/trash`, em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)); o ecrã Caixote vem a seguir. Ver e repor: editores e owners; apagar de vez: só quem gere. Ao repor, um endereço entretanto ocupado passa ao primeiro livre (`-2`). Páginas e registos ficam no caixote até alguém decidir; um ficheiro sai do disco ao fim de 30 dias (`cms:media-purge`). |
 | Conteúdo que aponta para coisas apagadas | ✅ | Depois de apagar um ficheiro, uma página ou um registo, o conteúdo que os usava volta a gravar-se sem eles. |
 | Imagens em vários tamanhos, disco S3 | ❌ | B11, parado a pedido do Tiago. |
 
