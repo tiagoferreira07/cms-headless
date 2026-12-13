@@ -169,6 +169,11 @@ class SiteManagementTest extends TestCase
         $url = "/api/admin/sites/{$site->id}/api-keys";
 
         $this->postJson($url, ['name' => 'X', 'abilities' => ['write']])->assertJsonValidationErrors('abilities.0');
+        $this->postJson($url, ['name' => 'X', 'abilities' => ['preview']])
+            ->assertJsonValidationErrors(['abilities' => 'Uma chave precisa da permissão de leitura.']);
+        $this->postJson($url, ['name' => 'X', 'abilities' => []])
+            ->assertJsonValidationErrors(['abilities' => 'Uma chave precisa da permissão de leitura.']);
+        $this->assertSame(0, $site->apiKeys()->count());
         $this->postJson($url, ['name' => 'X', 'expires_at' => now()->subDay()->toIso8601String()])->assertJsonValidationErrors('expires_at');
 
         $this->postJson($url, ['name' => 'Preview', 'abilities' => ['read', 'preview'], 'expires_at' => now()->addMonth()->toIso8601String()])

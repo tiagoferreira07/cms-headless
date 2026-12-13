@@ -28,9 +28,12 @@ class ApiKeyController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'abilities' => ['sometimes', 'array', 'min:1'],
+            // Every key reads: the public API refuses a key without "read" (AuthenticateApiKey).
+            'abilities' => ['sometimes', 'array', 'contains:read'],
             'abilities.*' => [Rule::in(ApiKey::ABILITIES)],
             'expires_at' => ['sometimes', 'nullable', 'date', 'after:now'],
+        ], [
+            'abilities.contains' => 'Uma chave precisa da permissão de leitura.',
         ]);
 
         [$key, $plain] = ApiKey::generate(

@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\Page;
 use App\Models\User;
+use App\Support\Activity;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
@@ -46,6 +49,28 @@ class ActivityLogTest extends TestCase
 
         Sanctum::actingAs($this->member($this->makeSite('other'), Role::OWNER));
         $this->getJson("/api/admin/sites/{$site->id}/activity")->assertNotFound();
+    }
+
+    public function test_entry_lines_carry_their_collection_id_loaded_in_one_query(): void
+    {
+        $site = $this->makeSite();
+        $collection = $this->makeCollection($site);
+        $this->makeEntry($collection, ['title' => 'Projeto A']);
+        $this->makeEntry($collection, ['title' => 'No caixote'])->delete();
+        $this->makeEntry($collection, ['title' => 'Apagado de vez'])->forceDelete();
+        app(Activity::class)->record($site, null, 'page.created', Page::factory()->for($site)->create(['title' => 'Sobre nós']));
+
+        Sanctum::actingAs($this->member($site, Role::VIEWER));
+        DB::enableQueryLog();
+        $lines = collect($this->getJson("/api/admin/sites/{$site->id}/activity")->assertOk()->json('data'))->keyBy('subject_label');
+        $entryQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "entries"'));
+
+        $this->assertSame($collection->id, $lines['Projeto A']['collection_id']);
+        $this->assertSame($collection->id, $lines['No caixote']['collection_id']);
+        $this->assertArrayHasKey('collection_id', $lines['Apagado de vez']);
+        $this->assertNull($lines['Apagado de vez']['collection_id']);
+        $this->assertArrayNotHasKey('collection_id', $lines['Sobre nós']);
+        $this->assertCount(1, $entryQueries);
     }
 
     /**

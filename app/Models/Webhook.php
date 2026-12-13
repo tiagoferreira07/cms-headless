@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Webhook extends Model
@@ -40,6 +41,12 @@ class Webhook extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(WebhookDelivery::class)->latest('id');
+    }
+
+    /** The most recent attempt, for the list of webhooks (eager loaded in one query). */
+    public function latestDelivery(): HasOne
+    {
+        return $this->hasOne(WebhookDelivery::class)->latestOfMany('id');
     }
 
     public static function newSecret(): string

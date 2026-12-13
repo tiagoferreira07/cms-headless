@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendWebhook;
 use App\Models\Site;
 use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use App\Support\Activity;
 use App\Support\Role;
+use App\Webhooks\QueuedDeliveries;
 use App\Webhooks\WebhookUrlGuard;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -21,11 +24,21 @@ use Illuminate\Validation\Rule;
  */
 class WebhookController extends Controller
 {
+    /**
+     * Each webhook with the result of its latest attempt; meta.queued_deliveries counts the deliveries
+     * that wait in the queue for too long (no queue worker running).
+     */
     public function index(Request $request, Site $site): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
-        return response()->json($site->webhooks()->latest()->get());
+        $webhooks = $site->webhooks()->with('latestDelivery')->latest()->get()->map(function (Webhook $webhook) {
+            $delivery = $webhook->latestDelivery;
+
+            return [...$webhook->unsetRelation('latestDelivery')->toArray(), 'last_delivery' => $delivery ? $this->deliverySummary($delivery) : null];
+        });
+
+        return response()->json(['data' => $webhooks, 'meta' => ['queued_deliveries' => QueuedDeliveries::waitingTooLong()]]);
     }
 
     public function store(Request $request, Site $site, Activity $activity): JsonResponse
@@ -72,6 +85,17 @@ class WebhookController extends Controller
         $activity->record($site, $request->user(), 'webhook.secret_rotated', $webhook);
 
         return response()->json(['secret' => $webhook->secret]);
+    }
+
+    /** @return array{ok: bool, status_code: ?int, error: ?string, created_at: ?Carbon} */
+    private function deliverySummary(WebhookDelivery $delivery): array
+    {
+        return [
+            'ok' => $delivery->succeeded(),
+            'status_code' => $delivery->status_code,
+            'error' => $delivery->error,
+            'created_at' => $delivery->created_at,
+        ];
     }
 
     /** Sends a "ping" event now, so the receiver can be checked. */

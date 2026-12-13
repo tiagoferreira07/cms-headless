@@ -271,6 +271,8 @@ Base: `/api/admin/sites/{site}/submissions`
   "user": { "id": 1, "name": "Ana" }, "created_at": "…" } ], "current_page": 1, "last_page": 1, … }
 ```
 
+As linhas com `subject_type: "entry"` trazem também `collection_id` (o registo pode estar no caixote), ou `null` se o registo já não existir; o painel liga a `/admin/s/{site}/content/{collection_id}/{entry_id}`. As outras linhas não trazem a chave. Tudo carregado numa só consulta.
+
 Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
 
 Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin):
@@ -292,7 +294,20 @@ Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin
 | `webhook.created`, `webhook.deleted`, `webhook.secret_rotated` | `webhook` | quem fez | `{}` |
 | `webhook.updated` | `webhook` | quem mudou | `{ "fields": ["name"] }` |
 
-Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação.
+Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação. As mensagens do formulário de contacto não entram no histórico.
+
+## Chaves de API e webhooks
+
+- `POST /api/admin/sites/{site}/api-keys` (owner): `abilities` tem de incluir `read` (`["read"]` ou `["read", "preview"]`; sem `abilities` fica `["read"]`). Sem `read`: 422 em `abilities` ("Uma chave precisa da permissão de leitura.").
+- `GET /api/admin/sites/{site}/webhooks` (owner):
+
+```json
+{ "data": [ { "id": 1, "name": "Rebuild", "url": "https://…", "events": ["*"], "is_active": true, …,
+    "last_delivery": { "ok": false, "status_code": 500, "error": null, "created_at": "…" } } ],
+  "meta": { "queued_deliveries": 0 } }
+```
+
+`last_delivery` é a tentativa mais recente (`null` se ainda não houve nenhuma; `ok` é uma resposta 2xx). `queued_deliveries` conta as entregas na fila `database` que podiam ter corrido há mais de 2 minutos e ainda esperam (as novas tentativas à espera do seu intervalo não contam): sinal de que o worker da fila não está a correr. É 0 com outra fila.
 
 ## Site público e API pública
 
