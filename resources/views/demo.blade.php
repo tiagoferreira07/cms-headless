@@ -42,14 +42,14 @@
                 @if ($articles)<a href="#notas" class="hover:underline hover:underline-offset-4">Notas</a>@endif
                 @if ($contacts)<a href="#contacto" class="hover:underline hover:underline-offset-4">Contacto</a>@endif
             </nav>
-            <a href="{{ route('admin') }}" class="rounded-full bg-white px-4 py-1.5 text-[15px] font-medium text-cobalt hover:bg-tile">Entrar no painel</a>
+            <a href="{{ route('admin') }}" class="rounded-full bg-white px-4 py-1.5 text-[15px] font-medium text-cobalt hover:bg-tile focus-visible:outline-white">Entrar no painel</a>
         </header>
 
         @if (! $home && ! $projects && ! $articles)
             <section class="mx-auto max-w-[1320px] px-5 pt-20 pb-28 md:px-10 md:pt-32">
                 <h1 class="max-w-[14ch] font-display text-5xl leading-[1.02] font-bold tracking-[-0.03em] md:text-7xl">Ainda não há nada publicado.</h1>
                 <p class="mt-8 max-w-xl text-lg text-tile">Entra no painel para criar coleções e registos, ou corre <code class="rounded bg-white/15 px-1.5 py-0.5 text-base text-white">composer run demo</code> para carregar os dados de demonstração.</p>
-                <a href="{{ route('admin') }}" class="mt-10 inline-block rounded-full bg-white px-6 py-3 font-medium text-cobalt hover:bg-tile">Abrir o painel</a>
+                <a href="{{ route('admin') }}" class="mt-10 inline-block rounded-full bg-white px-6 py-3 font-medium text-cobalt hover:bg-tile focus-visible:outline-white">Abrir o painel</a>
             </section>
         @endif
 
@@ -172,7 +172,7 @@
             <div class="mx-auto max-w-[1320px] px-5 pt-20 pb-10 md:px-10 md:pt-28">
                 <h2 class="font-display text-4xl font-bold tracking-[-0.02em] md:text-6xl">Tem um projeto em mente?</h2>
                 @if ($contacts['data']['email'] ?? null)
-                    <a href="mailto:{{ $contacts['data']['email'] }}" class="mt-8 inline-block rounded-full bg-white px-7 py-3.5 text-lg font-medium break-all text-cobalt hover:bg-tile">{{ $contacts['data']['email'] }}</a>
+                    <a href="mailto:{{ $contacts['data']['email'] }}" class="mt-8 inline-block rounded-full bg-white px-7 py-3.5 text-lg font-medium break-all text-cobalt hover:bg-tile focus-visible:outline-white">{{ $contacts['data']['email'] }}</a>
                 @endif
 
                 <div class="mt-20 grid gap-10 border-t border-white/25 pt-8 text-[15px] leading-7 md:grid-cols-3">
