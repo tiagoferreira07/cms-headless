@@ -48,7 +48,7 @@
                         :icon-size="14"
                     />
                 </div>
-                <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">Ainda não há ficheiros. Envia o primeiro.</p>
+                <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">Ainda não há ficheiros. Envie o primeiro.</p>
             </div>
         </dialog>
 

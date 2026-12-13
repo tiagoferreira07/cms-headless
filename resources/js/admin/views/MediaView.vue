@@ -166,7 +166,7 @@ async function upload(event) {
 
 async function saveAlt(item, alt) {
     Object.assign(item, await api(`/sites/${siteId.value}/media/${item.id}`, { method: 'PATCH', body: { alt: alt || null } }));
-    notify('Texto alternativo guardado.');
+    notify('Texto alternativo gravado.');
 }
 
 watch(siteId, () => load(), { immediate: true });

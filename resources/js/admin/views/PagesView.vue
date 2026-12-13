@@ -55,7 +55,7 @@
                             </span>
                         </td>
                         <td class="td font-mono text-xs text-muted">{{ row.page.path }}</td>
-                        <td class="td"><StatusDot :entry="row.page" /></td>
+                        <td class="td"><StatusDot :entry="row.page" page /></td>
                         <td class="td text-[13px] text-muted">{{ formatDate(row.page.updated_at) }}</td>
                         <td v-if="canEdit" class="td pr-2 pl-0" @click.stop>
                             <span class="flex items-center justify-end">

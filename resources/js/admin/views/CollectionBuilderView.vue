@@ -7,7 +7,7 @@
         </template>
         <template #actions>
             <RouterLink v-if="!isNew" :to="{ name: 'entries', params: { siteId, collectionId } }" class="btn">Ver registos</RouterLink>
-            <button type="button" class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'A guardar…' : isNew ? 'Criar coleção' : 'Guardar alterações' }}</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'A gravar…' : isNew ? 'Criar coleção' : 'Gravar alterações' }}</button>
         </template>
 
         <div class="flex flex-wrap items-start gap-6">
@@ -42,7 +42,7 @@
 
                 <div class="flex items-baseline justify-between">
                     <h2 class="text-[15px] font-semibold">Campos <span class="font-normal text-muted">{{ form.fields.length }}</span></h2>
-                    <span class="text-[13px] text-muted">Arrasta ou usa ↑ ↓ para mudar a ordem</span>
+                    <span class="text-[13px] text-muted">Arraste ou use ↑ ↓ para mudar a ordem</span>
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -68,7 +68,7 @@
                             <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30" :disabled="index === form.fields.length - 1" aria-label="Descer campo" @click="move(index, 1)">↓</button>
                         </span>
                     </div>
-                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-surface p-6 text-center text-muted">Adiciona o primeiro campo abaixo.</p>
+                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-surface p-6 text-center text-muted">Adicione o primeiro campo abaixo.</p>
                     <ErrorText :message="error?.field('fields')" />
                 </div>
 
@@ -128,7 +128,7 @@
                         <label class="label font-normal text-muted">
                             Liga a registos de
                             <select v-model="selected.options.collection" class="input">
-                                <option value="" disabled>Escolhe uma coleção</option>
+                                <option value="" disabled>Escolha uma coleção</option>
                                 <option v-for="c in session.collections" :key="c.id" :value="c.handle">{{ c.name }}</option>
                             </select>
                             <ErrorText :message="fieldError('options.collection')" />
@@ -305,7 +305,7 @@ async function save() {
             ? await api(`/sites/${siteId.value}/collections`, { method: 'POST', body })
             : await api(`/sites/${siteId.value}/collections/${collectionId.value}`, { method: 'PUT', body });
         saved.value = JSON.stringify(form);
-        notify(isNew.value ? 'Coleção criada.' : 'Coleção guardada.');
+        notify(isNew.value ? 'Coleção criada.' : 'Coleção gravada.');
         await loadCollections(siteId.value, true);
         if (isNew.value) {
             router.replace({ name: 'collection.edit', params: { siteId: siteId.value, collectionId: c.id } });
@@ -325,7 +325,7 @@ async function save() {
 }
 
 async function destroy() {
-    if (prompt(`Isto apaga a coleção e todos os registos. Escreve «${form.handle}» para confirmar.`) !== form.handle) {
+    if (prompt(`Isto apaga a coleção e todos os registos. Escreva «${form.handle}» para confirmar.`) !== form.handle) {
         return;
     }
     await api(`/sites/${siteId.value}/collections/${collectionId.value}`, { method: 'DELETE' });
@@ -335,7 +335,7 @@ async function destroy() {
     router.push({ name: 'collections', params: { siteId: siteId.value } });
 }
 
-onBeforeRouteLeave(() => !dirty.value || confirm('Tens alterações por guardar. Sair mesmo assim?'));
+onBeforeRouteLeave(() => !dirty.value || confirm('Há alterações por gravar. Sair mesmo assim?'));
 
 watch(collectionId, () => load(), { immediate: true });
 </script>

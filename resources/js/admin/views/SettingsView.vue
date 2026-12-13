@@ -44,17 +44,19 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppShell from '../components/AppShell.vue';
 import FieldInput from '../components/FieldInput.vue';
 import Icon from '../components/ui/Icon.vue';
+import { FIELDS_READONLY } from '../fieldTypes';
 import { getSettings, saveSettings } from '../page-builder/pagesApi';
 import { can, notify } from '../session';
 
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);
 const canManage = computed(() => can(siteId.value, 'manage'));
+provide(FIELDS_READONLY, computed(() => !canManage.value));
 
 const settings = ref(null);
 const values = ref({});

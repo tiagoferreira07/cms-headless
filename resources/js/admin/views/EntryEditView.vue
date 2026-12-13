@@ -10,7 +10,7 @@
         </template>
         <template #actions>
             <span class="pr-2 text-[13px] text-muted">{{ saveState }}</span>
-            <button v-if="canEdit" type="button" class="btn btn-primary" :disabled="busy || !collection" @click="save">{{ busy ? 'A guardar…' : 'Guardar' }}</button>
+            <button v-if="canEdit" type="button" class="btn btn-primary" :disabled="busy || !collection" @click="save">{{ busy ? 'A gravar…' : 'Gravar' }}</button>
         </template>
 
         <div v-if="collection" class="flex flex-wrap items-start gap-6">
@@ -67,12 +67,13 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import AppShell from '../components/AppShell.vue';
 import ErrorText from '../components/ErrorText.vue';
 import FieldInput from '../components/FieldInput.vue';
+import { FIELDS_READONLY } from '../fieldTypes';
 import { can, entryTitle, formatDate, loadCollections, notify, STATUS_LABELS } from '../session';
 
 const route = useRoute();
@@ -82,6 +83,7 @@ const collectionId = computed(() => route.params.collectionId);
 const entryId = computed(() => route.params.entryId);
 const isNew = computed(() => !entryId.value);
 const canEdit = computed(() => can(siteId.value, 'edit'));
+provide(FIELDS_READONLY, computed(() => !canEdit.value));
 
 const collection = ref(null);
 const revisions = ref([]);
@@ -97,9 +99,9 @@ const dirty = computed(() => saved.value !== '' && snapshot() !== saved.value);
 const title = computed(() => (collection.value ? entryTitle(form, collection.value.fields) : ''));
 const saveState = computed(() => {
     if (dirty.value) {
-        return 'Alterações por guardar';
+        return 'Alterações por gravar';
     }
-    return lastSavedAt.value ? `Guardado às ${lastSavedAt.value}` : '';
+    return lastSavedAt.value ? `Gravado às ${lastSavedAt.value}` : '';
 });
 
 const publishedLocal = computed({
@@ -155,7 +157,7 @@ async function save() {
             : await api(`${base.value}/${entryId.value}`, { method: 'PATCH', body });
         lastSavedAt.value = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(new Date());
         fill(entry);
-        notify('Guardado.');
+        notify('Registo gravado.');
         loadCollections(siteId.value, true); // refresh the counts in the menu
         if (isNew.value) {
             router.replace({ name: 'entry.edit', params: { siteId: siteId.value, collectionId: collectionId.value, entryId: entry.id } });
@@ -190,7 +192,7 @@ async function destroy() {
     router.push({ name: 'entries', params: { siteId: siteId.value, collectionId: collectionId.value } });
 }
 
-onBeforeRouteLeave(() => !dirty.value || confirm('Tens alterações por guardar. Sair mesmo assim?'));
+onBeforeRouteLeave(() => !dirty.value || confirm('Há alterações por gravar. Sair mesmo assim?'));
 
 const warnOnClose = (event) => {
     if (dirty.value) {

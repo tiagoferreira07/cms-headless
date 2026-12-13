@@ -1,15 +1,17 @@
 <template>
     <div class="rounded-ui border border-control bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
-        <div class="flex flex-wrap gap-0.5 border-b border-line bg-subtle p-1.5" role="toolbar" :aria-label="`Formatação de ${label}`">
+        <div v-if="!readonly" class="flex flex-wrap gap-0.5 border-b border-line bg-subtle p-1.5" role="toolbar" :aria-label="`Formatação de ${label}`">
             <button v-for="tool in tools" :key="tool.label" type="button" class="rounded-ui px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="tool.class" :aria-label="tool.label" @mousedown.prevent="run(tool)">
                 {{ tool.text }}
             </button>
         </div>
         <div
             ref="editor"
-            contenteditable="true"
+            :contenteditable="readonly ? undefined : 'true'"
             role="textbox"
             aria-multiline="true"
+            :aria-readonly="readonly ? 'true' : undefined"
+            :tabindex="readonly ? 0 : undefined"
             :aria-label="label"
             class="rich min-h-32 px-3.5 py-3 text-sm leading-relaxed outline-none"
             @input="emit('update:modelValue', editor.innerHTML)"
@@ -18,11 +20,14 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { inject, onMounted, ref, watch } from 'vue';
+import { FIELDS_READONLY } from '../fieldTypes';
 
 const props = defineProps({ modelValue: { type: String, default: '' }, label: { type: String, default: '' } });
 const emit = defineEmits(['update:modelValue']);
 const editor = ref(null);
+/** Set by the screen (a viewer): the text can be read and selected, not changed. */
+const readonly = inject(FIELDS_READONLY, ref(false));
 
 const tools = [
     { label: 'Negrito', text: 'B', class: 'font-bold', command: 'bold' },

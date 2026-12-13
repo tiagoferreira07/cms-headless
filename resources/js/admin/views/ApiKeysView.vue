@@ -9,12 +9,12 @@
             </div>
 
             <section v-if="created" class="flex flex-col gap-2.5 rounded-ui border border-accent bg-accent-soft px-4.5 py-4" role="alert">
-                <strong class="font-semibold">Chave «{{ created.api_key.name }}» criada: copia-a agora. Não voltará a ser mostrada.</strong>
+                <strong class="font-semibold">Chave «{{ created.api_key.name }}» criada: copie-a agora. Não voltará a ser mostrada.</strong>
                 <div class="flex flex-wrap items-center gap-2">
                     <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-control bg-surface px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ created.key }}</code>
                     <button type="button" class="btn btn-primary" @click="copy">{{ copied ? 'Copiada' : 'Copiar' }}</button>
                 </div>
-                <span class="text-[13px] text-muted">Usa-a no cabeçalho <span class="font-mono text-ink">Authorization: Bearer …</span> do teu frontend.</span>
+                <span class="text-[13px] text-muted">Use-a no cabeçalho <span class="font-mono text-ink">Authorization: Bearer …</span> do seu frontend.</span>
             </section>
 
             <div class="card overflow-x-auto">
@@ -67,7 +67,7 @@
                 </div>
                 <div class="card flex flex-[1_1_300px] flex-col gap-1.5 p-4">
                     <span class="flex items-center gap-2 text-[13px] font-medium">Pré-visualizar <span class="tag">preview</span></span>
-                    <span class="text-[13px] leading-normal text-muted">Também rascunhos, com <span class="font-mono">?preview=1</span>. Usa só no servidor, nunca no browser.</span>
+                    <span class="text-[13px] leading-normal text-muted">Também rascunhos, com <span class="font-mono">?preview=1</span>. Use-a só no servidor, nunca no browser.</span>
                 </div>
             </div>
         </div>

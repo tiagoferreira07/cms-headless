@@ -18,7 +18,7 @@ const ACTIONS = {
     'entry.published': ['publicou o registo', 'Registo publicado'],
     'entry.unpublished': ['despublicou o registo', 'Registo despublicado'],
     'entry.deleted': ['apagou o registo', 'Registo apagado'],
-    'collection.saved': ['guardou a coleção', 'Coleção guardada'],
+    'collection.saved': ['gravou a coleção', 'Coleção gravada'],
     'collection.deleted': ['apagou a coleção', 'Coleção apagada'],
     'menu.created': ['criou o menu', 'Menu criado'],
     'menu.updated': ['alterou o menu', 'Menu alterado'],

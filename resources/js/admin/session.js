@@ -107,3 +107,5 @@ export function formatDate(value) {
 }
 
 export const STATUS_LABELS = { draft: 'Rascunho', published: 'Publicado', archived: 'Arquivado' };
+/** The same for a page (a página): "Publicada", as the Páginas filters say. */
+export const PAGE_STATUS_LABELS = { draft: 'Rascunho', published: 'Publicada', archived: 'Arquivada' };

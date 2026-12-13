@@ -26,7 +26,7 @@
                         <td class="td font-mono text-[13px]">{{ c.entries_count }}</td>
                     </tr>
                     <tr v-if="!session.collections.length">
-                        <td colspan="5" class="td py-10 text-center text-muted">Ainda não há coleções. Cria a primeira, por exemplo «Projetos» ou «Blog».</td>
+                        <td colspan="5" class="td py-10 text-center text-muted">Ainda não há coleções. Crie a primeira, por exemplo «Projetos» ou «Blog».</td>
                     </tr>
                 </tbody>
             </table>

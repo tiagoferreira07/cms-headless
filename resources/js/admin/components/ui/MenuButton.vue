@@ -78,7 +78,8 @@ function onBeforeToggle(event) {
         return;
     }
     const button = trigger.value.getBoundingClientRect();
-    position.value = { top: `${button.bottom + GAP}px`, right: `${window.innerWidth - button.right}px`, bottom: 'auto', left: 'auto' };
+    // clientWidth leaves out the page's scrollbar, so the list lines up with the button's right edge.
+    position.value = { top: `${button.bottom + GAP}px`, right: `${document.documentElement.clientWidth - button.right}px`, bottom: 'auto', left: 'auto' };
 }
 
 /* The list is placed once, when it opens: scrolling or resizing closes it rather than leave it behind. */

@@ -8,7 +8,7 @@
                     <span class="truncate text-[13.5px] font-semibold">{{ page.title || 'Sem título' }}</span>
                     <span class="tag truncate">{{ page.path }}</span>
                 </div>
-                <StatusDot v-if="page" :entry="page" class="ml-1 shrink-0" />
+                <StatusDot v-if="page" :entry="page" page class="ml-1 shrink-0" />
             </div>
 
             <div class="flex items-center gap-1">
@@ -249,7 +249,7 @@
                 <li v-for="(revision, index) in revisions" :key="revision.id" class="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-b-0">
                     <span class="flex min-w-0 flex-1 flex-col leading-tight">
                         <span class="text-[13px] font-medium">{{ formatDate(revision.created_at) }}</span>
-                        <span class="truncate text-xs text-muted">{{ revision.user?.name ?? 'Sistema' }} · {{ STATUS_LABELS[revision.status] ?? revision.status }} · {{ revision.title }}</span>
+                        <span class="truncate text-xs text-muted">{{ revision.user?.name ?? 'Sistema' }} · {{ PAGE_STATUS_LABELS[revision.status] ?? revision.status }} · {{ revision.title }}</span>
                     </span>
                     <span v-if="index === 0" class="tag">atual</span>
                     <button v-else-if="canEdit" type="button" class="btn h-7" :disabled="busy" @click="restore(revision)">Repor</button>
@@ -264,7 +264,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import ErrorText from '../components/ErrorText.vue';
 import FieldInput from '../components/FieldInput.vue';
@@ -273,6 +273,7 @@ import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
 import MenuButton from '../components/ui/MenuButton.vue';
 import Modal from '../components/ui/Modal.vue';
+import { FIELDS_READONLY } from '../fieldTypes';
 import BlockCatalog from '../page-builder/BlockCatalog.vue';
 import { createEditor } from '../page-builder/editorState';
 import {
@@ -290,7 +291,7 @@ import {
 } from '../page-builder/pagesApi';
 import PreviewFrame from '../page-builder/PreviewFrame.vue';
 import StructureList from '../page-builder/StructureList.vue';
-import { can, formatDate, notify, session, STATUS_LABELS } from '../session';
+import { can, formatDate, notify, PAGE_STATUS_LABELS, session } from '../session';
 import { slugify } from '../text';
 import { setTheme, theme } from '../theme';
 
@@ -313,6 +314,7 @@ const router = useRouter();
 const siteId = computed(() => route.params.siteId);
 const pageId = computed(() => route.params.pageId);
 const canEdit = computed(() => can(siteId.value, 'edit'));
+provide(FIELDS_READONLY, computed(() => !canEdit.value));
 const site = computed(() => session.sites.find((s) => s.id === siteId.value));
 const siteDomain = computed(() => site.value?.domains?.[0] ?? 'www.exemplo.pt');
 

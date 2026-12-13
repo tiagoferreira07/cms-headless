@@ -14,12 +14,12 @@
             </p>
 
             <section v-if="secret" class="flex flex-col gap-2.5 rounded-ui border border-accent bg-accent-soft px-4.5 py-4" role="alert">
-                <strong class="font-semibold">Segredo de assinatura: copia-o agora. Não voltará a ser mostrado.</strong>
+                <strong class="font-semibold">Segredo de assinatura: copie-o agora. Não voltará a ser mostrado.</strong>
                 <div class="flex flex-wrap items-center gap-2">
                     <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-control bg-surface px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ secret }}</code>
                     <button type="button" class="btn btn-primary" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
                 </div>
-                <span class="text-[13px] text-muted">Usa-o para confirmar que os pedidos vêm deste CMS (cabeçalho <span class="font-mono text-ink">X-CMS-Signature</span>). O SDK tem <span class="font-mono text-ink">verifyWebhook()</span>.</span>
+                <span class="text-[13px] text-muted">Use-o para confirmar que os pedidos vêm deste CMS (cabeçalho <span class="font-mono text-ink">X-CMS-Signature</span>). O SDK tem <span class="font-mono text-ink">verifyWebhook()</span>.</span>
             </section>
 
             <div class="flex flex-col gap-2">
@@ -142,7 +142,7 @@ function lastDelivery(hook) {
 function statusColor(hook) {
     const last = lastDelivery(hook);
     if (!hook.is_active) {
-        return 'border border-muted';
+        return 'border-[1.5px] border-muted';
     }
     if (!last) {
         return 'bg-faint';
@@ -187,7 +187,7 @@ async function toggleLog(hook) {
 
 async function test(hook) {
     await api(`${base.value}/${hook.id}/test`, { method: 'POST' });
-    notify('Teste enviado para a fila. Abre o registo daqui a uns segundos.');
+    notify('Teste enviado para a fila. Abra o registo daqui a uns segundos.');
 }
 
 async function setActive(hook, isActive) {
