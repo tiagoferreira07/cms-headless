@@ -13,11 +13,15 @@ const ACTIONS = {
     'page.published': ['publicou a página', 'Página publicada'],
     'page.unpublished': ['despublicou a página', 'Página despublicada'],
     'page.deleted': ['apagou a página', 'Página apagada'],
+    'page.restored': ['repôs a página', 'Página reposta'],
+    'page.purged': ['apagou de vez a página', 'Página apagada de vez'],
     'entry.created': ['criou o registo', 'Registo criado'],
     'entry.updated': ['alterou o registo', 'Registo alterado'],
     'entry.published': ['publicou o registo', 'Registo publicado'],
     'entry.unpublished': ['despublicou o registo', 'Registo despublicado'],
     'entry.deleted': ['apagou o registo', 'Registo apagado'],
+    'entry.restored': ['repôs o registo', 'Registo reposto'],
+    'entry.purged': ['apagou de vez o registo', 'Registo apagado de vez'],
     'collection.saved': ['gravou a coleção', 'Coleção gravada'],
     'collection.deleted': ['apagou a coleção', 'Coleção apagada'],
     'menu.created': ['criou o menu', 'Menu criado'],
@@ -25,6 +29,8 @@ const ACTIONS = {
     'menu.deleted': ['apagou o menu', 'Menu apagado'],
     'media.uploaded': ['enviou o ficheiro', 'Ficheiro enviado'],
     'media.deleted': ['apagou o ficheiro', 'Ficheiro apagado'],
+    'media.restored': ['repôs o ficheiro', 'Ficheiro reposto'],
+    'media.purged': ['apagou de vez o ficheiro', 'Ficheiro apagado de vez'],
     'settings.updated': ['alterou as', 'Alteradas as'],
     'api_key.created': ['criou a chave de API', 'Chave de API criada'],
     'api_key.revoked': ['revogou a chave de API', 'Chave de API revogada'],
@@ -44,8 +50,11 @@ const ACTIONS = {
     'auth.password_reset': ['redefiniu a palavra-passe por email', 'Palavra-passe redefinida por email'],
 };
 
-/** Actions whose subject is gone: the line keeps its name, without a link. */
-const GONE = ['page.deleted', 'entry.deleted', 'collection.deleted', 'menu.deleted', 'media.deleted', 'api_key.revoked', 'webhook.deleted', 'member.removed', 'user.deleted'];
+/** Actions whose subject is gone (or in the trash): the line keeps its name, without a link. */
+const GONE = [
+    'page.deleted', 'page.purged', 'entry.deleted', 'entry.purged', 'collection.deleted', 'menu.deleted', 'media.deleted', 'media.purged',
+    'api_key.revoked', 'webhook.deleted', 'member.removed', 'user.deleted',
+];
 
 const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
 
@@ -74,6 +83,11 @@ export function describeActivity(item) {
             // "Ana alterou as definições do site" / "Alteradas as definições do site"
             label = 'definições do site';
             colon = false;
+            break;
+        case 'page.restored':
+        case 'entry.restored':
+            // The old address was taken meanwhile: "Ana repôs a página Sobre, com o endereço /sobre-2".
+            suffix = changes.address?.to ? `, com o endereço ${changes.address.to}` : null;
             break;
         case 'member.added':
             suffix = changes.role ? `, como ${ROLES[changes.role] ?? changes.role}` : null;

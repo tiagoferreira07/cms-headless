@@ -1,6 +1,6 @@
 # Estrutura do projeto: que ficheiro faz o quê
 
-Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11 e do passo 2.8 (API Resources). As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
+Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11, do passo 2.8 (API Resources, PR 12) e do caixote (F12, PR 13: API e ecrã). As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## A ideia em três peças
 
@@ -22,6 +22,9 @@ O projeto é **uma só aplicação Laravel** com três partes que partilham a me
 
 **Alguém edita uma página no painel.**
 `resources/views/admin.blade.php` carrega a app Vue → `views/PageEditorView.vue` lê a página por `page-builder/pagesApi.js` → `routes/api.php` → `Admin\PageController` → `Actions/SavePage` valida (com `Blocks/BlockValidator`), grava, cria uma versão, regista a atividade e dispara os webhooks.
+
+**Alguém repõe ou apaga de vez no caixote.**
+`views/TrashView.vue` (ecrã Caixote) → `routes/api.php` (`…/trash`) → `Admin\TrashController` (ver e repor: editores; apagar de vez: quem gere) → `Actions/RestoreTrashed` (endereço livre, histórico, webhooks) ou `Actions/PurgeTrashed` (versões, menus, relações; o ficheiro sai do disco). O `cms:media-purge` usa o mesmo `PurgeTrashed::media()` para os ficheiros com mais de 30 dias no caixote.
 
 **Pré-visualização ao vivo.**
 O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos) → `PreviewController::page`. A cada alteração envia o rascunho para `POST /api/admin/sites/{site}/preview/render` → `PreviewController::render` devolve o HTML dos blocos, que o editor troca dentro do `iframe`. Nada é gravado.
@@ -52,7 +55,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `routes/api.php` | Rotas da API pública (`/api/v1`) e da API do painel (`/api/admin`). |
 | `routes/console.php` | Tarefas agendadas: `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
-| `tests/Feature/` | 300 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
+| `tests/Feature/` | 317 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
 | `.github/workflows/ci.yml` | CI em cada PR: PHPUnit em SQLite e em PostgreSQL 17, Pint, testes do SDK e build do painel. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |
@@ -64,14 +67,14 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 
 | Pasta | Ficheiros | O que fazem |
 | --- | --- | --- |
-| `Actions/` | `SavePage`, `SaveEntry`, `SaveMenu`, `ReorderPages` | A lógica de gravar. O painel, os seeders e os testes passam todos por aqui: validação, caminhos das páginas, versões, atividade e webhooks. |
+| `Actions/` | `SavePage`, `SaveEntry`, `SaveMenu`, `ReorderPages`, `RestoreTrashed`, `PurgeTrashed` | A lógica de gravar. O painel, os seeders e os testes passam todos por aqui: validação, caminhos das páginas, versões, atividade e webhooks. `RestoreTrashed` e `PurgeTrashed` são o "Repor" e o "Apagar de vez" do caixote. |
 | `Blocks/` | `Block` (base), `BlockRegistry` (encontra os componentes), `BlockValidator`, `BlockRenderer` e um ficheiro por componente (`HeroBlock`, `TextBlock`…) | Os componentes das páginas. Cada um declara nome, ícone, campos e um exemplo; a view tem o mesmo nome em `resources/views/blocks/`. |
-| `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`), `PurgeTrashedMedia` (`cms:media-purge`), `PurgeFailedSignIns` (`cms:activity-purge`) | Comandos de terminal. |
+| `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`), `PurgeTrashedMedia` (`cms:media-purge`, esvazia o caixote dos ficheiros), `PurgeFailedSignIns` (`cms:activity-purge`) | Comandos de terminal. |
 | `Fields/` | `FieldTypes` (os 17 tipos de campo, as suas regras e a limpeza de referências a coisas apagadas), `EntryDataValidator`, `HtmlCleaner` | Validação de campos e limpeza do texto rico (tira scripts e links perigosos). |
-| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth` (entrar, sair, a minha conta), `PasswordReset`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `FormSubmission` (mensagens), `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity` | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`), valida no próprio controlador ou na sua Action e responde com os Resources de `Http/Resources/`. |
+| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth` (entrar, sair, a minha conta), `PasswordReset`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `FormSubmission` (mensagens), `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity`, `Trash` (caixote) | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`), valida no próprio controlador ou na sua Action e responde com os Resources de `Http/Resources/`. |
 | `Http/Controllers/Api/V1/` | `ContentController` (coleções e registos), `SiteController` (páginas, menus, definições), `Concerns/PublicApiResponses` | A API pública, só de leitura. |
 | `Http/Controllers/` | `SitePageController` (site público), `PreviewController` (pré-visualização), `ContactFormController` (formulário de contacto), `SitemapController` (`sitemap.xml` e `robots.txt`) | Páginas e respostas do site. |
-| `Http/Resources/` | `SiteResource`, `UserResource`, `UserSummaryResource`, `ApiKeyResource`, `CollectionResource`, `FieldResource`, `EntryResource`, `EntryRevisionResource`, `PageResource`, `PageSummaryResource`, `PageRevisionResource`, `MenuResource`, `MenuItemResource`, `WebhookResource`, `WebhookDeliveryResource`, `ActivityResource` | O formato de cada modelo nas respostas do painel: a lista explícita de campos que sai (nunca o modelo inteiro). Uma coluna nova só aparece na API depois de entrar aqui. O `AdminResponsesTest` fixa estas listas. |
+| `Http/Resources/` | `SiteResource`, `UserResource`, `UserSummaryResource`, `ApiKeyResource`, `CollectionResource`, `FieldResource`, `EntryResource`, `EntryRevisionResource`, `PageResource`, `PageSummaryResource`, `PageRevisionResource`, `MenuResource`, `MenuItemResource`, `WebhookResource`, `WebhookDeliveryResource`, `ActivityResource`, `TrashItemResource` (uma linha do caixote: página, registo ou ficheiro) | O formato de cada modelo nas respostas do painel: a lista explícita de campos que sai (nunca o modelo inteiro). Uma coluna nova só aparece na API depois de entrar aqui. O `AdminResponsesTest` fixa estas listas. |
 | `Http/Middleware/` | `AuthenticateApiKey`, `SecurityHeaders` | Chave de API; cabeçalhos de segurança e CSP do painel. |
 | `Jobs/` | `SendWebhook`, `SendPasswordResetLink` | Trabalhos da fila: webhook assinado com novas tentativas; email de recuperação (em fila, para o tempo de resposta não revelar se a conta existe). |
 | `Models/` | `Site`, `User`, `Page`, `PageRevision`, `ContentCollection`, `Field`, `Entry`, `EntryRevision`, `Media`, `Menu`, `MenuItem`, `ApiKey`, `Webhook`, `WebhookDelivery`, `ActivityLog`, `FormSubmission` | Uma classe por tabela. |
@@ -96,9 +99,9 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `css/admin.css` | Tokens do painel (cores, modo escuro, botões, campos, `.table-cards`, alvos de toque). |
 | `js/admin/main.js`, `App.vue`, `router.js` | Arranque do painel e lista de ecrãs. |
 | `js/admin/api.js` | Todos os pedidos ao servidor (cookie de sessão e CSRF). |
-| `js/admin/session.js`, `theme.js`, `text.js`, `fieldTypes.js`, `activity.js` | Quem entrou e os seus papéis; tema claro, automático e escuro; textos partilhados; tipos de campo; frases do histórico ("Ana publicou a página Serviços"). |
-| `js/admin/views/` | Um ficheiro por ecrã: `HomeView` (Início, com atalhos e atividade), `PagesView`, `PageEditorView`, `EntriesView`, `EntryEditView`, `CollectionsView`, `CollectionBuilderView`, `MediaView`, `MessagesView`, `MenusView`, `SettingsView`, `ApiKeysView`, `WebhooksView`, `MembersView`, `UsersView`, `AccountView`, `LoginView`, `ForgotPasswordView`, `ResetPasswordView`. |
-| `js/admin/components/` | Campos reutilizáveis (`FieldInput`, `RichText`, `MediaPicker`, `RelationInput`, `RepeaterInput`, `BlocksInput`, `JsonInput`), `AppShell` (barra lateral, gaveta no telemóvel e moldura), ficheiros em uso (`MediaUsageList`, `MediaUsageDialog`, `MediaDeleteDialog`, `MediaSummary`), `GuestCard`, `StatusDot`, `ErrorText` e `ui/` (`Icon`, `Modal`, `MenuButton`, `ThemeSwitch`). |
+| `js/admin/session.js`, `theme.js`, `text.js`, `fieldTypes.js`, `activity.js` | Quem entrou e os seus papéis; tema claro, automático e escuro; textos partilhados; tipos de campo; frases do histórico ("Ana publicou a página Serviços", "Ana repôs a página Sobre"). `notify()` mostra o aviso no canto (4 segundos, ou a duração pedida). |
+| `js/admin/views/` | Um ficheiro por ecrã: `HomeView` (Início, com atalhos e atividade), `PagesView`, `PageEditorView`, `EntriesView`, `EntryEditView`, `CollectionsView`, `CollectionBuilderView`, `MediaView`, `MessagesView`, `TrashView` (Caixote: ver, repor e apagar de vez; cartões no telemóvel), `MenusView`, `SettingsView`, `ApiKeysView`, `WebhooksView`, `MembersView`, `UsersView`, `AccountView`, `LoginView`, `ForgotPasswordView`, `ResetPasswordView`. |
+| `js/admin/components/` | Campos reutilizáveis (`FieldInput`, `RichText`, `MediaPicker`, `RelationInput`, `RepeaterInput`, `BlocksInput`, `JsonInput`), `AppShell` (barra lateral, gaveta no telemóvel e moldura), ficheiros em uso (`MediaUsageList`, `MediaUsageDialog`, `MediaDeleteDialog`, que diz que o ficheiro fica no Caixote, `MediaSummary`), `GuestCard`, `StatusDot`, `ErrorText` e `ui/` (`Icon`, `Modal`, `MenuButton`, `ThemeSwitch`). |
 | `js/admin/page-builder/` | O editor de páginas: `editorState.js` (página em edição, desfazer), `PreviewFrame.vue`, `StructureList.vue`, `BlockCatalog.vue`, `BlockThumb.vue`, `pagesApi.js`. Tudo vem da API real. |
 
 ## Base de dados

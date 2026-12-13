@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Media;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\Webhook;
@@ -54,6 +55,12 @@ class AdminResponsesTest extends TestCase
     private const WEBHOOK = ['id', 'site_id', 'name', 'url', 'events', 'is_active', 'last_delivery_at', 'last_status', 'created_at', 'updated_at'];
 
     private const ACTIVITY = ['id', 'site_id', 'user_id', 'action', 'subject_type', 'subject_id', 'subject_label', 'changes', 'created_at', 'user' => ['id', 'name']];
+
+    private const TRASH_PAGE = ['type', 'id', 'label', 'deleted_at', 'path', 'status', 'parent' => ['id', 'title', 'in_trash']];
+
+    private const TRASH_ENTRY = ['type', 'id', 'label', 'deleted_at', 'slug', 'status', 'collection' => ['id', 'name']];
+
+    private const TRASH_MEDIA = ['type', 'id', 'label', 'deleted_at', 'url', 'mime_type', 'size', 'purge_at'];
 
     /** A public IP literal: passes the webhook URL guard without a DNS lookup. */
     private const WEBHOOK_URL = 'https://93.184.216.34/rebuild';
@@ -233,6 +240,30 @@ class AdminResponsesTest extends TestCase
         $response->assertExactJsonStructure(self::ACTIVITY, $response->json('data.0'));
         $response->assertExactJsonStructure([...self::ACTIVITY, 'collection_id'], $response->json('data.1'));
         $response->assertJsonPath('data.2.collection_id', $collection->id)->assertJsonPath('data.2.user', null);
+    }
+
+    public function test_trash_responses_have_a_fixed_list_of_fields(): void
+    {
+        [$site, $url] = $this->signedInOwner();
+        $parent = $this->postJson("$url/pages", ['title' => 'Serviços'])->assertCreated()->json('id');
+        $page = $this->postJson("$url/pages", ['title' => 'Web', 'parent_id' => $parent])->assertCreated()->json('id');
+        $this->deleteJson("$url/pages/$page")->assertNoContent();
+        $this->travel(1)->minutes();
+        $entry = $this->makeEntry($this->makeCollection($site), ['title' => 'Casa']);
+        $entry->delete();
+        $this->travel(1)->minutes();
+        $media = new Media;
+        $media->forceFill([
+            'site_id' => $site->id, 'disk' => 'public', 'path' => 'sites/a.jpg', 'filename' => 'a.jpg', 'mime_type' => 'image/jpeg', 'size' => 1,
+        ])->save();
+        $media->delete();
+
+        $this->getJson("$url/trash")->assertOk()->assertExactJsonStructure([
+            'data' => [self::TRASH_MEDIA, self::TRASH_ENTRY, self::TRASH_PAGE],
+            'meta' => ['total', 'counts' => ['page', 'entry', 'media'], 'media_trash_days'],
+        ]);
+        $this->postJson("$url/trash/page/$page/restore")->assertOk()
+            ->assertExactJsonStructure(['message', 'address', 'data' => self::TRASH_PAGE]);
     }
 
     /** S5: a column added to a table later (here, what 2FA would add to users) never goes out by itself. */

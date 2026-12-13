@@ -10,6 +10,14 @@
             <MediaUsageList v-if="usage.length" :site-id="siteId" :usage="usage" :new-tab="newTab" />
         </template>
         <p v-else class="text-[13px]">O ficheiro sai da biblioteca e deixa de poder ser escolhido.</p>
+        <p class="text-[13px] text-muted">
+            Fica no
+            <RouterLink
+                :to="{ name: 'trash', params: { siteId } }"
+                :target="newTab ? '_blank' : undefined"
+                class="text-ink underline decoration-control underline-offset-4 hover:decoration-ink"
+            >Caixote</RouterLink>, de onde o pode repor.
+        </p>
         <ErrorText :message="error" />
         <template #footer>
             <button type="button" class="btn" @click="modal?.close()">Cancelar</button>

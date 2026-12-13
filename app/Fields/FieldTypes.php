@@ -192,6 +192,24 @@ final class FieldTypes
     }
 
     /**
+     * The data without the given ids in its fields of one type ("media" or "relation"), also inside repeaters:
+     * a single value becomes null and a list loses the id. For an entry deleted for good (App\Actions\PurgeTrashed).
+     *
+     * @param  iterable<Field>  $fields
+     * @param  array<string, mixed>  $data
+     * @param  'media'|'relation'  $type
+     * @param  list<string>  $ids
+     * @return array<string, mixed>
+     */
+    public static function withoutIds(iterable $fields, array $data, string $type, array $ids): array
+    {
+        $gone = ['media' => [], 'relation' => []];
+        $gone[$type] = array_fill_keys($ids, true);
+
+        return self::dropReferences($fields, $data, $gone);
+    }
+
+    /**
      * @param  iterable<Field>  $fields
      * @param  array<string, mixed>  $data
      * @param  array{media: list<string>, relation: list<string>}  $ids

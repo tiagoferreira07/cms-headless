@@ -70,6 +70,10 @@
                         {{ unreadCount }}<span class="sr-only"> por ler</span>
                     </span>
                 </RouterLink>
+                <!-- What editors and owners deleted; viewers cannot delete, so they do not see it. -->
+                <RouterLink v-if="can(siteId, 'edit')" :to="{ name: 'trash', params: { siteId } }" :class="navClass(route.name === 'trash')">
+                    <Icon name="trash" /><span class="flex-1 truncate">Caixote</span>
+                </RouterLink>
             </nav>
 
             <!-- Menus are content (editors and owners); the site's settings stay with those who manage it. -->

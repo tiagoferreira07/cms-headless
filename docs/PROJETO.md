@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 11 no `main` e o passo 2.8 no PR 12). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 12 no `main` e o caixote, F12, no PR 13). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -29,6 +29,7 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Papéis | Editores e owners mudam menus; Definições, chaves, webhooks e membros só para quem gere. | PR 11 (F11) |
 | Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. As respostas do painel saem por API Resources (`app/Http/Resources`), nunca o modelo inteiro. | Gestor, PR 11 (F14); Resources no PR 12 (passo 2.8) |
 | Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
+| Caixote | Páginas e registos apagados ficam no caixote até alguém os repor ou apagar de vez; os ficheiros saem do disco ao fim de 30 dias. O caixote não guarda endereços: ao repor, um endereço ocupado passa ao primeiro livre (`-2`). Ver e repor: editores e owners; apagar de vez: só quem gere. | Backend, PR 13 (F12) |
 
 **Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o protótipo do design novo (fase 4).
 
@@ -56,8 +57,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | Gestor de projeto | sessão principal | Divide o trabalho, segue a ordem do plano e só começa uma tarefa com as dependências no `main` | Ativo |
 | Arquiteto | `arquiteto` | Mantém `docs/ARQUITETURA.md` e revê os contratos entre áreas | Plano feito |
 | Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
-| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12 |
-| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito |
+| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12; API do caixote (F12) no PR 13 |
+| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito; ecrã Caixote (F12) no PR 13 |
 | Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
 | Front-end | `frontend` | F1–F2 | Site mobile-first feito no PR 11 com o aspeto neutro; F1–F2 (design) esperam pelo protótipo da fase 4 |
@@ -77,7 +78,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [9](https://github.com/tiagoferreira07/cms-headless/pull/9) | Este resumo, a cópia da arquitetura e os subagentes por papel | No `main` |
 | [10](https://github.com/tiagoferreira07/cms-headless/pull/10) | Funcionalidades, mapa de ficheiros, auditoria e plano; PostgreSQL por omissão em todo o lado | No `main` (`dd79294`) |
 | [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | No `main` (`e4c390e`) |
-| [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | Aberto |
+| [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | No `main` (`cff6dbd`) |
+| [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | Aberto |
 
 **Ramo antigo que importa**
 
@@ -85,15 +87,15 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 12 (passo 2.8) falta:
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 13 (caixote) falta:
 
-1. Caixote no painel para ficheiros e registos (F12).
-2. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
-3. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
+1. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
+2. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
 
 ## Notas por resolver
 
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
+- Repor uma versão antiga que nomeie um registo apagado de vez, ou um ficheiro cuja linha já saiu, dá 422: as versões não são limpas. Correção prevista: ao repor uma versão, tirar as referências a coisas que já não existem.
 - Um `.env` antigo com `APP_LOCALE=en` mostra as mensagens do servidor em inglês: muda para `pt_PT` (como no `.env.example`).
 - Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 

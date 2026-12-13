@@ -55,7 +55,7 @@ Base: `/api/admin/sites/{site}/pages`
 | `GET /pages/{page}` | viewer | Página completa com `preview_url` |
 | `POST /pages` | editor | Cria (201) |
 | `PATCH /pages/{page}` | editor | Altera só o que vier no pedido |
-| `DELETE /pages/{page}` | editor | Vai para o lixo (204); 422 se tiver sub-páginas |
+| `DELETE /pages/{page}` | editor | Vai para o [caixote](#caixote) (204); 422 se tiver sub-páginas fora do caixote |
 | `POST /pages/{page}/duplicate` | editor | Cópia em rascunho, "Título (cópia)", caminho `…-copia` (201) |
 | `POST /pages/reorder` | editor | Move páginas na árvore; devolve a lista |
 | `GET /pages/{page}/revisions` | viewer | Revisões, mais recente primeiro (máx. 50) |
@@ -90,7 +90,7 @@ Os campos da lista, mais `blocks`, `seo`, `created_by`, `updated_by`, `created_a
 - Criar exige `title`. Sem `slug`, é gerado a partir do título.
 - `path` é calculado: caminho da página-mãe + `/` + `slug`. Mudar o slug ou a mãe move também as sub-páginas.
 - A página inicial é a página de topo com `slug` vazio (`path` `/`). Não pode ter sub-páginas.
-- Recusados com 422 em `slug`: caminho já usado, e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
+- Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam), o slug vazio numa página com subpáginas (fora do caixote: uma página com subpáginas não pode passar a página inicial), e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
 - `parent_id` não pode ser a própria página nem uma sub-página dela (422 em `parent_id`).
 - Publicar sem data usa a data atual; uma data futura agenda (o `cms:publish-scheduled` envia o webhook na hora).
 - Webhooks: `page.created`, `page.updated`, `page.published`, `page.unpublished`, `page.deleted`.
@@ -184,8 +184,71 @@ Base: `/api/admin/sites/{site}/menus`
 - Em uso e sem `force=1`: `409 { "message": "Este ficheiro está a ser usado. Se o apagar, deixa de aparecer nesses sítios.", "usage": [ … ] }` (o mesmo formato de cima). Nada é apagado.
 - Sem uso, ou com `force=1`: vai para o caixote (204). Deixa de aparecer na biblioteca, no site e na API; o ficheiro fica no disco.
 - O comando `cms:media-purge` (agendado todos os dias à meia-noite) apaga do disco e da base de dados os ficheiros que estão no caixote há mais de 30 dias (`--days=N` para outro prazo).
-- Um ficheiro apagado com `force=1` que ainda está escrito numa página, num registo ou nas Definições sai do disco ao fim dos 30 dias, mas a sua linha fica no caixote enquanto esse conteúdo o nomear.
+- Um ficheiro apagado com `force=1` que ainda está escrito numa página, num registo ou nas Definições sai do disco ao fim dos 30 dias (ou com "Apagar de vez" no [caixote](#caixote)), mas a sua linha fica na base de dados, fora do caixote, enquanto esse conteúdo o nomear.
 - Ao gravar uma página, um registo, as Definições ou um menu, as referências a ficheiros, registos e páginas que estão no caixote são retiradas antes da validação (um valor único passa a `null`, uma lista perde o id, um item de menu sai e os seus filhos sobem um nível). Assim o conteúdo volta a gravar-se depois de "Apagar mesmo assim". Um id de outro site, ou que nunca existiu, continua a dar 422.
+
+## Caixote
+
+Páginas, registos e ficheiros apagados no painel (o `DELETE` de cada um) vão para o caixote: saem do site, da API pública e das listas do painel, mas podem ser repostos. Base: `/api/admin/sites/{site}/trash`.
+
+| Método e rota | Papel | O que faz |
+| --- | --- | --- |
+| `GET /trash?type=page\|entry\|media` | editor | O que está no caixote, mais recente primeiro (até 200 linhas). Sem `type`, os três tipos juntos |
+| `POST /trash/{type}/{id}/restore` | editor | Repõe (200) |
+| `DELETE /trash/{type}/{id}` | owner | Apaga de vez (204). Não se pode desfazer |
+
+- `{type}` é `page`, `entry` ou `media`; `{id}` é o uuid.
+- Leitores: 403 ("O seu papel neste site não permite fazer isto."), também os editores em "Apagar de vez". Quem não é membro do site: 404.
+- Um `id` que não está no caixote deste site (de outro site, fora do caixote ou que não existe): 404 ("Não encontrámos o que procura."). Um `type` desconhecido na lista: 422 em `type`.
+- Páginas e registos ficam no caixote até alguém os repor ou apagar de vez. Só os ficheiros saem sozinhos, ao fim de 30 dias (`cms:media-purge`).
+
+### Lista
+
+```json
+{ "data": [
+  { "type": "page", "id": "<uuid>", "label": "Web", "deleted_at": "2026-12-13T10:00:00.000000Z",
+    "path": "/servicos/web", "status": "published",
+    "parent": { "id": "<uuid>", "title": "Serviços", "in_trash": true } },
+  { "type": "entry", "id": "<uuid>", "label": "Casa no Gerês", "deleted_at": "…",
+    "slug": "casa-no-geres", "status": "draft", "collection": { "id": "<uuid>", "name": "Projetos" } },
+  { "type": "media", "id": "<uuid>", "label": "equipa.jpg", "deleted_at": "2026-12-13T09:00:00.000000Z",
+    "url": "https://…/storage/sites/…/equipa.jpg", "mime_type": "image/jpeg", "size": 48213,
+    "purge_at": "2027-01-12T09:00:00.000000Z" } ],
+  "meta": { "total": 3, "counts": { "page": 1, "entry": 1, "media": 1 }, "media_trash_days": 30 } }
+```
+
+- `label`: o título da página, o nome do registo (como em "Onde é usado": o campo de `settings.slug_from`, o primeiro campo de texto preenchido ou o slug) ou o nome do ficheiro.
+- Páginas: `path` é o endereço que tinha. `parent` é a página-mãe (`null` numa página de topo), com `in_trash: true` quando também está no caixote: nesse caso a página só se repõe depois dela.
+- Registos: `collection` diz onde abrir o registo depois de reposto (`/admin/s/{site}/content/{collection.id}/{id}`).
+- Ficheiros: `url` serve para a miniatura (o ficheiro continua no disco enquanto está no caixote). `purge_at` é a partir de quando o `cms:media-purge` (todos os dias à meia-noite) o apaga de vez: 30 dias depois de apagado.
+- `meta.total` conta as linhas do filtro pedido, também as que passam das 200. `meta.counts` conta cada tipo, seja qual for o filtro (para os separadores). `meta.media_trash_days` é o prazo dos ficheiros no caixote (`cms.media.trash_days`).
+
+### Repor
+
+```json
+POST /trash/page/<uuid>/restore
+→ 200 { "message": "Página reposta com o endereço /sobre-2, porque /sobre já está ocupado.",
+        "address": { "from": "/sobre", "to": "/sobre-2" },
+        "data": { "type": "page", "id": "<uuid>", "label": "Sobre", "deleted_at": null, "path": "/sobre-2", … } }
+```
+
+- O caixote não guarda endereços: enquanto uma página ou um registo lá está, outra página pode usar o mesmo caminho, e outro registo da coleção o mesmo slug. Ao repor, se o endereço estiver ocupado, fica com o primeiro livre (`-2`, `-3`…; a página inicial passa a `/inicio`). `address` diz o antigo e o novo; sem mudança, é `null`. `data` é a linha da lista, já fora do caixote.
+- Uma página volta para debaixo da sua mãe, com o caminho que a mãe tem agora (se a mãe mudou de endereço, a página muda também). Se a mãe foi apagada de vez ou passou a ser a página inicial, volta ao topo.
+- A página ou o registo volta com o estado que tinha: se estava publicado, volta ao site, à API pública e aos menus que tinham uma ligação para ele.
+- `message`: "Página reposta.", "Página reposta com o endereço /x-2, porque /x já está ocupado.", "Página reposta com o endereço /admin-2, porque /admin está reservado pelo CMS.", "Página reposta com o endereço /novo/x." (a mãe mudou de endereço ou foi apagada de vez), "Registo reposto.", "Registo reposto com o endereço casa-2, porque casa já está ocupado." e "Ficheiro reposto.".
+- Recusado com 409 `{ "message": "…" }`, sem mudar nada:
+  - subpágina com a mãe no caixote: "A página-mãe «Serviços» também está no caixote. Reponha-a primeiro.";
+  - registo de uma coleção de registo único que já tem outro: "«Contactos» só pode ter um registo e já tem outro. Apague esse registo antes de repor este.";
+  - registo com um campo "Valor único na coleção" que outro registo já usa (os registos no caixote não contam para os valores únicos): "O valor de «Email» deste registo já está a ser usado noutro registo. Mude-o nesse registo antes de repor este." Com mais de um campo: "Os valores de «Email» e «NIF» deste registo já estão a ser usados noutros registos. Mude-os nesses registos antes de repor este."
+- Histórico: `page.restored`, `entry.restored` ou `media.restored`, com `changes: { "address": { "from": "…", "to": "…" } }` quando o endereço mudou.
+- Webhooks: como uma gravação que traz a página ou o registo de volta, `page.updated` ou `entry.updated`, e depois `page.published` ou `entry.published` se ficar visível. Um ficheiro envia `media.uploaded`.
+
+### Apagar de vez
+
+- Página: sai com as versões. As ligações nos menus que apontavam para ela saem, e os seus subitens sobem para o lugar delas. Subpáginas que estejam no caixote ficam lá, sem mãe: ao repor, voltam ao topo. (Uma página com subpáginas fora do caixote não se apaga, por isso nenhuma página do site fica sem mãe.)
+- Registo: sai com as versões e com as ligações nos menus. Os registos (também os do caixote) e os blocos de páginas que o escolhiam num campo de relação deixam de o ter (um valor único passa a `null`, uma lista perde o id), sem versão nova: já não o mostravam e continuam a gravar-se.
+- Ficheiro: sai do disco logo, como o `cms:media-purge` faria ao fim dos 30 dias. Se uma página, um registo (também no caixote, porque pode ser reposto) ou as Definições ainda o nomearem, a linha fica na base de dados (com `file_deleted_at`), fora do caixote e sem se poder repor, para esse conteúdo o tirar na gravação seguinte; o `cms:media-purge` apaga-a no primeiro dia em que já nada o nomear.
+- Histórico: `page.purged`, `entry.purged` ou `media.purged`. Sem webhook: o `*.deleted` saiu quando foi para o caixote, e o site e a API pública não mudam.
 
 ## Mensagens do formulário de contacto
 
@@ -277,7 +340,7 @@ Base: `/api/admin/sites/{site}/submissions`
 
 As linhas com `subject_type: "entry"` trazem também `collection_id` (o registo pode estar no caixote), ou `null` se o registo já não existir; o painel liga a `/admin/s/{site}/content/{collection_id}/{entry_id}`. As outras linhas não trazem a chave. Tudo carregado numa só consulta.
 
-Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
+Ações: `page.created|updated|published|unpublished|deleted|restored|purged`, `entry.*` (as mesmas), `media.uploaded|deleted|restored|purged`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
 
 Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin):
 

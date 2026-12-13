@@ -33,7 +33,8 @@ final class SaveEntry
         $meta = Validator::make($input, [
             'status' => ['sometimes', Rule::in(Entry::STATUSES)],
             'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/',
-                Rule::unique('entries', 'slug')->where('collection_id', $collection->id)->ignore($entry?->id)],
+                // Entries in the trash do not hold their slug (see RestoreTrashed).
+                Rule::unique('entries', 'slug')->where('collection_id', $collection->id)->withoutTrashed()->ignore($entry?->id)],
             'published_at' => ['sometimes', 'nullable', 'date'],
             'data' => [$entry ? 'sometimes' : 'present', 'array'],
         ])->validate();
@@ -87,7 +88,7 @@ final class SaveEntry
         });
     }
 
-    /** A unique slug from the field named in the collection's settings.slug_from, if any. */
+    /** A slug free among the collection's entries (the trash holds none), from the field named in settings.slug_from, if any. */
     private function slugFrom(ContentCollection $collection, array $data): ?string
     {
         $source = $data[$collection->settings['slug_from'] ?? ''] ?? null;
@@ -97,7 +98,7 @@ final class SaveEntry
 
         $base = Str::limit($base, 180, '');
         $slug = $base;
-        for ($i = 2; $collection->entries()->withTrashed()->where('slug', $slug)->exists(); $i++) {
+        for ($i = 2; $collection->entries()->where('slug', $slug)->exists(); $i++) {
             $slug = $base.'-'.$i;
         }
 

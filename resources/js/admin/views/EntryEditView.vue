@@ -182,7 +182,7 @@ async function restore(revision) {
 }
 
 async function destroy() {
-    if (!confirm('Apagar este registo?')) {
+    if (!confirm('Apagar este registo? Fica no Caixote, de onde o pode repor.')) {
         return;
     }
     await api(`${base.value}/${entryId.value}`, { method: 'DELETE' });

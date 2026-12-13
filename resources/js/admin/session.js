@@ -84,10 +84,11 @@ export function can(siteId, ability) {
 }
 
 let noticeTimer;
-export function notify(message, kind = 'ok') {
+/** A short message in the corner, for 4 seconds (or `duration` ms, for a longer one that matters). */
+export function notify(message, kind = 'ok', duration = 4000) {
     session.notice = { message, kind };
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => (session.notice = null), 4000);
+    noticeTimer = setTimeout(() => (session.notice = null), duration);
 }
 
 /** Fields whose values fit in a table cell. */
