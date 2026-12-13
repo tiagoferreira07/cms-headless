@@ -226,7 +226,7 @@ php artisan queue:work
 php artisan schedule:work
 ```
 
-Em produção, o `queue:work` corre num supervisor (ou num serviço do Docker) e o agendador num cron com `* * * * * php artisan schedule:run`.
+Em produção, o `queue:work` corre num supervisor (ou num serviço do Docker) e o agendador num cron com `* * * * * php artisan schedule:run`. Os exemplos completos, e o resto da lista de verificação de produção (HTTPS, `.env`, cópias de segurança, atualizações), estão no passo 7 de [NOVO-CLIENTE.md](NOVO-CLIENTE.md#7-pôr-em-produção).
 
 ## SDK em JavaScript
 

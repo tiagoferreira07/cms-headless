@@ -105,21 +105,171 @@ Para os merges darem poucos conflitos, mantém o código específico do cliente 
 
 ## 7. Pôr em produção
 
-No servidor do cliente:
+Esta secção é uma lista de verificação para o servidor do cliente. Da primeira vez, segue os passos 7.1 a 7.6 por ordem. Depois, para cada atualização, segue o passo 7.7. Nos exemplos, o projeto está em `/var/www/padaria-central`, a base de dados e o utilizador PostgreSQL chamam-se `padaria_central` e o endereço é `https://padariacentral.pt`. Troca-os pelos do cliente.
+
+### 7.1 O `.env` de produção
+
+- [ ] Copia o `.env.example` para `.env` e muda estas linhas:
 
 ```dotenv
+APP_NAME="Padaria Central"
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://cms.padariacentral.pt
+APP_URL=https://padariacentral.pt
+
+LOG_LEVEL=warning
+SESSION_SECURE_COOKIE=true
+CMS_WEBHOOKS_ALLOW_PRIVATE=false
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=padaria_central
+DB_USERNAME=padaria_central
+DB_PASSWORD=uma-palavra-passe-longa-e-aleatória
 ```
 
+- [ ] `APP_ENV=production`: os dados de demonstração nunca são criados, e o Laravel pede confirmação antes de comandos que apagam dados.
+- [ ] `APP_DEBUG=false`: quando há um erro, o visitante vê uma página simples. Com `true`, veria o código, as variáveis e as palavras-passe do `.env`.
+- [ ] `APP_URL` começa por `https://`: é o endereço usado nos links que o CMS gera.
+- [ ] `LOG_LEVEL=warning`: o registo em `storage/logs` guarda só avisos e erros, e não enche o disco.
+- [ ] `SESSION_SECURE_COOKIE=true`: o cookie da sessão do painel só viaja por HTTPS.
+- [ ] `CMS_WEBHOOKS_ALLOW_PRIVATE=false`: os webhooks só chamam endereços públicos com `https://`.
+- [ ] No PostgreSQL, a base de dados e o utilizador são só deste cliente, com uma palavra-passe longa e aleatória.
+- [ ] Depois do passo 7.3, que gera a `APP_KEY`, guarda uma cópia do `.env` num gestor de palavras-passe. Sem a `APP_KEY`, os segredos dos webhooks guardados na base de dados deixam de se poder ler.
+- [ ] Só tu e o PHP podem ler o `.env`: `sudo chown "$USER":www-data .env && chmod 640 .env` (com `www-data`, o utilizador que corre o PHP).
+
+### 7.2 Só HTTPS
+
+- [ ] O domínio tem um certificado válido (por exemplo, do Let's Encrypt com o `certbot`, ou o do alojamento).
+- [ ] Todos os pedidos por `http://` são redirecionados para `https://`. No nginx:
+
+```nginx
+server {
+    listen 80;
+    server_name padariacentral.pt www.padariacentral.pt;
+    return 301 https://padariacentral.pt$request_uri;
+}
+```
+
+- [ ] Por HTTPS, o CMS envia o cabeçalho `Strict-Transport-Security` com `includeSubDomains`. Durante um ano, o navegador passa a usar só HTTPS neste domínio **e em todos os subdomínios**. Antes de pôr o site no ar, confirma que os outros subdomínios do cliente (por exemplo, o webmail) também têm HTTPS.
+- [ ] Se o HTTPS terminar num proxy à frente do servidor (Cloudflare, um balanceador), o Laravel tem de confiar nesse proxy para saber que o pedido veio por HTTPS. Em `bootstrap/app.php`, dentro de `withMiddleware`, junta `$middleware->trustProxies(at: ['10.0.0.1']);` com o endereço do proxy (ou `'*'`, se o servidor só aceitar ligações vindas do proxy).
+
+### 7.3 Instalar e otimizar
+
+- [ ] Na pasta do projeto, da primeira vez:
+
 ```bash
+composer install --no-dev --optimize-autoloader
+php artisan key:generate
 php artisan migrate --force
 php artisan cms:admin tu@exemplo.pt --name="O teu nome"
 php artisan storage:link
-npm run build
+npm ci && npm run build
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 ```
 
-Os dados de demonstração **não** são criados em produção. O `cms:admin` cria o site (com o nome de `CMS_SITE_NAME`) e o teu utilizador. Os acessos do cliente crias tu no painel: em **Utilizadores** crias a conta, em **Membros** dás-lhe o papel (normalmente `editor`).
+- [ ] O `cms:admin` pergunta a palavra-passe e cria o site (com o nome de `CMS_SITE_NAME`, ou de `APP_NAME`) e o teu utilizador. Os dados de demonstração **não** são criados em produção.
+- [ ] Os acessos do cliente crias tu no painel: em **Utilizadores** crias a conta, em **Membros** dás-lhe o papel (normalmente `editor`).
+- [ ] As pastas `storage` e `bootstrap/cache` podem ser escritas pelo utilizador que corre o PHP (normalmente `www-data`).
+- [ ] Depois do `config:cache`, o Laravel já não lê o `.env`. Sempre que mudares o `.env`, corre outra vez `php artisan config:cache`.
+- [ ] Se não quiseres o Node no servidor, corre o `npm run build` no teu computador e envia a pasta `public/build`.
 
-Precisas também do worker da fila e do agendador a correr (ver "Webhooks" no README).
+### 7.4 Worker da fila e agendador sempre a correr
+
+Os webhooks são enviados por um worker da fila, e a publicação agendada precisa do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+
+- [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
+
+```ini
+[program:padaria-central-worker]
+command=php /var/www/padaria-central/artisan queue:work --sleep=3 --max-time=3600
+directory=/var/www/padaria-central
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=60
+redirect_stderr=true
+stdout_logfile=/var/www/padaria-central/storage/logs/worker.log
+```
+
+- [ ] Ativa-o:
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status padaria-central-worker
+```
+
+- [ ] O agendador corre pelo `cron` do utilizador `www-data`, uma vez por minuto (`sudo crontab -u www-data -e`):
+
+```cron
+* * * * * cd /var/www/padaria-central && php artisan schedule:run >> /dev/null 2>&1
+```
+
+- [ ] Para confirmar: no painel, em **Webhooks**, envia uma entrega de teste e vê se aparece nas entregas com o código de resposta.
+
+### 7.5 Cópias de segurança
+
+Uma cópia só serve se puderes repô-la. Guarda as cópias também fora do servidor: se o servidor se perder, as cópias que estão nele perdem-se com ele.
+
+- [ ] As cópias correm no `crontab` de um utilizador que consegue ler `storage/app/public` (pode ser o `www-data`). A pasta `/var/backups/padaria-central` existe e pertence a esse utilizador.
+- [ ] A palavra-passe da base de dados fica num ficheiro `~/.pgpass` desse utilizador, só legível por ele (`chmod 600 ~/.pgpass`), com a linha `127.0.0.1:5432:padaria_central:padaria_central:a-palavra-passe`.
+- [ ] Todos os dias, uma cópia da base de dados, guardada durante 14 dias (no `cron`, o `%` leva `\` antes):
+
+```cron
+30 3 * * * pg_dump -h 127.0.0.1 -U padaria_central -Fc -f /var/backups/padaria-central/bd-$(date +\%F).dump padaria_central && find /var/backups/padaria-central -name 'bd-*.dump' -mtime +14 -delete
+```
+
+- [ ] Todos os dias, uma cópia dos ficheiros carregados no painel (`storage/app/public`), também guardada durante 14 dias:
+
+```cron
+45 3 * * * tar -czf /var/backups/padaria-central/ficheiros-$(date +\%F).tar.gz -C /var/www/padaria-central/storage/app public && find /var/backups/padaria-central -name 'ficheiros-*.tar.gz' -mtime +14 -delete
+```
+
+- [ ] A pasta `/var/backups/padaria-central` é copiada para outro sítio (outro servidor, ou um armazenamento como o S3 ou o Backblaze, por exemplo com o `rclone`).
+- [ ] Se os ficheiros estiverem no S3 (`CMS_MEDIA_DISK=s3`), liga o versionamento no bucket em vez da cópia dos ficheiros.
+- [ ] Testa a reposição da primeira vez e depois de três em três meses, numa base de dados à parte, sem tocar na verdadeira:
+
+```bash
+sudo -u postgres createdb -O padaria_central padaria_central_teste
+pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste /var/backups/padaria-central/bd-2026-12-13.dump
+psql -h 127.0.0.1 -U padaria_central -d padaria_central_teste -c "select count(*) from pages;"
+sudo -u postgres dropdb padaria_central_teste
+tar -tzf /var/backups/padaria-central/ficheiros-2026-12-13.tar.gz | head
+```
+
+Se o número de páginas fizer sentido e a lista de ficheiros aparecer, as cópias estão boas.
+
+Para repor a sério: corre `php artisan down` e `sudo supervisorctl stop padaria-central-worker`. Depois, `pg_restore -h 127.0.0.1 -U padaria_central --clean --if-exists --no-owner -d padaria_central` com a cópia escolhida, e `tar -xzf` da cópia dos ficheiros dentro de `storage/app`. Por fim, `sudo supervisorctl start padaria-central-worker` e `php artisan up`.
+
+### 7.6 Antes de entregar ao cliente
+
+- [ ] Abre `https://padariacentral.pt/admin` e entra. Abre um endereço que não existe e confirma que aparece uma página de erro simples, sem código.
+- [ ] Abre `http://padariacentral.pt` e confirma que muda sozinho para `https://`.
+- [ ] Confirma que o worker está a correr (`sudo supervisorctl status`) e que a primeira cópia de segurança foi feita.
+- [ ] O layout do site não carrega scripts de terceiros em que não confies (estatísticas, chat, widgets). O editor de páginas abre o site dentro do painel, com a tua sessão, por isso um script do site corre com os teus acessos.
+
+### 7.7 Atualizar
+
+- [ ] Faz primeiro uma cópia da base de dados: corre à mão o `pg_dump` do passo 7.5, sem as `\` antes do `%`.
+- [ ] Depois, na pasta do projeto:
+
+```bash
+php artisan down
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+npm ci && npm run build
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan queue:restart
+php artisan up
+```
+
+- [ ] O `queue:restart` pede ao worker para acabar o trabalho que tem em mãos e parar. O `supervisor` arranca-o logo a seguir, já com o código novo. Sem este passo, o worker continua com o código antigo.
