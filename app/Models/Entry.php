@@ -39,6 +39,30 @@ class Entry extends Model
         return $this->hasMany(EntryRevision::class)->latest('id');
     }
 
+    /**
+     * The name the admin shows for the entry ("onde é usado", the trash): the field named in the collection's
+     * settings.slug_from, then the first text field with a value, then the slug. Needs collection.fields.
+     */
+    public function label(): string
+    {
+        $data = $this->data ?? [];
+        $candidates = [$this->collection->settings['slug_from'] ?? null];
+        foreach ($this->collection->fields as $field) {
+            if (in_array($field->type, ['text', 'textarea'], true)) {
+                $candidates[] = $field->handle;
+            }
+        }
+
+        foreach ($candidates as $handle) {
+            $value = is_string($handle) ? ($data[$handle] ?? null) : null;
+            if (is_string($value) && trim($value) !== '') {
+                return mb_strimwidth(trim($value), 0, 120, '…');
+            }
+        }
+
+        return $this->slug ?: $this->id;
+    }
+
     /** Published and with a publish date that has arrived. */
     public function scopePublished(Builder $query): void
     {

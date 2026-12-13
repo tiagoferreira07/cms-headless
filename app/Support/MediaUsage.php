@@ -61,7 +61,7 @@ final class MediaUsage
                 'type' => 'entry',
                 'id' => $entry->id,
                 'collection_id' => $entry->collection_id,
-                'label' => $this->entryLabel($entry),
+                'label' => $entry->label(),
             ])
             ->sortBy('label')
             ->values()
@@ -139,27 +139,6 @@ final class MediaUsage
         }
 
         return is_array($value) && collect($value)->contains(fn ($item) => $this->anywhere($item, $id));
-    }
-
-    /** The field named in the collection's settings.slug_from, then the first text field with a value, then the slug. */
-    private function entryLabel(Entry $entry): string
-    {
-        $data = $entry->data ?? [];
-        $candidates = [$entry->collection->settings['slug_from'] ?? null];
-        foreach ($entry->collection->fields as $field) {
-            if (in_array($field->type, ['text', 'textarea'], true)) {
-                $candidates[] = $field->handle;
-            }
-        }
-
-        foreach ($candidates as $handle) {
-            $value = is_string($handle) ? ($data[$handle] ?? null) : null;
-            if (is_string($value) && trim($value) !== '') {
-                return mb_strimwidth(trim($value), 0, 120, '…');
-            }
-        }
-
-        return $entry->slug ?: $entry->id;
     }
 
     /** Portable on SQLite and PostgreSQL (jsonb cast to text). The column is never user input. */

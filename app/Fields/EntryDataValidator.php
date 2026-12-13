@@ -4,6 +4,7 @@ namespace App\Fields;
 
 use App\Models\ContentCollection;
 use App\Models\Entry;
+use App\Models\Field;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -30,19 +31,9 @@ final class EntryDataValidator
             fn ($f) => ['data.'.$f->handle => $f->label]
         )->all());
 
-        $validator->after(function ($v) use ($fields, $collection, $data, $ignore) {
-            foreach ($fields->where('is_unique', true) as $field) {
-                $value = $data[$field->handle] ?? null;
-                if ($value === null || $value === '' || is_array($value)) {
-                    continue;
-                }
-                $taken = $collection->entries()
-                    ->where('data->'.$field->handle, $value)
-                    ->when($ignore, fn ($q) => $q->whereKeyNot($ignore->getKey()))
-                    ->exists();
-                if ($taken) {
-                    $v->errors()->add('data.'.$field->handle, "Este valor de «{$field->label}» já está a ser usado noutro registo.");
-                }
+        $validator->after(function ($v) use ($collection, $data, $ignore) {
+            foreach ($this->takenUniqueFields($collection, $data, $ignore) as $field) {
+                $v->errors()->add('data.'.$field->handle, "Este valor de «{$field->label}» já está a ser usado noutro registo.");
             }
         });
 
@@ -54,5 +45,32 @@ final class EntryDataValidator
         }
 
         return $clean;
+    }
+
+    /**
+     * The fields marked "Valor único na coleção" whose value in $data another entry of the collection already has.
+     * Entries in the trash do not count: restoring one checks this again (App\Actions\RestoreTrashed).
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<Field>
+     */
+    public function takenUniqueFields(ContentCollection $collection, array $data, ?Entry $ignore = null): array
+    {
+        $taken = [];
+        foreach ($collection->fields->where('is_unique', true) as $field) {
+            $value = $data[$field->handle] ?? null;
+            if ($value === null || $value === '' || is_array($value)) {
+                continue;
+            }
+            $exists = $collection->entries()
+                ->where('data->'.$field->handle, $value)
+                ->when($ignore, fn ($q) => $q->whereKeyNot($ignore->getKey()))
+                ->exists();
+            if ($exists) {
+                $taken[] = $field;
+            }
+        }
+
+        return $taken;
     }
 }
