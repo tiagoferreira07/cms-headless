@@ -17,6 +17,15 @@ class PublicApiTest extends TestCase
         $this->getJson('/api/v1/collections', ['X-Api-Key' => 'cms_wrong_key'])->assertUnauthorized();
     }
 
+    public function test_a_key_is_accepted_in_the_x_api_key_header_but_not_in_the_query_string(): void
+    {
+        [, $plain] = $this->makeKey($this->makeSite());
+
+        $this->getJson('/api/v1/collections', ['X-Api-Key' => $plain])->assertOk();
+        $this->getJson('/api/v1/collections?api_key='.$plain)->assertUnauthorized();
+        $this->getJson('/api/v1/collections?key='.$plain)->assertUnauthorized();
+    }
+
     public function test_revoked_and_expired_keys_are_refused(): void
     {
         $site = $this->makeSite();

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Api\V1\ContentController;
+use App\Http\Controllers\Api\V1\SiteController;
+use App\Http\Controllers\PreviewController;
 use App\Http\Middleware\AuthenticateApiKey;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +14,9 @@ Route::prefix('v1')->middleware([AuthenticateApiKey::class, 'throttle:public-api
     Route::get('collections', [ContentController::class, 'collections']);
     Route::get('content/{handle}', [ContentController::class, 'index']);
     Route::get('content/{handle}/{idOrSlug}', [ContentController::class, 'show']);
+    Route::get('pages', [SiteController::class, 'pages']);
+    Route::get('menus/{handle}', [SiteController::class, 'menu']);
+    Route::get('settings', [SiteController::class, 'settings']);
 });
 
 /*
@@ -22,6 +27,7 @@ Route::prefix('admin')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [Admin\AuthController::class, 'me']);
+        Route::get('blocks', [Admin\BlockController::class, 'index']);
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 
         Route::apiResource('users', Admin\UserController::class)->except('show');
@@ -50,6 +56,18 @@ Route::prefix('admin')->group(function () {
             Route::post('webhooks/{webhook}/rotate-secret', [Admin\WebhookController::class, 'rotateSecret']);
             Route::post('webhooks/{webhook}/test', [Admin\WebhookController::class, 'test']);
             Route::get('webhooks/{webhook}/deliveries', [Admin\WebhookController::class, 'deliveries']);
+
+            Route::post('pages/reorder', [Admin\PageController::class, 'reorder']);
+            Route::apiResource('pages', Admin\PageController::class);
+            Route::post('pages/{page}/duplicate', [Admin\PageController::class, 'duplicate']);
+            Route::get('pages/{page}/revisions', [Admin\PageController::class, 'revisions']);
+            Route::post('pages/{page}/revisions/{revision}/restore', [Admin\PageController::class, 'restore']);
+            Route::apiResource('menus', Admin\MenuController::class);
+            Route::get('activity', [Admin\ActivityController::class, 'index']);
+            Route::get('settings', [Admin\SiteSettingsController::class, 'show']);
+            Route::patch('settings', [Admin\SiteSettingsController::class, 'update']);
+
+            Route::post('preview/render', [PreviewController::class, 'render']);
 
             Route::get('media', [Admin\MediaController::class, 'index']);
             Route::post('media', [Admin\MediaController::class, 'store']);

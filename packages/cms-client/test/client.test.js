@@ -79,3 +79,22 @@ test('config is checked', () => {
     assert.throws(() => createClient({ apiKey: 'k' }), /url/);
     assert.throws(() => createClient({ url: 'https://cms.test' }), /apiKey/);
 });
+
+test('page asks for a path and returns null when there is none', async () => {
+    const fetch = fakeFetch([[200, { data: { id: 'p1', path: '/servicos', blocks: [] } }], [404, { message: 'No published page at this path.' }]]);
+    const cms = createClient({ url: 'https://cms.test', apiKey: 'k', fetch });
+
+    assert.equal((await cms.page('/servicos')).id, 'p1');
+    assert.equal(decodeURIComponent(fetch.calls[0].url), 'https://cms.test/api/v1/pages?path=/servicos');
+    assert.equal(await cms.page('/nada'), null);
+});
+
+test('menu and settings read their endpoints', async () => {
+    const fetch = fakeFetch([[200, { data: { handle: 'topo', items: [] } }], [200, { data: { email: 'ola@exemplo.pt' } }]]);
+    const cms = createClient({ url: 'https://cms.test', apiKey: 'k', fetch });
+
+    assert.equal((await cms.menu('topo')).handle, 'topo');
+    assert.equal((await cms.settings()).email, 'ola@exemplo.pt');
+    assert.equal(fetch.calls[0].url, 'https://cms.test/api/v1/menus/topo');
+    assert.equal(fetch.calls[1].url, 'https://cms.test/api/v1/settings');
+});

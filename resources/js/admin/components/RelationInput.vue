@@ -3,7 +3,7 @@
         <p v-if="!target" class="text-[13px] text-danger">A coleção «{{ field.options?.collection }}» já não existe.</p>
         <template v-else-if="multiple">
             <div class="flex flex-wrap gap-1.5">
-                <span v-for="id in ids" :key="id" class="inline-flex items-center gap-1.5 rounded-ui border border-line bg-[#fafaf8] py-1 pr-1 pl-2.5 text-[13px]">
+                <span v-for="id in ids" :key="id" class="inline-flex items-center gap-1.5 rounded-ui border border-line bg-subtle py-1 pr-1 pl-2.5 text-[13px]">
                     {{ labelFor(id) }}
                     <button type="button" class="rounded px-1 text-muted hover:text-danger" :aria-label="`Remover ${labelFor(id)}`" @click="remove(id)">×</button>
                 </span>

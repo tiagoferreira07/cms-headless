@@ -1,7 +1,7 @@
 <template>
     <AppShell>
         <template #crumbs>
-            <span>Conteúdo</span><span class="text-[#a3a39e]">/</span><span class="text-ink">{{ collection?.name }}</span>
+            <span>Conteúdo</span><span class="text-faint">/</span><span class="text-ink">{{ collection?.name }}</span>
         </template>
         <template #actions>
             <RouterLink v-if="can(siteId, 'manage') && collection" :to="{ name: 'collection.edit', params: { siteId, collectionId } }" class="btn">Editar coleção</RouterLink>
@@ -16,13 +16,13 @@
                         {{ page.total ?? '…' }} registos · API <span class="font-mono text-xs text-ink">GET /api/v1/content/{{ collection.handle }}</span>
                     </span>
                 </div>
-                <div role="group" aria-label="Estado" class="flex overflow-hidden rounded-ui border border-control bg-white">
+                <div role="group" aria-label="Estado" class="flex overflow-hidden rounded-ui border border-control bg-surface">
                     <button
                         v-for="tab in tabs"
                         :key="tab.value"
                         type="button"
                         class="border-l border-line px-3 py-2 text-[13px] first:border-l-0"
-                        :class="status === tab.value ? 'bg-ink text-white' : 'hover:bg-hover'"
+                        :class="status === tab.value ? 'bg-ink text-on-ink' : 'hover:bg-hover'"
                         :aria-pressed="status === tab.value"
                         @click="setStatus(tab.value)"
                     >
@@ -31,7 +31,7 @@
                 </div>
             </div>
 
-            <label class="flex items-center gap-2 rounded-ui border border-control bg-white px-3">
+            <label class="flex items-center gap-2 rounded-ui border border-control bg-surface px-3">
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
                 <span class="sr-only">Pesquisar</span>
                 <input v-model="q" type="search" placeholder="Pesquisar no conteúdo ou slug" class="flex-1 bg-transparent py-2.5 text-sm outline-none" />
@@ -48,7 +48,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="entry in entries" :key="entry.id" class="hover:bg-[#fafaf8]">
+                        <tr v-for="entry in entries" :key="entry.id" class="hover:bg-subtle">
                             <td class="td">
                                 <RouterLink :to="{ name: 'entry.edit', params: { siteId, collectionId, entryId: entry.id } }" class="flex flex-col gap-0.5">
                                     <span class="font-medium">{{ entryTitle(entry, collection.fields) }}</span>

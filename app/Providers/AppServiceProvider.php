@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Blocks\BlockRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // The components pages are built from (app/Blocks), found once per request.
+        $this->app->singleton(BlockRegistry::class);
     }
 
     public function boot(): void

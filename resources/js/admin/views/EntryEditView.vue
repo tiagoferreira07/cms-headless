@@ -4,7 +4,7 @@
             <RouterLink v-if="collection && collection.kind !== 'singleton'" :to="{ name: 'entries', params: { siteId, collectionId } }" class="hover:text-ink">{{ collection.name }}</RouterLink>
             <span v-else>{{ collection?.name }}</span>
             <template v-if="collection?.kind !== 'singleton'">
-                <span class="text-[#a3a39e]">/</span>
+                <span class="text-faint">/</span>
                 <span class="text-ink">{{ isNew ? 'Novo registo' : title }}</span>
             </template>
         </template>
