@@ -69,7 +69,7 @@ O script cria o `.env`, gera a chave da app, arranca os contentores, instala as 
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
 
-O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks e a publicação agendada precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
+O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks, os emails (formulário de contacto, recuperar a palavra-passe), a publicação agendada e a limpeza do caixote dos ficheiros precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
 
 Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
 
@@ -185,7 +185,8 @@ POST forgot-password · reset-password              (sem sessão: link por email
      sites/{site}/collections[/{id}]                (ver: todos; alterar: owner)
      sites/{site}/collections/{id}/entries[/{id}]   (ver: todos; alterar: editor+)
      …/entries/{id}/revisions · …/revisions/{id}/restore
-     sites/{site}/media[/{id}]                      (upload: campo "file")
+     sites/{site}/media[/{id}]                      (upload: campo "file"; apagar vai para o caixote, 409 se estiver em uso)
+     sites/{site}/media/{id}/usage                  (páginas, registos e definições que usam o ficheiro)
      sites/{site}/submissions[/{id}]                (mensagens do formulário de contacto; ver: todos; alterar: editor+)
 ```
 
@@ -220,7 +221,7 @@ Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir u
 - **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
 - **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. O pedido liga-se ao IP que foi verificado, por isso o DNS não pode responder outro endereço entre a verificação e o envio. Um domínio sem endereço é recusado (numa entrega, tenta outra vez mais tarde). Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
 
-Os webhooks precisam de um worker da fila e do agendador a correr. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
+Os webhooks e os emails precisam de um worker da fila, e a publicação agendada e o caixote dos ficheiros do agendador. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
 
 ```bash
 php artisan queue:work

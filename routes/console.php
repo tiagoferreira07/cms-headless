@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Scheduled entries: announce them (webhooks) when their publish date arrives.
 Schedule::command('cms:publish-scheduled')->everyMinute()->withoutOverlapping();
+
+// Media trash: files deleted in the admin leave the disk after 30 days.
+Schedule::command('cms:media-purge')->daily()->withoutOverlapping();

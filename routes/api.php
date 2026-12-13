@@ -78,6 +78,7 @@ Route::prefix('admin')->group(function () {
             Route::get('media', [Admin\MediaController::class, 'index']);
             Route::post('media', [Admin\MediaController::class, 'store']);
             Route::patch('media/{media}', [Admin\MediaController::class, 'update']);
+            Route::get('media/{media}/usage', [Admin\MediaController::class, 'usage']);
             Route::delete('media/{media}', [Admin\MediaController::class, 'destroy']);
         });
     });

@@ -158,6 +158,28 @@ Base: `/api/admin/sites/{site}/menus`
 - Tipo novo `color`: `#rrggbb` (guardado em minúsculas). Erros 422 em `values.campo`.
 - Grupos: `identity`, `contacts`, `social`, `seo`. Declarados em `app/Settings/SiteSettings.php`.
 
+## Ficheiros em uso e caixote
+
+### `GET /api/admin/sites/{site}/media/{media}/usage` (viewer)
+
+```json
+{ "data": [
+  { "type": "page", "id": "<uuid da página>", "label": "Sobre nós" },
+  { "type": "entry", "id": "<uuid do registo>", "collection_id": "<uuid da coleção>", "label": "Casa no Gerês" },
+  { "type": "settings", "id": "logo", "label": "Logótipo" } ] }
+```
+
+- Páginas: campos `media` dos blocos (também dentro de repetidores e em blocos escondidos) e `seo.image`. Ordenadas pelo título.
+- Registos: campos `media`, sub-campos `media` de repetidores e qualquer valor dentro de campos `blocks`. `label` é o campo de `settings.slug_from` da coleção, ou o primeiro campo de texto preenchido, ou o slug.
+- Definições: `id` é o nome do campo (`logo`, `favicon`, `seo_image`) e `label` a sua etiqueta.
+- Páginas e registos no lixo não contam. `data` vazio: o ficheiro não está a ser usado.
+
+### `DELETE /api/admin/sites/{site}/media/{media}[?force=1]` (editor)
+
+- Em uso e sem `force=1`: `409 { "message": "Este ficheiro está a ser usado. Se o apagar, deixa de aparecer nesses sítios.", "usage": [ … ] }` (o mesmo formato de cima). Nada é apagado.
+- Sem uso, ou com `force=1`: vai para o caixote (204). Deixa de aparecer na biblioteca, no site e na API; o ficheiro fica no disco.
+- O comando `cms:media-purge` (agendado todos os dias à meia-noite) apaga do disco e da base de dados os ficheiros que estão no caixote há mais de 30 dias (`--days=N` para outro prazo).
+
 ## Mensagens do formulário de contacto
 
 ### No site: `POST /formularios/contacto`

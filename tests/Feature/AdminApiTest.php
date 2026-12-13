@@ -220,8 +220,10 @@ class AdminApiTest extends TestCase
         Storage::disk('public')->assertExists($path);
         $this->assertStringStartsWith("sites/{$site->id}/", $path);
 
+        // Deleting moves it to the trash; the file leaves the disk only with cms:media-purge (MediaUsageTest).
         $this->deleteJson("$url/{$media['id']}")->assertNoContent();
-        Storage::disk('public')->assertMissing($path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertSoftDeleted('media', ['id' => $media['id']]);
     }
 
     public function test_the_last_owner_cannot_be_removed(): void

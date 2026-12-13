@@ -188,7 +188,7 @@ php artisan view:cache
 
 ### 7.4 Worker da fila e agendador sempre a correr
 
-Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada precisa do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada e a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
 
 - [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
 

@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Site;
 use App\Support\Activity;
+use App\Support\MediaUsage;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class MediaController extends Controller
@@ -82,11 +82,29 @@ class MediaController extends Controller
         return response()->json($media->toPublicArray());
     }
 
-    public function destroy(Request $request, Site $site, Media $media, WebhookEvents $events, Activity $activity): JsonResponse
+    /** Where the file is used: pages, entries and the site settings (see App\Support\MediaUsage). */
+    public function usage(Request $request, Site $site, Media $media, MediaUsage $usage): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::VIEW);
+
+        return response()->json(['data' => $usage->of($site, $media)]);
+    }
+
+    /**
+     * Moves the file to the trash. A file in use needs ?force=1, otherwise 409 with where it is used.
+     * The file stays on the disk until cms:media-purge empties the trash (after 30 days).
+     */
+    public function destroy(Request $request, Site $site, Media $media, MediaUsage $usage, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        Storage::disk($media->disk)->delete($media->path);
+        if (! $request->boolean('force') && ($usedIn = $usage->of($site, $media))) {
+            return response()->json([
+                'message' => 'Este ficheiro está a ser usado. Se o apagar, deixa de aparecer nesses sítios.',
+                'usage' => $usedIn,
+            ], 409);
+        }
+
         $media->delete();
         $events->media('media.deleted', $media);
         $activity->record($site, $request->user(), 'media.deleted', $media);
