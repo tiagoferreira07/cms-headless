@@ -2,28 +2,29 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\PurgeTrashed;
 use App\Models\Media;
-use App\Support\MediaUsage;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * Empties the media trash: files deleted in the admin more than --days ago leave the disk and the database.
- * Until then they can still be brought back from the database. Scheduled daily in routes/console.php.
+ * Empties the media trash: files deleted in the admin more than --days ago (cms.media.trash_days, 30) leave the
+ * disk and the database, as "Apagar de vez" in the trash does. Until then they can be restored from the trash.
+ * Scheduled daily in routes/console.php.
  *
- * A file deleted with "Apagar mesmo assim" may still be named by a page, an entry or the settings.
- * Its row then stays in the trash (the file itself leaves the disk), so that content still knows the id
- * was a deleted file: saving it again drops the reference instead of failing (FieldTypes::withoutMissingReferences).
+ * A file deleted with "Apagar mesmo assim" may still be named by a page, an entry or the settings. Its file
+ * leaves the disk, but its row stays, out of the trash (file_deleted_at), so that content still knows the id was a
+ * deleted file: saving it again drops the reference instead of failing (FieldTypes::withoutMissingReferences).
+ * Every run looks at those rows again and deletes the ones nothing names any more (PurgeTrashed::media).
  */
-#[Signature('cms:media-purge {--days=30 : Apagar os ficheiros que estão no caixote há mais de N dias}')]
+#[Signature('cms:media-purge {--days= : Apagar os ficheiros que estão no caixote há mais de N dias (por omissão, 30)}')]
 #[Description('Delete from the disk and the database the media files that have been in the trash for more than 30 days')]
 class PurgeTrashedMedia extends Command
 {
-    public function handle(MediaUsage $usage): int
+    public function handle(PurgeTrashed $purge): int
     {
-        $days = filter_var($this->option('days'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $days = filter_var($this->option('days') ?? config('cms.media.trash_days'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         if ($days === false) {
             $this->error('--days tem de ser um número inteiro (0 ou mais).');
 
@@ -33,12 +34,10 @@ class PurgeTrashedMedia extends Command
         $count = 0;
         $kept = 0;
         Media::onlyTrashed()
-            ->where('deleted_at', '<', now()->subDays($days))
-            ->chunkById(100, function ($media) use (&$count, &$kept, $usage) {
+            ->where(fn ($query) => $query->where('deleted_at', '<', now()->subDays($days))->orWhereNotNull('file_deleted_at'))
+            ->chunkById(100, function ($media) use (&$count, &$kept, $purge) {
                 foreach ($media as $file) {
-                    Storage::disk($file->disk)->delete($file->path);
-                    if ($file->site === null || $usage->of($file->site, $file) === []) {
-                        $file->forceDelete();
+                    if ($purge->media($file)) {
                         $count++;
                     } else {
                         $kept++;
@@ -48,7 +47,7 @@ class PurgeTrashedMedia extends Command
 
         $this->info("Apagados {$count} ficheiros do caixote.");
         if ($kept > 0) {
-            $this->line("{$kept} continuam nomeados numa página, num registo ou nas Definições: saíram do disco e ficam no caixote até deixarem de ser usados.");
+            $this->line("{$kept} continuam nomeados numa página, num registo ou nas Definições: já não estão no disco nem no caixote, e a base de dados guarda-os até deixarem de ser nomeados.");
         }
 
         return self::SUCCESS;

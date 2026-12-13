@@ -243,7 +243,7 @@ class MediaUsageTest extends TestCase
         $this->artisan('cms:media-purge')->assertSuccessful();
         $this->assertSoftDeleted($trashed);
 
-        // The page still names the file: the file leaves the disk, the row stays in the trash
+        // The page still names the file: the file leaves the disk, the row stays (out of the trash, see TrashTest)
         // so that the page can be saved again without it.
         $this->travel(1)->days();
         $this->artisan('cms:media-purge')

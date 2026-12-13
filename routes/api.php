@@ -81,6 +81,12 @@ Route::prefix('admin')->group(function () {
             Route::patch('media/{media}', [Admin\MediaController::class, 'update']);
             Route::get('media/{media}/usage', [Admin\MediaController::class, 'usage']);
             Route::delete('media/{media}', [Admin\MediaController::class, 'destroy']);
+
+            Route::get('trash', [Admin\TrashController::class, 'index']);
+            Route::post('trash/{type}/{id}/restore', [Admin\TrashController::class, 'restore'])
+                ->whereIn('type', Admin\TrashController::TYPES)->whereUuid('id');
+            Route::delete('trash/{type}/{id}', [Admin\TrashController::class, 'destroy'])
+                ->whereIn('type', Admin\TrashController::TYPES)->whereUuid('id');
         });
     });
 });

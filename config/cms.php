@@ -50,6 +50,9 @@ return [
         'disk' => env('CMS_MEDIA_DISK', 'public'),
         'max_kb' => (int) env('CMS_MEDIA_MAX_KB', 10240),
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf', 'mp4', 'webm'],
+        // Days a deleted file stays in the trash before cms:media-purge takes it off the disk.
+        // Pages and entries in the trash stay until someone restores them or deletes them for good.
+        'trash_days' => 30,
     ],
 
 ];
