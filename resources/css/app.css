@@ -16,6 +16,14 @@
     --color-muted: #586178;
     --color-tile: #dde5f6;
     --color-cobalt: #2445c8;
+
+    /*
+     * Generic names used by the page blocks (resources/views/blocks) and the site layout
+     * (resources/views/site). They point at the palette above, so a client only changes it once.
+     */
+    --font-serif: var(--font-display);
+    --color-accent: var(--color-cobalt);
+    --color-line: #c5cddd;
 }
 
 @layer base {
