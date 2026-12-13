@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ApiKeyResource;
 use App\Models\ApiKey;
 use App\Models\Site;
 use App\Support\Activity;
@@ -18,7 +19,7 @@ class ApiKeyController extends Controller
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
-        return response()->json($site->apiKeys()->latest()->get());
+        return response()->json(ApiKeyResource::collection($site->apiKeys()->latest()->get()));
     }
 
     /** The plain key is in this response only. */
@@ -45,7 +46,7 @@ class ApiKeyController extends Controller
         $activity->record($site, $request->user(), 'api_key.created', $key, ['abilities' => $key->abilities]);
 
         return response()->json([
-            'api_key' => $key,
+            'api_key' => new ApiKeyResource($key),
             'key' => $plain,
             'message' => 'Copie esta chave agora. Não volta a ser mostrada.',
         ], 201);

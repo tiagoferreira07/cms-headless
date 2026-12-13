@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ class UserController extends Controller
     {
         $this->requireSuperAdmin($request);
 
-        return response()->json(User::orderBy('name')->paginate(50));
+        return response()->json(User::orderBy('name')->paginate(50)->through(fn (User $user) => new UserResource($user)));
     }
 
     public function store(Request $request, Activity $activity): JsonResponse
@@ -35,7 +36,7 @@ class UserController extends Controller
         $user->forceFill(['is_super_admin' => $data['is_super_admin'] ?? false])->save();
         $activity->recordForInstall($request->user(), 'user.created', $user, ['is_super_admin' => $user->is_super_admin]);
 
-        return response()->json($user, 201);
+        return response()->json(new UserResource($user), 201);
     }
 
     public function update(Request $request, User $user, Activity $activity): JsonResponse
@@ -66,7 +67,7 @@ class UserController extends Controller
             $user->tokens()->delete(); // sign out everywhere after a password change
         }
 
-        return response()->json($user);
+        return response()->json(new UserResource($user));
     }
 
     public function destroy(Request $request, User $user, Activity $activity): JsonResponse
