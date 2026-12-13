@@ -13,8 +13,8 @@
                 <h1 class="text-2xl font-semibold tracking-tight">Media</h1>
                 <span class="text-muted">Imagens e ficheiros deste site. Máx. 10 MB por ficheiro. SVG não é aceite.</span>
             </div>
-            <div role="group" aria-label="Tipo" class="flex overflow-hidden rounded-ui border border-control bg-white">
-                <button v-for="tab in tabs" :key="tab.value" type="button" class="border-l border-line px-3 py-2 text-[13px] first:border-l-0" :class="type === tab.value ? 'bg-ink text-white' : 'hover:bg-hover'" :aria-pressed="type === tab.value" @click="setType(tab.value)">{{ tab.label }}</button>
+            <div role="group" aria-label="Tipo" class="flex overflow-hidden rounded-ui border border-control bg-surface">
+                <button v-for="tab in tabs" :key="tab.value" type="button" class="border-l border-line px-3 py-2 text-[13px] first:border-l-0" :class="type === tab.value ? 'bg-ink text-on-ink' : 'hover:bg-hover'" :aria-pressed="type === tab.value" @click="setType(tab.value)">{{ tab.label }}</button>
             </div>
         </div>
 

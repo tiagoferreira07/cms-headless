@@ -2,8 +2,8 @@
     <div class="flex flex-col gap-1.5">
         <component :is="wrapsInLabel ? 'label' : 'div'" class="flex flex-col gap-1.5">
             <span class="flex items-baseline justify-between gap-2">
-                <span class="text-sm font-medium">{{ field.label }} <span v-if="field.is_required" class="text-accent">*</span></span>
-                <span class="handle">{{ field.handle }} · {{ field.type }}</span>
+                <span class="text-[13px] font-medium">{{ field.label }} <span v-if="field.is_required" class="text-danger">*</span></span>
+                <span v-if="showHandle" class="handle">{{ field.handle }} · {{ field.type }}</span>
             </span>
 
             <input v-if="field.type === 'text'" v-model="value" type="text" class="input" :maxlength="field.options?.max ?? 255" />
@@ -11,6 +11,11 @@
             <input v-else-if="field.type === 'number'" v-model.number="value" type="number" class="input font-mono" :min="field.options?.min" :max="field.options?.max" :step="field.options?.integer ? 1 : 'any'" />
             <input v-else-if="field.type === 'email'" v-model="value" type="email" class="input" />
             <input v-else-if="field.type === 'url'" v-model="value" type="url" placeholder="https://" class="input" />
+            <input v-else-if="field.type === 'link'" v-model="value" type="text" placeholder="https://…, /contactos, #topo, mailto:" class="input" />
+            <span v-else-if="field.type === 'color'" class="flex items-center gap-2">
+                <input v-model="value" type="color" class="h-9 w-11 shrink-0 cursor-pointer rounded-ui border border-control bg-surface p-1" :aria-label="field.label" />
+                <input v-model="value" type="text" class="input font-mono text-[13px]" maxlength="7" placeholder="#000000" />
+            </span>
             <input v-else-if="field.type === 'date'" v-model="value" type="date" class="input font-mono" />
             <input v-else-if="field.type === 'datetime'" v-model="datetimeValue" type="datetime-local" class="input font-mono" />
             <span v-else-if="field.type === 'boolean'" class="flex items-center gap-2 text-sm"><input v-model="value" type="checkbox" class="size-4" /> {{ value ? 'Sim' : 'Não' }}</span>
@@ -32,6 +37,7 @@
         <RelationInput v-else-if="field.type === 'relation'" v-model="value" :field="field" :site-id="siteId" />
         <JsonInput v-else-if="field.type === 'json'" v-model="value" :label="field.label" />
         <BlocksInput v-else-if="field.type === 'blocks'" v-model="value" :field="field" />
+        <RepeaterInput v-else-if="field.type === 'repeater'" v-model="value" :field="field" :site-id="siteId" />
 
         <ErrorText :message="error" />
     </div>
@@ -44,6 +50,7 @@ import ErrorText from './ErrorText.vue';
 import JsonInput from './JsonInput.vue';
 import MediaPicker from './MediaPicker.vue';
 import RelationInput from './RelationInput.vue';
+import RepeaterInput from './RepeaterInput.vue';
 import RichText from './RichText.vue';
 
 const props = defineProps({
@@ -51,10 +58,11 @@ const props = defineProps({
     modelValue: { type: null, default: null },
     siteId: { type: String, required: true },
     error: { type: String, default: null },
+    showHandle: { type: Boolean, default: true },
 });
 const emit = defineEmits(['update:modelValue']);
 
-const SIMPLE = ['text', 'textarea', 'number', 'email', 'url', 'date', 'datetime', 'boolean', 'select'];
+const SIMPLE = ['text', 'textarea', 'number', 'email', 'url', 'date', 'datetime', 'boolean', 'select', 'color', 'link'];
 const wrapsInLabel = computed(() => SIMPLE.includes(props.field.type) && !(props.field.type === 'select' && props.field.options?.multiple));
 
 const value = computed({

@@ -1,55 +1,135 @@
 @import 'tailwindcss';
 
 @source '../js/admin/**/*.vue';
+@source '../js/admin/**/*.js';
 @source '../views/admin.blade.php';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Backoffice look: a quiet, precise working tool in the spirit of the
+ * references Tiago chose (apple.com, vercel.com). Neutral greys carry the
+ * structure, near-black marks the main action, and one blue is kept for
+ * focus and for what is selected in the page editor. No gradients.
+ */
 @theme {
-    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
 
-    --color-canvas: #f3f3f0;
-    --color-ink: #141414;
-    --color-muted: #5a5a55;
-    --color-line: #e3e3df;
-    --color-control: #cfcfca;
-    --color-hover: #ecece8;
-    --color-accent: #c2410c;
-    --color-accent-soft: #fdf0e8;
-    --color-danger: #b42318;
-    --color-ok: #2f7d3b;
+    --color-canvas: #f5f5f7;
+    --color-surface: #ffffff;
+    --color-subtle: #fafafa;
+    --color-ink: #1d1d1f;
+    --color-muted: #6e6e73;
+    --color-faint: #a1a1a6;
+    --color-line: #e6e6ea;
+    --color-control: #d2d2d7;
+    --color-hover: #efeff2;
+    --color-accent: #0071e3;
+    --color-accent-soft: #e9f2fd;
+    --color-danger: #be2a31;
+    --color-danger-soft: #fcefef;
+    --color-ok: #23813f;
+    --color-warn: #b25d09;
+    --color-on-ink: #ffffff;
+    --color-code: #1d1d1f;
+    --color-notice: #fdf6e9;
+    --color-notice-line: #ecd9b8;
 
-    --radius-ui: 4px;
+    --radius-ui: 6px;
+    --radius-sheet: 12px;
+
+    --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -6px rgb(0 0 0 / 0.16);
+}
+
+/*
+ * Dark mode: the same tokens with dark values, switched by the "dark" class
+ * on <html> (see resources/js/admin/theme.js).
+ */
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+    :root.dark {
+        color-scheme: dark;
+        --color-canvas: #0b0b0c;
+        --color-surface: #151517;
+        --color-subtle: #1b1b1e;
+        --color-ink: #ededf0;
+        --color-muted: #a1a1aa;
+        --color-faint: #6c6c74;
+        --color-line: #27272b;
+        --color-control: #3a3a40;
+        --color-hover: #222226;
+        --color-accent: #3d8bfd;
+        --color-accent-soft: #16263d;
+        --color-danger: #ff6b6b;
+        --color-danger-soft: #3a1b1d;
+        --color-ok: #3fb950;
+        --color-warn: #e3a008;
+        --color-on-ink: #0b0b0c;
+        --color-code: #0b0b0c;
+        --color-notice: #2a2114;
+        --color-notice-line: #4a3a1e;
+        --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 1px;
+    }
+    ::selection {
+        background: var(--color-accent-soft);
+    }
 }
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-ui border border-control bg-white px-3.5 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-ui border border-control bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45;
     }
     .btn-primary {
-        @apply border-ink bg-ink text-white hover:bg-black;
+        @apply border-ink bg-ink text-on-ink hover:opacity-85;
+    }
+    .btn-accent {
+        @apply border-accent bg-accent text-white hover:bg-[#0062c4];
+    }
+    .btn-ghost {
+        @apply border-transparent bg-transparent hover:bg-hover;
     }
     .btn-danger {
-        @apply text-danger;
+        @apply text-danger hover:bg-danger-soft;
+    }
+    .btn-icon {
+        @apply w-8 px-0;
     }
     .input {
-        @apply w-full rounded-ui border border-control bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted/70 focus:border-ink focus:ring-1 focus:ring-ink;
+        @apply w-full rounded-ui border border-control bg-surface px-2.5 py-[7px] text-sm text-ink outline-none placeholder:text-faint focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:bg-subtle disabled:text-muted;
     }
     .card {
-        @apply rounded-ui border border-line bg-white;
+        @apply rounded-sheet border border-line bg-surface;
     }
     .label {
-        @apply flex flex-col gap-1.5 text-sm font-medium;
+        @apply flex flex-col gap-1.5 text-[13px] font-medium;
+    }
+    .hint {
+        @apply text-xs font-normal text-muted;
     }
     .handle {
         @apply font-mono text-xs text-muted;
     }
     .tag {
-        @apply rounded-[3px] border border-line bg-[#fafaf8] px-1.5 py-0.5 font-mono text-xs;
+        @apply inline-flex items-center rounded-[4px] border border-line bg-subtle px-1.5 py-px font-mono text-[11.5px] text-muted;
+    }
+    .eyebrow {
+        @apply text-[11px] font-semibold tracking-[0.06em] text-faint uppercase;
     }
     .th {
-        @apply border-b border-line px-4 py-2.5 text-left text-xs font-medium text-muted;
+        @apply h-9 border-b border-line px-4 text-left text-xs font-medium whitespace-nowrap text-muted;
     }
     .td {
-        @apply border-b border-line px-4 py-3 align-middle;
+        @apply h-11 border-b border-line px-4 align-middle;
+    }
+    .kbd {
+        @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-line bg-subtle px-1 font-mono text-[10.5px] text-muted;
     }
 }
