@@ -79,18 +79,13 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-1. **D4**: confirmar o editor de páginas com a API real (já no `main`) e retirar os dados falsos de `resources/js/admin/page-builder/` (`pagesApi.js`, `demoBlocks.js`, `demoRenderer.js`).
-2. **DB3**: seeder de demonstração com 5 páginas montadas com componentes, menus do topo e do rodapé e definições do site.
-3. **B9**: formulário de contacto, incluindo a rota `POST /formularios/contacto` que o componente já usa. **B10**: sitemap e robots.
-4. **T2**: testes de cada tarefa à medida que entra. **T3** (Playwright) depois de D4 e do sim do Tiago.
-5. **F1–F2** front-end: só depois de D4 estar no `main`. Usa as skills `frontend-design` e `web-design-guidelines` e as referências acima.
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação): **segurança primeiro, depois fiabilidade, depois mobile-first e por fim o design**. As tarefas D4, DB3, B9 e B10 entram na fase 2 desse plano. Cada passo é um PR pequeno, aprovado pela revisão de código.
 
 ## Notas por resolver
 
 - O documento pede Form Requests, API Resources e Policies, mas os controladores usam a convenção `authorizeSite`. O arquiteto decide e atualiza o documento.
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
 - O componente "Formulário de contacto" envia para `POST /formularios/contacto`, que só existe com o B9. Não o mostres a um cliente antes disso.
-- `README.md` e a secção 1 de `NOVO-CLIENTE.md` ainda mandam ver os dados em SQLite e TablePlus; o desenvolvimento local já usa PostgreSQL e DBeaver.
 
 ## Ambiente local
 
@@ -113,6 +108,9 @@ php artisan cms:novo-cliente "Padaria Silva" --seed
 ## Documentos
 
 - [`docs/ARQUITETURA.md`](ARQUITETURA.md): plano, modelo de dados, construtor de páginas, tarefas e estado.
+- [`docs/FUNCIONALIDADES.md`](FUNCIONALIDADES.md): o que o CMS faz, o estado real de cada funcionalidade e como se usa o painel.
+- [`docs/ESTRUTURA.md`](ESTRUTURA.md): que ficheiro faz o quê.
+- [`docs/AUDITORIA.md`](AUDITORIA.md): problemas de segurança, fiabilidade e mobile, e o plano de reestruturação.
 - [`docs/api-admin-paginas.md`](api-admin-paginas.md): contrato da API de páginas, componentes e pré-visualização.
 - [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md): como criar o projeto de um cliente.
 - [`README.md`](../README.md): instalação e API.

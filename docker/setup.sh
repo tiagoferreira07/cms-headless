@@ -16,10 +16,12 @@ if [ ! -f .env ]; then
     echo "Criado o .env a partir do .env.example"
 fi
 
-# Docker uses PostgreSQL on port 8080: switch .env from the no-Docker defaults (SQLite, port 8000).
-if grep -q '^DB_CONNECTION=sqlite' .env; then
-    sed -i.bak -E 's/^DB_CONNECTION=sqlite/DB_CONNECTION=pgsql/; s/^# (DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=)/\1/; s|^APP_URL=http://localhost:8000|APP_URL=http://localhost:8080|' .env && rm -f .env.bak
-    echo "O .env passou a usar PostgreSQL (Docker) e a porta 8080"
+# Docker runs its own PostgreSQL ("db" container) and serves on port 8080: switch .env from the
+# no-Docker defaults (PostgreSQL on 127.0.0.1, port 8000). An older .env with SQLite is switched too.
+if grep -qE '^DB_HOST=(127\.0\.0\.1|localhost)$|^DB_CONNECTION=sqlite' .env; then
+    sed -i.bak -E '/^#? ?DB_(CONNECTION|HOST|PORT|DATABASE|USERNAME|PASSWORD)=/d; s|^APP_URL=http://localhost:8000|APP_URL=http://localhost:8080|' .env && rm -f .env.bak
+    printf 'DB_CONNECTION=pgsql\nDB_HOST=db\nDB_PORT=5432\nDB_DATABASE=cms\nDB_USERNAME=cms\nDB_PASSWORD=change-me\n' >> .env
+    echo "O .env passou a usar o PostgreSQL do Docker e a porta 8080"
 fi
 
 # The key goes into .env before the containers start, because they read .env only when they start.
