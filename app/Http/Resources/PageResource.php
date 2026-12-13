@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Attributes\PreserveKeys;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * A whole page, for the page editor: the fields of the list, plus blocks, SEO, authors and dates, a signed
+ * preview link (valid for 30 minutes, for this page only) and the public address while the page is live.
+ */
+#[PreserveKeys]
+class PageResource extends JsonResource
+{
+    /**
+     * @return array{id: string, site_id: string, parent_id: ?string, title: string, slug: string, path: string, template: string, status: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>, sort_order: int, published_at: ?Carbon, created_by: ?int, updated_by: ?int, created_at: ?Carbon, updated_at: ?Carbon, deleted_at: ?Carbon, preview_url: string, url: ?string}
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'site_id' => $this->site_id,
+            'parent_id' => $this->parent_id,
+            'title' => $this->title,
+            'slug' => $this->slug,
+            'path' => $this->path,
+            'template' => $this->template,
+            'status' => $this->status,
+            'blocks' => $this->blocks,
+            'seo' => $this->seo,
+            'sort_order' => $this->sort_order,
+            'published_at' => $this->published_at,
+            'created_by' => $this->created_by,
+            'updated_by' => $this->updated_by,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+            'deleted_at' => $this->deleted_at,
+            'preview_url' => URL::temporarySignedRoute('preview.page', now()->addMinutes(30), ['page' => $this->id]),
+            'url' => $this->isLive() ? url($this->path) : null,
+        ];
+    }
+}

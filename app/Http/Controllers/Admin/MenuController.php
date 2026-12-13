@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\SaveMenu;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\MenuResource;
 use App\Models\Menu;
 use App\Models\Site;
 use App\Support\Activity;
@@ -21,14 +22,14 @@ class MenuController extends Controller
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json(['data' => $site->menus()->with('items')->orderBy('name')->get()]);
+        return response()->json(['data' => MenuResource::collection($site->menus()->with('items')->orderBy('name')->get())]);
     }
 
     public function show(Request $request, Site $site, Menu $menu): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($menu->load('items'));
+        return response()->json(new MenuResource($menu->load('items')));
     }
 
     public function store(Request $request, Site $site, SaveMenu $save, Activity $activity): JsonResponse
@@ -38,7 +39,7 @@ class MenuController extends Controller
         $menu = $save($site, null, $request->all());
         $activity->record($site, $request->user(), 'menu.created', $menu);
 
-        return response()->json($menu, 201);
+        return response()->json(new MenuResource($menu), 201);
     }
 
     /** Name, handle and, when "items" is sent, the whole tree of items. */
@@ -49,7 +50,7 @@ class MenuController extends Controller
         $menu = $save($site, $menu, $request->all());
         $activity->record($site, $request->user(), 'menu.updated', $menu);
 
-        return response()->json($menu);
+        return response()->json(new MenuResource($menu));
     }
 
     public function destroy(Request $request, Site $site, Menu $menu, Activity $activity): JsonResponse
