@@ -9,6 +9,7 @@ use App\Support\Role;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsCms;
@@ -170,5 +171,39 @@ class MediaUsageTest extends TestCase
         $purge = collect(app(Schedule::class)->events())->filter(fn (Event $event) => str_contains((string) $event->command, 'cms:media-purge'));
 
         $this->assertSame(['0 0 * * *'], $purge->pluck('expression')->values()->all());
+    }
+
+    public function test_a_file_used_on_a_page_is_deleted_only_with_force_then_kept_in_the_trash_until_the_purge(): void
+    {
+        Storage::fake(config('cms.media.disk'));
+        $site = $this->makeSite();
+        Sanctum::actingAs($this->member($site, Role::EDITOR));
+        $base = "/api/admin/sites/{$site->id}";
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        $media = $this->postJson("$base/media", ['file' => UploadedFile::fake()->createWithContent('equipa.png', $png), 'alt' => 'Equipa'])
+            ->assertCreated()->assertJsonPath('width', 1)->json();
+        $blocks = [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => 'Quem somos', 'image' => $media['id']]]];
+        $page = $this->postJson("$base/pages", ['title' => 'Sobre', 'status' => 'published', 'blocks' => $blocks])->assertCreated()->json('id');
+        $this->get('/sobre')->assertOk()->assertSee('src="'.$media['url'].'"', false);
+
+        $this->deleteJson("$base/media/{$media['id']}")->assertStatus(409)
+            ->assertJsonPath('usage', [['type' => 'page', 'id' => $page, 'label' => 'Sobre']]);
+        $this->deleteJson("$base/media/{$media['id']}?force=1")->assertNoContent();
+
+        $this->get('/sobre')->assertOk()->assertSee('Quem somos')->assertDontSee($media['url']);
+        $this->getJson("$base/media")->assertOk()->assertJsonCount(0, 'data');
+        $trashed = Media::withTrashed()->findOrFail($media['id']);
+        Storage::disk($trashed->disk)->assertExists($trashed->path);
+
+        $this->travel(30)->days();
+        $this->artisan('cms:media-purge')->assertSuccessful();
+        $this->assertSoftDeleted($trashed);
+
+        $this->travel(1)->days();
+        $this->artisan('cms:media-purge')->assertSuccessful();
+        $this->assertModelMissing($trashed);
+        Storage::disk($trashed->disk)->assertMissing($trashed->path);
+        $this->get('/sobre')->assertOk()->assertSee('Quem somos');
     }
 }

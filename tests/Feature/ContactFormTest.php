@@ -7,6 +7,7 @@ use App\Models\FormSubmission;
 use App\Models\Site;
 use App\Models\User;
 use App\Notifications\ContactFormSubmitted;
+use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -212,5 +213,27 @@ class ContactFormTest extends TestCase
         $this->postJson("/api/admin/sites/{$this->site->id}/preview/render", ['page' => ['blocks' => [
             ['id' => 'form', 'type' => 'contact-form', 'data' => ['button_label' => 'Enviar']],
         ]]])->assertOk()->assertSee('disabled', false);
+    }
+
+    public function test_a_message_sent_on_the_site_reaches_the_panel_and_is_marked_read(): void
+    {
+        Notification::fake();
+
+        $this->get('/contactos')->assertOk()->assertSee('action="'.url(self::URL).'"', false);
+        $this->followingRedirects()->from('/contactos')->post(self::URL, self::MESSAGE)
+            ->assertOk()->assertSee('Recebemos a sua mensagem.');
+
+        Sanctum::actingAs($this->member($this->site, Role::EDITOR));
+        $url = "/api/admin/sites/{$this->site->id}/submissions";
+        $submission = $this->getJson($url)->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('data.0.data', self::MESSAGE)
+            ->assertJsonPath('data.0.read_at', null)
+            ->json('data.0.id');
+
+        $this->patchJson("$url/$submission", ['read' => true])->assertOk();
+
+        $this->getJson($url)->assertJsonPath('unread_count', 0)->assertJsonPath('data.0.read_at', fn ($readAt) => $readAt !== null);
+        $this->getJson("$url?status=unread")->assertJsonCount(0, 'data');
     }
 }

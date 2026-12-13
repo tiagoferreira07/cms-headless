@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\SaveEntry;
+use App\Actions\SavePage;
 use App\Models\Entry;
 use App\Models\User;
 use App\Support\Role;
@@ -212,5 +213,43 @@ class EntryLifecycleTest extends TestCase
 
         $this->deleteJson("/api/admin/sites/{$site->id}/collections/{$collection->id}")->assertForbidden();
         $this->assertModelExists($collection);
+    }
+
+    public function test_a_collection_built_in_the_panel_serves_its_published_entries_to_the_site_and_the_public_api(): void
+    {
+        $site = $this->makeSite();
+        Sanctum::actingAs($this->member($site, Role::OWNER));
+        $base = "/api/admin/sites/{$site->id}";
+        $collection = $this->postJson("$base/collections", [
+            'name' => 'Projetos', 'handle' => 'projetos', 'settings' => ['slug_from' => 'titulo'],
+            'fields' => [
+                ['handle' => 'titulo', 'label' => 'Título', 'type' => 'text', 'is_required' => true],
+                ['handle' => 'ano', 'label' => 'Ano', 'type' => 'number', 'options' => ['integer' => true]],
+            ],
+        ])->assertCreated()->json('id');
+        $key = $this->postJson("$base/api-keys", ['name' => 'Site'])->assertCreated()->json('key');
+        app(SavePage::class)($site, null, ['title' => 'Obras', 'status' => 'published', 'blocks' => [
+            ['id' => 'lista', 'type' => 'collection-list', 'data' => ['collection' => 'projetos']],
+        ]], null);
+
+        Sanctum::actingAs($this->member($site, Role::EDITOR));
+        $entries = "$base/collections/$collection/entries";
+        $this->postJson($entries, ['data' => ['ano' => 2026]])->assertJsonValidationErrors(['data.titulo']);
+        $entry = $this->postJson($entries, ['data' => ['titulo' => 'Casa no Alentejo', 'ano' => 2026]])
+            ->assertCreated()->assertJsonPath('status', 'draft')->assertJsonPath('slug', 'casa-no-alentejo')->json('id');
+
+        $this->withToken($key)->getJson('/api/v1/content/projetos')->assertOk()->assertJsonCount(0, 'data');
+        $this->withToken($key)->getJson('/api/v1/content/projetos/casa-no-alentejo')->assertNotFound();
+        $this->get('/obras')->assertOk()->assertDontSee('Casa no Alentejo');
+
+        $this->patchJson("$entries/$entry", ['status' => 'published'])->assertOk()->assertJsonPath('status', 'published');
+
+        $this->withToken($key)->getJson('/api/v1/content/projetos')->assertOk()
+            ->assertJsonPath('data.*.slug', ['casa-no-alentejo'])
+            ->assertJsonPath('data.0.data', ['titulo' => 'Casa no Alentejo', 'ano' => 2026]);
+        $this->withToken($key)->getJson('/api/v1/content/projetos/casa-no-alentejo')->assertOk()->assertJsonPath('data.id', $entry);
+        $this->get('/obras')->assertOk()->assertSee('Casa no Alentejo');
+
+        $this->withoutToken()->getJson('/api/v1/content/projetos')->assertUnauthorized();
     }
 }

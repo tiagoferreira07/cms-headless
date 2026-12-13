@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
 
@@ -190,5 +192,62 @@ class SiteManagementTest extends TestCase
 
         $this->deleteJson("/api/admin/sites/{$site->id}/api-keys/{$foreignKey->id}")->assertNotFound();
         $this->assertNull($foreignKey->fresh()->revoked_at);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function rolesThatDoNotManage(): array
+    {
+        return ['editor' => [Role::EDITOR], 'viewer' => [Role::VIEWER]];
+    }
+
+    #[DataProvider('rolesThatDoNotManage')]
+    public function test_only_who_manages_the_site_sees_or_changes_its_settings_keys_webhooks_and_members(string $role): void
+    {
+        Queue::fake();
+        $site = $this->makeSite();
+        $site->update(['name' => 'Acme', 'settings' => ['tagline' => 'Antes']]);
+        $owner = $this->member($site, Role::OWNER);
+        $outsider = User::factory()->create();
+        [$apiKey] = $this->makeKey($site);
+        $webhook = $site->webhooks()->make(['name' => 'Site', 'url' => 'https://example.com/hook', 'events' => ['page.published']]);
+        $webhook->secret = 'whsec_antes';
+        $webhook->save();
+        $user = $this->member($site, $role);
+        Sanctum::actingAs($user);
+        $base = "/api/admin/sites/{$site->id}";
+
+        $requests = [
+            ['PATCH', $base, ['name' => 'Outro nome']],
+            ['GET', "$base/settings", []],
+            ['PATCH', "$base/settings", ['values' => ['tagline' => 'Depois']]],
+            ['GET', "$base/api-keys", []],
+            ['POST', "$base/api-keys", ['name' => 'Minha']],
+            ['DELETE', "$base/api-keys/{$apiKey->id}", []],
+            ['GET', "$base/webhooks", []],
+            ['POST', "$base/webhooks", ['name' => 'Meu', 'url' => 'https://example.com/meu', 'events' => ['page.published']]],
+            ['PATCH', "$base/webhooks/{$webhook->id}", ['url' => 'https://example.com/outro']],
+            ['POST', "$base/webhooks/{$webhook->id}/rotate-secret", []],
+            ['POST', "$base/webhooks/{$webhook->id}/test", []],
+            ['GET', "$base/webhooks/{$webhook->id}/deliveries", []],
+            ['DELETE', "$base/webhooks/{$webhook->id}", []],
+            ['GET', "$base/members", []],
+            ['POST', "$base/members", ['email' => $outsider->email, 'role' => Role::OWNER]],
+            ['PATCH', "$base/members/{$user->id}", ['role' => Role::OWNER]],
+            ['PATCH', "$base/members/{$owner->id}", ['role' => Role::VIEWER]],
+            ['DELETE', "$base/members/{$owner->id}", []],
+        ];
+        foreach ($requests as [$method, $uri, $data]) {
+            $this->assertSame(403, $this->json($method, $uri, $data)->status(), "$method $uri");
+        }
+
+        $site->refresh();
+        $this->assertSame('Acme', $site->name);
+        $this->assertSame('Antes', $site->settings['tagline']);
+        $this->assertModelExists($apiKey);
+        $this->assertSame(1, $site->apiKeys()->count());
+        $this->assertSame(1, $site->webhooks()->count());
+        $this->assertSame(['https://example.com/hook', 'whsec_antes'], [$webhook->fresh()->url, $webhook->fresh()->secret]);
+        $this->assertEquals([$owner->id => Role::OWNER, $user->id => $role], $site->users->mapWithKeys(fn (User $member) => [$member->id => $member->pivot->role])->all());
+        Queue::assertNothingPushed();
     }
 }
