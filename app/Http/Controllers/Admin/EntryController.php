@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\SaveEntry;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\EntryResource;
+use App\Http\Resources\EntryRevisionResource;
 use App\Models\ContentCollection;
 use App\Models\Entry;
 use App\Models\EntryRevision;
@@ -33,7 +35,8 @@ class EntryController extends Controller
                 ->where('slug', 'like', '%'.$term.'%')
                 ->orWhereRaw('LOWER(CAST(data AS TEXT)) LIKE ?', ['%'.mb_strtolower($term).'%'])))
             ->latest('updated_at')
-            ->paginate($params['per_page'] ?? 25);
+            ->paginate($params['per_page'] ?? 25)
+            ->through(fn (Entry $entry) => new EntryResource($entry));
 
         return response()->json($entries);
     }
@@ -42,21 +45,21 @@ class EntryController extends Controller
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($entry);
+        return response()->json(new EntryResource($entry));
     }
 
     public function store(Request $request, Site $site, ContentCollection $collection, SaveEntry $save): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return response()->json($save($collection, null, $request->all(), $request->user()), 201);
+        return response()->json(new EntryResource($save($collection, null, $request->all(), $request->user())), 201);
     }
 
     public function update(Request $request, Site $site, ContentCollection $collection, Entry $entry, SaveEntry $save): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return response()->json($save($collection, $entry, $request->all(), $request->user()));
+        return response()->json(new EntryResource($save($collection, $entry, $request->all(), $request->user())));
     }
 
     public function destroy(Request $request, Site $site, ContentCollection $collection, Entry $entry, WebhookEvents $events, Activity $activity): JsonResponse
@@ -74,7 +77,7 @@ class EntryController extends Controller
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($entry->revisions()->with('user:id,name')->get());
+        return response()->json(EntryRevisionResource::collection($entry->revisions()->with('user:id,name')->get()));
     }
 
     /** Put an old version back. Saving it creates a new revision, so this can be undone too. */
@@ -82,6 +85,6 @@ class EntryController extends Controller
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return response()->json($save($collection, $entry, ['data' => $revision->data], $request->user()));
+        return response()->json(new EntryResource($save($collection, $entry, ['data' => $revision->data], $request->user())));
     }
 }
