@@ -66,6 +66,20 @@ class PublicSiteTest extends TestCase
         $this->get('/')->assertOk()->assertViewIs('site.default')->assertSee('Bem-vindos');
     }
 
+    public function test_a_stored_social_link_that_is_not_a_web_address_is_never_shown(): void
+    {
+        $this->site->update(['settings' => ['instagram' => 'javascript:alert(document.cookie)', 'facebook' => 'https://facebook.com/oficina']]);
+        $this->page(['title' => 'Início', 'slug' => '', 'status' => 'published']);
+        [, $key] = $this->makeKey($this->site);
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('javascript:', false)
+            ->assertSee('href="https://facebook.com/oficina"', false);
+        $this->withToken($key)->getJson('/api/v1/settings')->assertOk()
+            ->assertJsonPath('data.instagram', null)
+            ->assertJsonPath('data.facebook', 'https://facebook.com/oficina');
+    }
+
     public function test_unknown_api_paths_still_answer_with_json(): void
     {
         $this->getJson('/api/nao-existe')->assertNotFound()->assertJsonStructure(['message']);

@@ -107,7 +107,24 @@ final class SiteContent
      */
     public function settings(Site $site): array
     {
-        return $this->blocks->resolveFields($site, $this->settings->fields(), $this->settings->values($site));
+        $fields = $this->settings->fields();
+        $values = $this->settings->values($site);
+
+        // Links are validated when saved; checking again here means a value stored any other way
+        // can never reach the site or the API as a javascript: (or other non-web) link.
+        foreach ($fields as $field) {
+            if ($field->type === 'url' && ! self::isWebAddress($values[$field->handle])) {
+                $values[$field->handle] = null;
+            }
+        }
+
+        return $this->blocks->resolveFields($site, $fields, $values);
+    }
+
+    /** An absolute http(s) address, the only kind of link a "url" setting may hold. */
+    public static function isWebAddress(mixed $value): bool
+    {
+        return is_string($value) && preg_match('#^https?://[^\s]+$#i', $value) === 1;
     }
 
     /** @param  array<int|string, Collection<int, MenuItem>>  $byParent */

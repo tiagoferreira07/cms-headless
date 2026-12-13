@@ -40,9 +40,12 @@ class SiteController extends Controller
         return $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('sites', 'slug')->ignore($site->id)],
-            'domains' => ['sometimes', 'array'],
-            'domains.*' => ['string', 'max:255'],
-            'settings' => ['sometimes', 'array'],
+            'domains' => ['sometimes', 'array', 'max:20'],
+            'domains.*' => ['string', 'max:255', 'regex:/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i'],
+            // Settings change only through /settings, where SiteSettings checks each one by its type.
+            'settings' => ['prohibited'],
+        ], [
+            'settings.prohibited' => 'Change the site settings through /settings.',
         ]);
     }
 }

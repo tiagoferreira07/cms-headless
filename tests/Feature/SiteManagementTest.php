@@ -42,6 +42,29 @@ class SiteManagementTest extends TestCase
         $this->assertSame(['oficina.pt'], $site->domains);
     }
 
+    public function test_site_settings_cannot_be_written_through_the_site_route(): void
+    {
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        $site->update(['settings' => ['instagram' => 'https://instagram.com/oficina']]);
+        Sanctum::actingAs($owner);
+
+        $this->patchJson("/api/admin/sites/{$site->id}", ['settings' => ['instagram' => 'javascript:alert(1)']])
+            ->assertJsonValidationErrors('settings');
+
+        $this->assertSame(['instagram' => 'https://instagram.com/oficina'], $site->fresh()->settings);
+    }
+
+    public function test_site_domains_must_be_host_names(): void
+    {
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        Sanctum::actingAs($owner);
+
+        $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => ['oficina.pt', 'localhost:8000']])->assertOk();
+        $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => ['"><script>']])->assertJsonValidationErrors('domains.0');
+    }
+
     public function test_the_site_slug_must_be_lowercase_words(): void
     {
         $owner = User::factory()->create();
