@@ -156,4 +156,17 @@ class AccountTest extends TestCase
         Sanctum::actingAs($this->member($site, Role::OWNER));
         $this->getJson("/api/admin/sites/{$site->id}/activity")->assertJsonPath('data.0.action', 'user.password_changed');
     }
+
+    public function test_an_account_accepts_at_most_ten_changes_a_minute(): void
+    {
+        Sanctum::actingAs($this->user());
+
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->patchJson('/api/admin/me', ['name' => "Ana $attempt"])->assertOk();
+        }
+
+        $this->patchJson('/api/admin/me', ['name' => 'Ana 11'])->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        $this->patchJson('/api/admin/me', ['name' => 'Ana 12'])->assertOk();
+    }
 }

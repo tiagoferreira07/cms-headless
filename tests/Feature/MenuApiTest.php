@@ -86,6 +86,22 @@ class MenuApiTest extends TestCase
         $this->assertNull($saved['Orçamento']->parent_id);
     }
 
+    public function test_a_link_changed_from_a_deleted_page_to_an_address_keeps_no_page(): void
+    {
+        $deleted = Page::factory()->for($this->site)->create();
+        $deleted->delete();
+        $otherSite = Page::factory()->for($this->makeSite('outro'))->create();
+        $menu = Menu::factory()->for($this->site)->create();
+
+        // The editor keeps the old page_id when the type changes to URL: it is ignored, not checked.
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'new-1', 'parent_id' => null, 'label' => 'Loja', 'type' => 'url', 'url' => 'https://loja.example.com', 'page_id' => $deleted->id],
+            ['id' => 'new-2', 'parent_id' => null, 'label' => 'Blogue', 'type' => 'url', 'url' => '/blogue', 'page_id' => $otherSite->id, 'entry_id' => 'x'],
+        ]])->assertOk()->assertJsonCount(2, 'items');
+
+        $this->assertSame([null, null], $menu->items()->orderBy('sort_order')->pluck('page_id')->all());
+    }
+
     public function test_a_loop_through_items_of_deleted_pages_is_refused_instead_of_hanging(): void
     {
         $deleted = Page::factory()->for($this->site)->create();

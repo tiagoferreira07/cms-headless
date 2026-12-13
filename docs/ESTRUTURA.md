@@ -77,7 +77,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `Notifications/` | `ContactFormSubmitted`, `ResetPassword` | Emails, com as views `resources/views/mail/notification*.blade.php`. |
 | `Providers/AppServiceProvider.php` | | Limites de pedidos (API pública, entrada no painel, recuperar a palavra-passe). |
 | `Settings/SiteSettings.php` | | Os campos das Definições do site, declarados no código. |
-| `Support/` | `SiteContent` (o que o site e a API pública mostram), `EntryQuery` (filtros da API), `EntryPresenter` (formato dos registos), `Activity` (histórico e eventos de segurança), `MediaUsage` (onde um ficheiro é usado), `ErrorMessages` (erros em português), `PasswordRules`, `Role` (o que cada papel pode) | Peças partilhadas. |
+| `Support/` | `SiteContent` (o que o site e a API pública mostram), `EntryQuery` (filtros da API), `EntryPresenter` (formato dos registos), `Activity` (histórico e eventos de segurança), `MediaUsage` (onde um ficheiro é usado), `ErrorMessages` (erros em português), `PublicUrl` (endereço completo de uma página, sempre do `APP_URL`, para o sitemap e o `canonical`), `PasswordRules`, `Role` (o que cada papel pode) | Peças partilhadas. |
 | `Webhooks/` | `WebhookEvents` (que evento disparar e quando), `WebhookUrlGuard` (só endereços públicos, com o IP fixado no pedido), `QueuedDeliveries` (entregas à espera, para avisar quando o worker não corre) | |
 
 ## `resources/`: o que se vê

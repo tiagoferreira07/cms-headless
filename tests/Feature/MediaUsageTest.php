@@ -246,7 +246,10 @@ class MediaUsageTest extends TestCase
         // The page still names the file: the file leaves the disk, the row stays in the trash
         // so that the page can be saved again without it.
         $this->travel(1)->days();
-        $this->artisan('cms:media-purge')->assertSuccessful();
+        $this->artisan('cms:media-purge')
+            ->expectsOutput('Apagados 0 ficheiros do caixote.')
+            ->expectsOutputToContain('1 continuam nomeados numa página')
+            ->assertSuccessful();
         $this->assertSoftDeleted($trashed);
         Storage::disk($trashed->disk)->assertMissing($trashed->path);
         $this->get('/sobre')->assertOk()->assertSee('Quem somos');

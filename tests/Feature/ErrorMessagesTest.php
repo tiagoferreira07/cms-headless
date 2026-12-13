@@ -66,4 +66,11 @@ class ErrorMessagesTest extends TestCase
             ->assertUnauthorized()
             ->assertExactJson(['message' => 'É precisa uma chave de API válida.']);
     }
+
+    public function test_a_request_bigger_than_the_server_accepts_gets_a_portuguese_413(): void
+    {
+        $this->call('POST', '/api/admin/login', server: ['CONTENT_LENGTH' => (string) PHP_INT_MAX, 'HTTP_ACCEPT' => 'application/json'])
+            ->assertStatus(413)
+            ->assertExactJson(['message' => 'O pedido é demasiado grande para o servidor. Se está a carregar um ficheiro, escolha um mais pequeno.']);
+    }
 }

@@ -25,6 +25,8 @@ final class SaveMenu
 {
     public const MAX_DEPTH = 3;
 
+    public const MAX_ITEMS = 500;
+
     /**
      * @param  array<string, mixed>  $input  handle, name, items: [{id, parent_id, label, type, page_id, entry_id, url, open_in_new_tab, sort_order}]
      *
@@ -34,7 +36,7 @@ final class SaveMenu
     {
         // Items that link to a page or an entry in the trash still validate (the editor sends back what it read
         // after a page was deleted), and are left out once the tree is checked: see withoutDeadLinks.
-        $deleted = $this->deletedTargets($site, is_array($input['items'] ?? null) ? $input['items'] : []);
+        $deleted = $this->deletedTargets($site, is_array($input['items'] ?? null) ? array_slice($input['items'], 0, self::MAX_ITEMS) : []);
         $inSite = fn (string $table, array $trashed) => Rule::exists($table, 'id')->where('site_id', $site->id)
             ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $trashed));
 
@@ -42,14 +44,15 @@ final class SaveMenu
             'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*\z/',
                 Rule::unique('menus', 'handle')->where('site_id', $site->id)->ignore($menu?->id)],
             'name' => [$menu ? 'sometimes' : 'required', 'string', 'max:255'],
-            'items' => ['sometimes', 'array', 'list', 'max:500'],
+            'items' => ['sometimes', 'array', 'list', 'max:'.self::MAX_ITEMS],
             // Text or a number (the editor sends "new-…" for new items): never a list or an object.
             'items.*.id' => ['required', 'distinct', 'regex:/^[A-Za-z0-9_-]{1,64}\z/'],
             'items.*.parent_id' => ['present', 'nullable', 'regex:/^[A-Za-z0-9_-]{1,64}\z/'],
             'items.*.label' => ['required', 'string', 'max:255'],
             'items.*.type' => ['required', Rule::in(MenuItem::TYPES)],
-            'items.*.page_id' => ['nullable', 'required_if:items.*.type,page', 'uuid', $inSite('pages', $deleted['page'])],
-            'items.*.entry_id' => ['nullable', 'required_if:items.*.type,entry', 'uuid', $inSite('entries', $deleted['entry'])],
+            // A page or entry left over from the link's previous type is ignored, not checked.
+            'items.*.page_id' => ['exclude_unless:items.*.type,page', 'nullable', 'required_if:items.*.type,page', 'uuid', $inSite('pages', $deleted['page'])],
+            'items.*.entry_id' => ['exclude_unless:items.*.type,entry', 'nullable', 'required_if:items.*.type,entry', 'uuid', $inSite('entries', $deleted['entry'])],
             'items.*.open_in_new_tab' => ['sometimes', 'boolean'],
             'items.*.sort_order' => ['sometimes', 'integer', 'min:0'],
         ] + FieldTypes::valueRules(new Field(['handle' => 'url', 'label' => 'URL', 'type' => 'link']), new ContentCollection, 'items.*.'))->after(function ($validator) use ($input) {

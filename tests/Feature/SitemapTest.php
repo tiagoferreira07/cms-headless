@@ -66,6 +66,8 @@ class SitemapTest extends TestCase
             ->assertSee('<loc>https://oficina.pt/servicos</loc>', false)->assertDontSee('evil.example');
         $this->get('http://evil.example/robots.txt')->assertOk()
             ->assertSee('Sitemap: https://oficina.pt/sitemap.xml')->assertDontSee('evil.example');
+        $this->get('http://evil.example/servicos')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://oficina.pt/servicos">', false);
     }
 
     public function test_the_sitemap_is_empty_before_the_site_exists(): void

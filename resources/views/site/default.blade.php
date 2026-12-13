@@ -42,7 +42,7 @@
     @if ($preview || $seo['noindex'])
         <meta name="robots" content="noindex, nofollow">
     @else
-        <link rel="canonical" href="{{ url($page->path) }}">
+        <link rel="canonical" href="{{ \App\Support\PublicUrl::to($page->path) }}">
     @endif
     @if ($settings['favicon'])
         <link rel="icon" href="{{ $settings['favicon']['url'] }}">

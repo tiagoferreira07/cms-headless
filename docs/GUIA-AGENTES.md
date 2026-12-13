@@ -73,7 +73,7 @@ Mantém, seja qual for o design:
 | Variável | O que tem |
 | --- | --- |
 | `$data` | Os campos do bloco, já validados. Ficheiros já vêm como `{url, alt, width, height}`; links já foram verificados. |
-| `$block` | `id`, `type`, `data`, `hidden`. |
+| `$block` | `id`, `type` e `data` (os blocos escondidos no editor nunca chegam à view). |
 | `$site` | O site. |
 | `$preview` | `true` na pré-visualização do editor (desliga envios, por exemplo). |
 | outras | O que o `viewData()` da classe devolver (ex.: `$entries` na Lista de coleção). |
@@ -88,7 +88,7 @@ Regras para as views:
 
 ## 5. Um componente novo
 
-Só quando a maqueta pede dados que nenhum componente tem. Três ficheiros, e nada mais (o `BlockRegistry` encontra a classe sozinho, e o painel mostra-o no catálogo):
+Só quando a maqueta pede dados que nenhum componente tem. Dois ficheiros novos e dois testes a atualizar (o `BlockRegistry` encontra a classe sozinho, e o painel mostra-o no catálogo):
 
 **1. `app/Blocks/<Nome>Block.php`** (copia um parecido, como `CallToActionBlock.php`):
 
@@ -121,18 +121,24 @@ class OpeningHoursBlock extends Block
 
 - Os 17 tipos de campo e as suas opções estão em `app/Fields/FieldTypes.php`. Para ligações usa `link` (aceita caminhos internos, `https`, `mailto:` e `tel:`), nunca `text`.
 - O `example()` tem de preencher todos os campos obrigatórios e passar a validação: é o que o painel insere quando o cliente junta o bloco, e o que os testes desenham.
-- `icon()` devolve por omissão o `type`; usa um nome que exista em `resources/js/admin/components/ui/Icon.vue` (sem mexer no painel), ou deixa o de omissão.
+- `position()` decide o lugar no catálogo (número mais baixo primeiro; os da base vão de 10 a 100). Não precisas de `icon()`: o catálogo do painel ainda não mostra ícones.
 
 **2. `resources/views/blocks/<type>.blade.php`**, com as regras do passo 4.
 
 **3. Testes.** O `tests/Feature/BlockComponentsTest.php` cobre o componente novo sem mudares nada: o exemplo valida, a view desenha com o exemplo e só com os obrigatórios, o texto sai escapado, e os links perigosos são recusados (também pela pré-visualização). Se o componente tiver lógica própria (um `viewData()` que procura registos, por exemplo), junta um teste a esse ficheiro para essa lógica. Se um texto do exemplo só aparece depois de uma ação (como a mensagem de sucesso do formulário), põe-no em `SHOWN_ELSEWHERE`.
 
+Dois testes falham de propósito até os atualizares, para nenhum componente entrar sem ser visto:
+
+- `tests/Feature/PageBlocksTest.php`: junta o `type` novo à lista de `test_the_block_catalogue_lists_…`, no lugar do catálogo (por `position()` e depois pelo nome).
+- `tests/Feature/DemoContentTest.php`: as páginas publicadas da demonstração têm de usar todos os componentes. Junta um bloco do tipo novo a uma página publicada em `database/seeders/DemoContentSeeder.php`.
+
 ## 6. Conteúdo do cliente
 
 - Coleções que a maqueta pede (equipa, produtos, notícias): cria-as no painel em **Programadores → Coleções**, ou no seeder do cliente.
-- Páginas e menus: no painel, ou num seeder do cliente baseado em `database/seeders/DemoContentSeeder.php` (que nunca corre em produção). As imagens do cliente carregam-se em **Ficheiros**, com o texto alternativo.
+- Páginas e menus: no painel, ou num seeder do cliente (ex.: `database/seeders/ClienteSeeder.php`, que usa `Site::current()` e copia a forma do `DemoContentSeeder`). As imagens do cliente carregam-se em **Ficheiros**, com o texto alternativo.
+- Em produção a demonstração nunca entra: o `DatabaseSeeder` pára logo se `APP_ENV=production`. O conteúdo inicial do cliente vai para lá com `php artisan db:seed --class=ClienteSeeder --force`, uma só vez, ou é criado no painel.
 - Definições: nome, contactos, redes e SEO em **Site → Definições**.
-- Retira as páginas e coleções da demonstração que o cliente não usa.
+- Retira no painel as páginas e coleções da demonstração que o cliente não usa. Deixa o `DemoContentSeeder` como está: serve a demonstração local e os testes. Se o mudares mesmo assim, atualiza o `tests/Feature/DemoContentTest.php` no mesmo commit, porque ele confirma as páginas, os menus, as Definições e as imagens da demonstração.
 
 ## 7. Lista de verificação mobile-first
 
@@ -151,7 +157,7 @@ Desenha primeiro para 390 px e junta colunas a partir de `md:` (768 px) e `lg:` 
 
 ## 8. Antes de abrir o PR
 
-- `php artisan test --compact` passa (o `BlockComponentsTest` cobre as views); `vendor/bin/pint --dirty` sem alterações; `npm run build` sem erros.
+- `php artisan test --compact` passa (o `BlockComponentsTest` cobre as views; com um componente novo, o `PageBlocksTest` e o `DemoContentTest` já foram atualizados como no passo 5); `vendor/bin/pint --dirty` sem alterações; `npm run build` sem erros.
 - Nada de valores de cor ou tamanhos soltos nas views: tudo pelos tokens do passo 3.
 - Nada que pareça feito por IA: sem gradientes, sem sombras exageradas, sem animações que não estejam na maqueta. As referências do Tiago estão em [`PROJETO.md`](PROJETO.md) (regra 8).
 - O PR passa pela revisão de código (`revisor-de-codigo`) antes de pedir o merge ao Tiago.

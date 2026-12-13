@@ -69,7 +69,7 @@ Estado real a 13 de dezembro de 2026, depois do PR 11: o que o código faz, o qu
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
 | Site público montado com páginas | ✅ | Layout `resources/views/site/default.blade.php`, a partir do telemóvel: botão de menu abaixo de 1024 px, submenus em acordeão no telemóvel e em lista no computador (rato, teclado e toque), "Saltar para o conteúdo". Funciona sem JavaScript. |
-| Menus do topo e do rodapé, com submenus | ✅ | Ligações a páginas, registos ou URLs, até 3 níveis. Editores e owners mudam menus. |
+| Menus do topo e do rodapé, com submenus | ✅ | Ligações a páginas ou URLs no painel (ligações a registos só pela API), até 3 níveis. Editores e owners mudam menus. |
 | Definições: logótipo, ícone, cores, contactos, horário, mapa, redes sociais, SEO por omissão | ✅ | Só quem gere o site as vê e muda. As cores passam a variáveis CSS do site. |
 | Formulário de contacto e ecrã Mensagens | ✅ | Proteção contra robôs (campo isco e limite por IP), email ao endereço das Definições, ecrã Mensagens com o número por ler. Sem JavaScript obrigatório. |
 | Sitemap e robots | ✅ | `/sitemap.xml` com as páginas publicadas sem `noindex`. `/robots.txt` deixa indexar só em produção. |
@@ -124,7 +124,7 @@ O viewer só lê. O editor cria e muda conteúdo, ficheiros e menus. O owner mud
 
 **8. Mensagens.** O que os visitantes escrevem no formulário de contacto, com o número por ler na barra lateral. Abrir marca como lida; podes marcar como por ler ou apagar. O email de aviso vai para o endereço das Definições.
 
-**9. Menus** (editor e owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas, registos ou URLs, ordenas com as setas, crias submenus e gravas o menu inteiro de uma vez.
+**9. Menus** (editor e owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas ou a URLs, ordenas com as setas, crias submenus e gravas o menu inteiro de uma vez.
 
 **10. Definições** (owner). Identidade (logótipo, ícone, cores, frase), contactos, horário, mapa, redes sociais e SEO por omissão. Aparecem no rodapé, no `<head>` e nas cores do site.
 
