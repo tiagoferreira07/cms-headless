@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026, 00:20**. O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026, de manhã** (PR 11). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -8,7 +8,9 @@ Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `mai
 
 O Tiago quer um CMS base para mostrar a clientes. Quando um cliente avança, a base é copiada para um projeto só dele, com o seu design, a sua base de dados e o seu servidor. Não é uma instalação partilhada por vários sites. A cópia está explicada em [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md).
 
-Hoje a base tem coleções com campos tipados, registos com revisões e agendamento, ficheiros, chaves de API, webhooks, membros e utilizadores. Desde os PRs 6, 7 e 8 tem também páginas montadas com componentes, um editor com pré-visualização ao vivo, menus, definições do site, histórico de atividade, o comando `cms:novo-cliente`, o site público em Blade e a API pública de páginas, menus e definições. O backoffice tem o visual novo, com modo escuro.
+Hoje a base tem páginas montadas com 10 componentes e um editor com pré-visualização ao vivo, menus, Definições, formulário de contacto com ecrã Mensagens, coleções com campos tipados, registos com versões e agendamento, ficheiros (com "onde é usado" e caixote), histórico de atividade no ecrã Início, sitemap e robots, "A minha conta" e recuperação da palavra-passe, chaves de API, webhooks, membros e utilizadores, o comando `cms:novo-cliente`, o site público em Blade e a API pública. Tudo em português, painel e site pensados primeiro para o telemóvel, com uma demonstração completa. O estado de cada funcionalidade está em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md).
+
+O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para que, a partir da maqueta de um cliente, um agente desenvolva o site sem surpresas. O caminho está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## Decisões tomadas
 
@@ -22,12 +24,13 @@ Hoje a base tem coleções com campos tipados, registos com revisões e agendame
 | Criar um cliente | `php artisan cms:novo-cliente "Nome" --seed` cria a base de dados e o utilizador, escreve o `.env`, gera a `APP_KEY` e corre as migrações. Recusa-se se a base de dados já existir. | Tiago, PR 7 |
 | Pré-visualização | `iframe` da mesma origem. O editor troca o conteúdo de `[data-cms-blocks]` e ouve cliques em `[data-block-id]`. `postMessage` só para um front-end separado. | PR 6 e PR 7 |
 | Visual do backoffice | Geist e Geist Mono, cinzentos neutros (`#f5f5f7`, `#1d1d1f`), um só azul (`#0071e3`) para foco e seleção, botão principal preto, sem gradientes. Modo claro, automático e escuro. Usar sempre os tokens de `resources/css/admin.css`. | Tiago gostou, PR 6 |
-| Língua | Interface, README, documentação e respostas em português de Portugal. | Tiago |
+| Língua | Interface, README, documentação, mensagens do servidor e respostas em português de Portugal. No painel, tratamento formal ("Escolha", "Indique"). | Tiago; tom formal escolhido no PR 11 |
+| Ordem do trabalho | Segurança, depois fiabilidade, depois mobile-first e por fim o design ([`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação)). | Tiago, 13/12 |
+| Papéis | Editores e owners mudam menus; Definições, chaves, webhooks e membros só para quem gere. | PR 11 (F11) |
+| Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. API Resources no passo 2.8. | Gestor, PR 11 (F14) |
+| Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
 
-**Por decidir pelo Tiago**
-
-- Instalar o Playwright como dependência de desenvolvimento para os testes ponta a ponta (decisão 3 da arquitetura). A recomendação é sim.
-- Imagens em vários tamanhos e disco S3 (B11): parado a pedido do Tiago.
+**Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o protótipo do design novo (fase 4).
 
 ## Regras de trabalho
 
@@ -52,12 +55,12 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | --- | --- | --- | --- |
 | Gestor de projeto | sessão principal | Divide o trabalho, segue a ordem do plano e só começa uma tarefa com as dependências no `main` | Ativo |
 | Arquiteto | `arquiteto` | Mantém `docs/ARQUITETURA.md` e revê os contratos entre áreas | Plano feito |
-| Base de dados | `base-de-dados` | DB1–DB5 | Falta DB3 |
-| Backend | `backend` | B1–B12 | A seguir: B9, B10 |
-| Design do backoffice | `design-backoffice` | D1–D4 | Falta D4 |
-| Testes | `testes` | T1–T3 | T1 feito; T2 contínuo; T3 à espera |
+| Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
+| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; a seguir: passo 2.8 (API Resources) |
+| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito |
+| Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
-| Front-end | `frontend` | F1–F2 | Parado |
+| Front-end | `frontend` | F1–F2 | Site mobile-first feito no PR 11 com o aspeto neutro; F1–F2 (design) esperam pelo protótipo da fase 4 |
 
 ## Estado dos PRs
 
@@ -72,6 +75,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [7](https://github.com/tiagoferreira07/cms-headless/pull/7) | Backend: páginas, componentes, pré-visualização, menus, definições, atividade, `cms:novo-cliente` | No `main` (`0f10967`) |
 | [8](https://github.com/tiagoferreira07/cms-headless/pull/8) | Site público e API pública de páginas, menus e definições (B4, B5) | No `main` |
 | [9](https://github.com/tiagoferreira07/cms-headless/pull/9) | Este resumo, a cópia da arquitetura e os subagentes por papel | No `main` |
+| [10](https://github.com/tiagoferreira07/cms-headless/pull/10) | Funcionalidades, mapa de ficheiros, auditoria e plano; PostgreSQL por omissão em todo o lado | No `main` (`dd79294`) |
+| [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | Aberto, à espera do merge do Tiago |
 
 **Ramo antigo que importa**
 
@@ -79,18 +84,23 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação): **segurança primeiro, depois fiabilidade, depois mobile-first e por fim o design**. As tarefas D4, DB3, B9 e B10 entram na fase 2 desse plano. Cada passo é um PR pequeno, aprovado pela revisão de código.
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 11 falta:
+
+1. Passo 2.8: API Resources nas respostas do painel (S5).
+2. Caixote no painel para ficheiros e registos (F12).
+3. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
+4. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
 
 ## Notas por resolver
 
-- O documento pede Form Requests, API Resources e Policies, mas os controladores usam a convenção `authorizeSite`. O arquiteto decide e atualiza o documento.
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
-- O componente "Formulário de contacto" envia para `POST /formularios/contacto`, que só existe com o B9. Não o mostres a um cliente antes disso.
+- Um `.env` antigo com `APP_LOCALE=en` mostra as mensagens do servidor em inglês: muda para `pt_PT` (como no `.env.example`).
+- Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 
 ## Ambiente local
 
 - Desenvolvimento sem Docker: PHP 8.4, Composer, Node 22 e PostgreSQL 17, com a ligação à base de dados no `.env`.
-- O Laravel corre com `php artisan serve` em http://localhost:8000; painel em `/admin` com `admin@example.test` / `password` (dados de demonstração).
+- O Laravel corre com `php artisan serve` em http://localhost:8000; painel em `/admin` com `admin@example.test` (ou `editor@example.test`) e a palavra-passe que o `composer run demo` mostra no fim. Para ter sempre a mesma, define `CMS_DEMO_PASSWORD` no `.env`.
 - Os detalhes de cada computador (pasta, base de dados, ferramentas e skills instaladas) ficam em `docs/LOCAL.md`, que está no `.gitignore` e nunca vai para o GitHub. Se existir, lê-o.
 
 ## Comandos
@@ -110,7 +120,8 @@ php artisan cms:novo-cliente "Padaria Silva" --seed
 - [`docs/ARQUITETURA.md`](ARQUITETURA.md): plano, modelo de dados, construtor de páginas, tarefas e estado.
 - [`docs/FUNCIONALIDADES.md`](FUNCIONALIDADES.md): o que o CMS faz, o estado real de cada funcionalidade e como se usa o painel.
 - [`docs/ESTRUTURA.md`](ESTRUTURA.md): que ficheiro faz o quê.
-- [`docs/AUDITORIA.md`](AUDITORIA.md): problemas de segurança, fiabilidade e mobile, e o plano de reestruturação.
-- [`docs/api-admin-paginas.md`](api-admin-paginas.md): contrato da API de páginas, componentes e pré-visualização.
+- [`docs/AUDITORIA.md`](AUDITORIA.md): problemas de segurança, fiabilidade e mobile, o plano de reestruturação, o que já está feito e as decisões do Tiago.
+- [`docs/GUIA-AGENTES.md`](GUIA-AGENTES.md): como passar a maqueta de um cliente para o site (layout, cores e letra, componente novo, lista mobile-first).
+- [`docs/api-admin-paginas.md`](api-admin-paginas.md): contrato da API do painel (páginas, componentes, pré-visualização, mensagens, conta, ficheiros em uso, histórico).
 - [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md): como criar o projeto de um cliente.
 - [`README.md`](../README.md): instalação e API.

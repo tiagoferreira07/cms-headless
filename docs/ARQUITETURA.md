@@ -2,7 +2,7 @@
 
 12 de dezembro de 2026 · Tiago
 
-> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 13 de dezembro de 2026. A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
+> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 13 de dezembro de 2026 (atualizado depois do PR 11). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
 
 ## Visão geral
 
@@ -125,14 +125,15 @@ A fase 1 tem 8 funcionalidades novas; tudo o que já existe (coleções, registo
 | B6 | Menus e itens, com submenus e ligações a páginas, registos ou URLs | `/api/admin/sites/{site}/menus` | 1 |
 | B7 | Definições do site declaradas no código (identidade, contactos, redes, SEO por omissão) | `GET/PATCH /api/admin/sites/{site}/settings` | 1 |
 | B8 | Histórico de atividade (eventos de modelo para páginas, registos, ficheiros, utilizadores) | `GET /api/admin/sites/{site}/activity` | 1 |
-| B9 | Formulário de contacto: guardar mensagem, aviso por email, anti-spam (limite + campo isco) | `POST /api/v1/forms/{handle}`, `/api/admin/sites/{site}/submissions` | 2 |
+| B9 | Formulário de contacto: guardar mensagem, aviso por email, anti-spam (limite + campo isco) | `POST /formularios/contacto` (rota do site, com CSRF), `/api/admin/sites/{site}/submissions` | 2 |
 | B10 | Sitemap e robots | `GET /sitemap.xml`, `/robots.txt` | 2 |
 | B11 | Imagens em vários tamanhos e disco S3 | dentro de `media` | 2 |
 | B12 | Redirecionamentos 301/302 | `/api/admin/sites/{site}/redirects` | 2 |
 
 **Regras para todo o backend**
 
-- Validação em Form Requests; respostas com API Resources; autorização por papel (`owner`, `editor`, `viewer`) com Policies, como já se faz nas coleções.
+- Autorização por papel (`owner`, `editor`, `viewer`) com `authorizeSite()` em cada método, e validação no controlador ou na Action que grava. Foi a regra que o código seguiu desde o início; o gestor decidiu mantê-la a 13/12 (F14) em vez de mudar tudo para Form Requests e Policies. As respostas passam a API Resources no passo 2.8 do plano.
+- Mensagens para o utilizador sempre em português de Portugal (`lang/pt_PT`), com os nomes dos campos do painel.
 - Toda a lógica de gravar uma página numa Action (`SavePage`), como já existe `SaveEntry`, para o painel e os testes usarem o mesmo caminho.
 - HTML de texto rico limpo pelo `HtmlCleaner` existente, também dentro dos blocos.
 - Nenhum SQL específico de PostgreSQL fora de `if (DB::getDriverName() === 'pgsql')`.
@@ -191,26 +192,27 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | --- | --- | --- | --- | --- | --- |
 | DB1 | Base de dados | Migrações de pages, page\_revisions, menus, menu\_items, activity\_log, form\_submissions | PR 3 fundido | 1 | Feito (PR 7) |
 | DB2 | Base de dados | Modelos, relações e factories (Page, PageRevision, Menu, MenuItem, ActivityLog, FormSubmission) | DB1 | 1 | Feito (PR 7) |
-| DB3 | Base de dados | Seeder de demonstração: 5 páginas com componentes, menu do topo e do rodapé, definições do site | DB2, B1 | 2 | Por fazer |
+| DB3 | Base de dados | Seeder de demonstração: 5 páginas com componentes, menu do topo e do rodapé, definições do site | DB2, B1 | 2 | Feito (PR 11): 7 páginas publicadas, rascunho, página agendada, menus, Definições, imagens e coleções; site antigo retirado |
 | DB4 | Base de dados | Ligar o .env ao PostgreSQL local, correr migrações e seeders, e guia curto para ver a base no DBeaver; fecha quando o Tiago vir as tabelas | DB3 | 2 | Feito: PostgreSQL local, Tiago viu as tabelas no DBeaver |
 | B1 | Backend | Registo de componentes, tipo `repeater`, 10 componentes base (só campos) | PR 3 fundido | 1 | Feito (PR 7) |
 | B2 | Backend | API de páginas com revisões, publicação e agendamento | DB2, B1 | 2 | Feito (PR 7) |
 | B3 | Backend | Pré-visualização (token, rota, desenho do rascunho) | B2, F1 | 3 | Feito (PR 7) |
 | B4–B5 | Backend | Site público por caminho e API pública de páginas, menus, definições; SDK | B2, B6, B7 | 3 | Feito (PR 8) |
 | B6–B8 | Backend | Menus, definições do site, histórico de atividade | DB2 | 2 | Feito (PR 7) |
+| B9–B10 | Backend | Formulário de contacto com ecrã Mensagens; sitemap e robots | B4 | 2 | Feito (PR 11) |
 | D1 | Design backoffice | Peças base da interface (`components/ui`) e nova barra lateral | PR 3 fundido | 1 | Feito (PR 6) |
 | D2 | Design backoffice | Ecrãs Páginas (árvore), Menus e Definições, primeiro com dados falsos | D1 | 2 | Feito (PR 6) |
 | D3 | Design backoffice | Editor de página: estrutura, catálogo, formulário dinâmico, desfazer | D1, B1 | 2 | Feito (PR 6) |
-| D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Por fazer: retirar os dados falsos do editor e confirmá-lo com a API real |
+| D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Feito (PR 11) |
 | T1 | Testes | Plano de testes e revisão dos testes atuais; base para CI do PR 1 | nenhuma | 1 | Feito (PR 5) |
-| T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo |
-| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | À espera de D4 e da decisão 3 |
-| F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Parado |
-| F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Parado |
+| T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo; no PR 11, um teste por componente e um por fluxo principal |
+| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | À espera da decisão 3 |
+| F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Estrutura feita (PR 11: layout e componentes a partir do telemóvel, com o aspeto neutro); o design espera pelo protótipo da fase 4 |
+| F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Espera pelo protótipo da fase 4; o caminho está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md) |
 
 **DB5 (Base de dados, etapa 1, depende de PR 3; feito no PR 7):** comando `php artisan cms:novo-cliente {nome}` que cria a base de dados e o utilizador PostgreSQL com o nome do cliente, com uma palavra-passe gerada, escreve o `.env`, define `APP_KEY` e corre as migrações e os seeders. Recusa-se a continuar se a base de dados já existir. O guia NOVO-CLIENTE.md passa a usar PostgreSQL e DBeaver em vez de SQLite e TablePlus, e o teste T2 cobre o comando.
 
-**Gestor de projeto**: abre uma conversa por tarefa e não deixa começar uma tarefa antes de as dependências estarem fundidas. Desde 13 de dezembro de 2026 a ordem é a do plano de reestruturação em [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação) (segurança, fiabilidade, mobile-first, design); as tarefas por fazer desta tabela entram nesse plano: D4 no passo 2.1, B9 no 2.3, DB3 no 2.9, B10 no 2.10, T3 no 3.3 e F1–F2 na fase 4 (B9 e B10 estão na tabela das funcionalidades do backend; B11 e B12 continuam na fase 2 dessa tabela, fora do plano, até um cliente os pedir). **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
+**Gestor de projeto**: abre uma conversa por tarefa e não deixa começar uma tarefa antes de as dependências estarem fundidas. Desde 13 de dezembro de 2026 a ordem é a do plano de reestruturação em [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação) (segurança, fiabilidade, mobile-first, design); as tarefas por fazer desta tabela entraram nesse plano: D4 no passo 2.1, B9 no 2.3, DB3 no 2.9 e B10 no 2.10 (as quatro feitas no PR 11), T3 no 3.3 e F1–F2 na fase 4 (B9 e B10 estão na tabela das funcionalidades do backend; B11 e B12 continuam na fase 2 dessa tabela, fora do plano, até um cliente os pedir). **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
 
 ## Decisões para o Tiago
 

@@ -1,0 +1,158 @@
+# Guia para agentes: da maqueta de um cliente ao site
+
+Este guia é para o agente (ou a pessoa) que recebe a maqueta de um cliente e tem de a transformar no site desse cliente. Segue os passos por ordem. Cada passo diz que ficheiros mudar, o que não mudar e como confirmar que ficou bem.
+
+Antes de começar, lê [`PROJETO.md`](PROJETO.md) (regras e decisões), [`ESTRUTURA.md`](ESTRUTURA.md) (que ficheiro faz o quê) e [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md) (o que o CMS já faz).
+
+## 0. O que o CMS já resolve, e o que é teu
+
+O site de um cliente é **Blade dentro deste projeto Laravel**. O cliente edita o conteúdo no painel (`/admin`); tu escreves o aspeto. Não há nada para inventar no servidor:
+
+| Já existe, não refaças | É o teu trabalho |
+| --- | --- |
+| Páginas, caminhos, versões, publicação e agendamento | O layout (cabeçalho, menu, rodapé) |
+| 10 componentes com campos validados e exemplos | O aspeto de cada componente (as views Blade) |
+| Menus, Definições (logótipo, cores, contactos, redes, SEO) | Tipos de letra, cores e escala de letra |
+| Formulário de contacto, mensagens, email ao cliente | Componentes novos que a maqueta pede e que não existem |
+| Sitemap, robots, SEO por página, imagem de partilha | O conteúdo inicial do cliente (páginas e menus) |
+| Segurança: escapes, CSP do painel, limites, validação | |
+
+**Nunca** mudes `resources/js/admin/**` nem `resources/css/admin.css` para o site de um cliente: o painel é igual em todos os clientes.
+
+## 1. Criar o projeto do cliente
+
+Segue [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md): copiar a base, `php artisan cms:novo-cliente "Nome do Cliente" --seed`, `php artisan storage:link`, `npm run build`. A demonstração dá-te páginas com todos os componentes, para veres cada um enquanto mudas o aspeto.
+
+## 2. Ler a maqueta e fazer a tabela de correspondência
+
+Antes de escrever código, divide a maqueta em secções e escreve uma tabela (no PR ou num ficheiro de trabalho):
+
+| Secção da maqueta | Componente do CMS | Campos usados | Falta alguma coisa? |
+| --- | --- | --- | --- |
+| Topo com imagem grande e título | Herói (`hero`) | título, texto, imagem, botão | Não |
+| Três serviços com ícone | Cartões (`cards`) | título, texto, imagem por cartão | Ícone em vez de imagem: usar `image` com um ícone PNG |
+| Mapa com horário | — | — | Componente novo (passo 5) |
+
+Regras:
+
+- **Primeiro reaproveita.** Um componente existente com outra view (passo 4) é melhor do que um componente novo. Só cria um componente quando os dados são diferentes (campos que não existem), não quando o aspeto é diferente.
+- O que é igual em todas as páginas (logótipo, contactos, redes, horário) vem das **Definições**, não de um componente.
+- O que se repete com a mesma forma (trabalhos, equipa, notícias) é uma **coleção**, mostrada com o componente Lista de coleção.
+
+Componentes existentes (`app/Blocks/`, `type` entre parênteses): Herói (`hero`), Texto (`text`), Imagem e texto (`image-text`), Galeria (`gallery`), Cartões (`cards`), Testemunhos (`testimonials`), Perguntas frequentes (`faq`), Chamada para ação (`cta`), Formulário de contacto (`contact-form`), Lista de coleção (`collection-list`). Os campos de cada um estão na classe; os exemplos em `example()`.
+
+## 3. Tipos de letra, cores e escala (os "tokens")
+
+Tudo o que é aspeto global está em dois sítios:
+
+**`resources/css/app.css`, no bloco `@theme`:**
+
+- `--font-sans` e `--font-serif`: os tipos de letra da maqueta.
+- `--color-paper` (fundo), `--color-ink` (texto), `--color-muted` (texto secundário), `--color-line` (linhas e bordas), `--color-accent` (destaque). Usa estes cinco nomes e muda só os valores; os componentes já os usam (`bg-paper`, `text-ink`, `border-line`…). Se a maqueta tiver mais cores, junta tokens novos aqui, com nomes de função (`--color-surface`), nunca valores soltos nas views.
+- Escala de letra fluída: `--text-display`, `--text-headline`, `--text-title`, `--text-quote`, `--text-lead`. Cada uma é um `clamp()` cujo mínimo é o tamanho num telemóvel de 390 px e o máximo o tamanho a partir de 1280 px. Mede os dois na maqueta.
+- `--spacing-section`: o espaço vertical entre blocos (`py-section`, `my-section`).
+
+**`vite.config.js`, em `fonts`:** os tipos de letra que o Vite descarrega e serve do próprio site (`bunny(...)` ou `google(...)`, com os pesos usados). Tira os da base que o cliente não usa (Newsreader, Inter Tight); deixa Geist e Geist Mono, que são do painel.
+
+As cores das Definições ("Cor principal" e "Cor de destaque") sobrepõem-se a `--color-ink` e `--color-accent` em cada página. Se o design do cliente não deve mudar pelo painel, diz ao cliente para deixar esses campos vazios (a demonstração deixa-os vazios).
+
+## 4. Layout e aspeto dos componentes existentes
+
+**Layout:** `resources/views/site/default.blade.php` e `resources/views/site/_menu-item.blade.php`, com o menu em `resources/js/app.js`.
+
+Mantém, seja qual for o design:
+
+- o elemento com `data-cms-blocks` à volta dos blocos (o editor troca o conteúdo dele durante a pré-visualização);
+- `@vite(['resources/css/app.css', 'resources/js/app.js'])`, o `<head>` com o SEO e o `<style>` das cores das Definições;
+- o botão de menu abaixo de 1024 px com `aria-expanded` e `aria-controls`, Esc para fechar, submenus que abrem com rato, teclado e toque, "Saltar para o conteúdo" e `aria-current="page"`;
+- o menu a funcionar sem JavaScript (lista visível);
+- nada de scripts de terceiros no layout sem falar com o Tiago (estatísticas, chat): correm na mesma origem que o painel.
+
+**Componentes:** cada view está em `resources/views/blocks/<type>.blade.php`. Recebe:
+
+| Variável | O que tem |
+| --- | --- |
+| `$data` | Os campos do bloco, já validados. Ficheiros já vêm como `{url, alt, width, height}`; links já foram verificados. |
+| `$block` | `id`, `type`, `data`, `hidden`. |
+| `$site` | O site. |
+| `$preview` | `true` na pré-visualização do editor (desliga envios, por exemplo). |
+| outras | O que o `viewData()` da classe devolver (ex.: `$entries` na Lista de coleção). |
+
+Regras para as views:
+
+- Escreve sempre `{{ }}`. Só o texto rico usa `{!! !!}`, porque já vem limpo pelo `HtmlCleaner`. Um teste falha se trocares isto.
+- Não envolvas o bloco num `div` com `data-block-id`: o `BlockRenderer` já o faz.
+- Imagens com `@include('blocks._image', ['media' => $data['image'], 'class' => 'aspect-[4/3] w-full object-cover'])`: dá sempre uma proporção (`aspect-*`) e só a imagem do topo da página leva `'eager' => true`.
+- Botões e ligações com `@include('blocks._button', ...)` ou, no mínimo, `min-h-11` (44 px).
+- Campos opcionais podem vir vazios: cada `@if` protege o seu elemento.
+
+## 5. Um componente novo
+
+Só quando a maqueta pede dados que nenhum componente tem. Três ficheiros, e nada mais (o `BlockRegistry` encontra a classe sozinho, e o painel mostra-o no catálogo):
+
+**1. `app/Blocks/<Nome>Block.php`** (copia um parecido, como `CallToActionBlock.php`):
+
+```php
+class OpeningHoursBlock extends Block
+{
+    public function type(): string { return 'opening-hours'; }   // também o nome da view
+    public function name(): string { return 'Horário e mapa'; }    // aparece no catálogo do painel
+    public function category(): string { return 'Contactos'; }
+    public function description(): string { return 'Horário de abertura com o link do mapa.'; }
+
+    public function fields(): array
+    {
+        return [
+            ['handle' => 'title', 'label' => 'Título', 'type' => 'text', 'is_required' => true, 'options' => ['max' => 120]],
+            ['handle' => 'rows', 'label' => 'Dias', 'type' => 'repeater', 'options' => ['max' => 7, 'fields' => [
+                ['handle' => 'day', 'label' => 'Dia', 'type' => 'text', 'is_required' => true],
+                ['handle' => 'hours', 'label' => 'Horas', 'type' => 'text'],
+            ]]],
+            ['handle' => 'map_url', 'label' => 'Link do mapa', 'type' => 'link'],
+        ];
+    }
+
+    public function example(): array
+    {
+        return ['title' => 'Horário', 'rows' => [['day' => 'Segunda a sexta', 'hours' => '9h–19h']], 'map_url' => 'https://maps.example.com/oficina'];
+    }
+}
+```
+
+- Os 17 tipos de campo e as suas opções estão em `app/Fields/FieldTypes.php`. Para ligações usa `link` (aceita caminhos internos, `https`, `mailto:` e `tel:`), nunca `text`.
+- O `example()` tem de preencher todos os campos obrigatórios e passar a validação: é o que o painel insere quando o cliente junta o bloco, e o que os testes desenham.
+- `icon()` devolve por omissão o `type`; usa um nome que exista em `resources/js/admin/components/ui/Icon.vue` (sem mexer no painel), ou deixa o de omissão.
+
+**2. `resources/views/blocks/<type>.blade.php`**, com as regras do passo 4.
+
+**3. Testes.** O `tests/Feature/BlockComponentsTest.php` cobre o componente novo sem mudares nada: o exemplo valida, a view desenha com o exemplo e só com os obrigatórios, o texto sai escapado, e os links perigosos são recusados (também pela pré-visualização). Se o componente tiver lógica própria (um `viewData()` que procura registos, por exemplo), junta um teste a esse ficheiro para essa lógica. Se um texto do exemplo só aparece depois de uma ação (como a mensagem de sucesso do formulário), põe-no em `SHOWN_ELSEWHERE`.
+
+## 6. Conteúdo do cliente
+
+- Coleções que a maqueta pede (equipa, produtos, notícias): cria-as no painel em **Programadores → Coleções**, ou no seeder do cliente.
+- Páginas e menus: no painel, ou num seeder do cliente baseado em `database/seeders/DemoContentSeeder.php` (que nunca corre em produção). As imagens do cliente carregam-se em **Ficheiros**, com o texto alternativo.
+- Definições: nome, contactos, redes e SEO em **Site → Definições**.
+- Retira as páginas e coleções da demonstração que o cliente não usa.
+
+## 7. Lista de verificação mobile-first
+
+Desenha primeiro para 390 px e junta colunas a partir de `md:` (768 px) e `lg:` (1024 px). Antes de dar o site por feito, confirma em 390×844, 768×1024 e 1280×800:
+
+- [ ] Nenhuma página desliza para o lado (`document.documentElement.scrollWidth <= innerWidth`).
+- [ ] Botões, ligações do menu e campos com pelo menos 44 px de altura.
+- [ ] Letra do texto com pelo menos 16 px no telemóvel; campos de formulário com 16 px (senão o iPhone aproxima).
+- [ ] Menu: abre e fecha com toque, com teclado (Tab, Enter, Esc) e com rato; os submenus também.
+- [ ] Imagens com proporção fixa (não saltam ao carregar), `loading="lazy"` exceto a do topo, texto alternativo vindo do ficheiro.
+- [ ] Foco visível em tudo o que se pode carregar.
+- [ ] Contraste suficiente nos dois sentidos (texto claro em fundo escuro também).
+- [ ] O formulário de contacto envia, mostra os erros junto a cada campo e a mensagem de sucesso, sem JavaScript.
+- [ ] Sem erros na consola do navegador.
+- [ ] Cada componente usado na pré-visualização do editor, nas três larguras.
+
+## 8. Antes de abrir o PR
+
+- `php artisan test --compact` passa (o `BlockComponentsTest` cobre as views); `vendor/bin/pint --dirty` sem alterações; `npm run build` sem erros.
+- Nada de valores de cor ou tamanhos soltos nas views: tudo pelos tokens do passo 3.
+- Nada que pareça feito por IA: sem gradientes, sem sombras exageradas, sem animações que não estejam na maqueta. As referências do Tiago estão em [`PROJETO.md`](PROJETO.md) (regra 8).
+- O PR passa pela revisão de código (`revisor-de-codigo`) antes de pedir o merge ao Tiago.
+- Em produção, segue a lista de verificação de [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md) §7.

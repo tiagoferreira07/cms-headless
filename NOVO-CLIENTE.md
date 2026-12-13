@@ -77,7 +77,7 @@ Com Docker, usa `./docker/setup.sh`: escreve no `.env` uma palavra-passe aleató
 
 Tens duas formas. Escolhe uma por cliente.
 
-**A. No próprio CMS (mais simples).** O site são as páginas publicadas no painel, desenhadas com o layout `resources/views/site/default.blade.php` e uma view por componente em `resources/views/blocks/`, com Tailwind. Muda o layout e as views para o design do cliente e, se ele precisar de um componente novo, cria a classe em `app/Blocks/` e a sua view. Enquanto não houver página inicial publicada, `/` mostra só um aviso simples. Um só servidor para tudo.
+**A. No próprio CMS (mais simples).** O site são as páginas publicadas no painel, desenhadas com o layout `resources/views/site/default.blade.php` e uma view por componente em `resources/views/blocks/`, com Tailwind. Muda o layout e as views para o design do cliente e, se ele precisar de um componente novo, cria a classe em `app/Blocks/` e a sua view. Enquanto não houver página inicial publicada, `/` mostra só um aviso simples. Um só servidor para tudo. O passo a passo, da maqueta ao site (tokens de cor e letra, componente novo com a sua view e o seu teste, lista de verificação mobile-first), está em [`docs/GUIA-AGENTES.md`](docs/GUIA-AGENTES.md).
 
 **B. Frontend separado (Next.js, Astro, Nuxt…).** O CMS serve só o painel e a API, e o site vive noutro projeto. Cria uma chave em **Chaves de API** e usa o SDK:
 
