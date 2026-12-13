@@ -408,23 +408,38 @@ class TrashTest extends TestCase
         $this->assertSoftDeleted($kept);
     }
 
-    public function test_a_page_restored_after_its_image_was_deleted_for_good_can_still_be_saved(): void
+    public function test_a_page_and_an_entry_restored_after_their_image_was_deleted_for_good_can_still_be_saved(): void
     {
         $this->signIn(Role::OWNER);
         $image = $this->makeMedia('equipa.jpg');
         $page = $this->savePage(['title' => 'Sobre', 'blocks' => [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => 'Olá', 'image' => $image->id]]]]);
+        $collection = $this->makeCollection($this->site, 'equipa', [
+            ['handle' => 'title', 'label' => 'Nome', 'type' => 'text', 'is_required' => true],
+            ['handle' => 'photo', 'label' => 'Fotografia', 'type' => 'media'],
+        ]);
+        $photo = $this->makeMedia('ana.jpg');
+        $entry = $this->makeEntry($collection, ['title' => 'Ana', 'photo' => $photo->id]);
         $page->delete();
+        $entry->delete();
         $image->delete();
+        $photo->delete();
 
-        // The page in the trash still names the file: the file leaves the disk, the row stays.
-        $this->deleteJson("$this->url/trash/media/{$image->id}")->assertNoContent();
-        $this->assertNotNull($image->fresh()->file_deleted_at);
-        Storage::disk('public')->assertMissing($image->path);
+        // The page and the entry in the trash still name the files: the files leave the disk, the rows stay.
+        foreach ([$image, $photo] as $media) {
+            $this->deleteJson("$this->url/trash/media/{$media->id}")->assertNoContent();
+            $this->assertNotNull($media->fresh()->file_deleted_at);
+            Storage::disk('public')->assertMissing($media->path);
+        }
 
         $this->postJson("$this->url/trash/page/{$page->id}/restore")->assertOk();
         $sent = $this->getJson("$this->url/pages/{$page->id}")->assertOk()->json('blocks');
         $this->patchJson("$this->url/pages/{$page->id}", ['blocks' => $sent])->assertOk()
             ->assertJsonPath('blocks.0.data.image', null);
+
+        $this->postJson("$this->url/trash/entry/{$entry->id}/restore")->assertOk();
+        $entryUrl = "$this->url/collections/{$collection->id}/entries/{$entry->id}";
+        $data = $this->getJson($entryUrl)->assertOk()->json('data');
+        $this->patchJson($entryUrl, ['data' => $data])->assertOk()->assertJsonPath('data.photo', null);
     }
 
     public function test_a_sub_page_whose_parent_became_the_home_page_comes_back_at_the_top(): void
@@ -438,5 +453,18 @@ class TrashTest extends TestCase
         $this->postJson("$this->url/trash/page/{$child->id}/restore")->assertOk()
             ->assertJsonPath('data.path', '/admin-equipa')
             ->assertJsonPath('data.parent', null);
+    }
+
+    public function test_a_sub_page_that_comes_back_at_the_top_on_a_reserved_address_says_so(): void
+    {
+        $this->signIn(Role::EDITOR);
+        $parent = $this->savePage(['title' => 'Equipa']);
+        $child = $this->savePage(['title' => 'Admin', 'slug' => 'admin', 'parent_id' => $parent->id]);
+        $child->delete();
+        $this->savePage(['slug' => ''], $parent->fresh());
+
+        $this->postJson("$this->url/trash/page/{$child->id}/restore")->assertOk()
+            ->assertJsonPath('message', 'Página reposta com o endereço /admin-2, porque /admin está reservado pelo CMS.')
+            ->assertJsonPath('data.path', '/admin-2');
     }
 }

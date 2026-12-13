@@ -90,7 +90,7 @@ Os campos da lista, mais `blocks`, `seo`, `created_by`, `updated_by`, `created_a
 - Criar exige `title`. Sem `slug`, é gerado a partir do título.
 - `path` é calculado: caminho da página-mãe + `/` + `slug`. Mudar o slug ou a mãe move também as sub-páginas.
 - A página inicial é a página de topo com `slug` vazio (`path` `/`). Não pode ter sub-páginas.
-- Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam), e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
+- Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam), o slug vazio numa página com subpáginas (fora do caixote: uma página com subpáginas não pode passar a página inicial), e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
 - `parent_id` não pode ser a própria página nem uma sub-página dela (422 em `parent_id`).
 - Publicar sem data usa a data atual; uma data futura agenda (o `cms:publish-scheduled` envia o webhook na hora).
 - Webhooks: `page.created`, `page.updated`, `page.published`, `page.unpublished`, `page.deleted`.
@@ -233,9 +233,9 @@ POST /trash/page/<uuid>/restore
 ```
 
 - O caixote não guarda endereços: enquanto uma página ou um registo lá está, outra página pode usar o mesmo caminho, e outro registo da coleção o mesmo slug. Ao repor, se o endereço estiver ocupado, fica com o primeiro livre (`-2`, `-3`…; a página inicial passa a `/inicio`). `address` diz o antigo e o novo; sem mudança, é `null`. `data` é a linha da lista, já fora do caixote.
-- Uma página volta para debaixo da sua mãe, com o caminho que a mãe tem agora (se a mãe mudou de endereço, a página muda também). Se a mãe foi apagada de vez, volta ao topo.
+- Uma página volta para debaixo da sua mãe, com o caminho que a mãe tem agora (se a mãe mudou de endereço, a página muda também). Se a mãe foi apagada de vez ou passou a ser a página inicial, volta ao topo.
 - A página ou o registo volta com o estado que tinha: se estava publicado, volta ao site, à API pública e aos menus que tinham uma ligação para ele.
-- `message`: "Página reposta.", "Página reposta com o endereço /x-2, porque /x já está ocupado.", "Página reposta com o endereço /novo/x." (a mãe mudou de endereço ou foi apagada de vez), "Registo reposto.", "Registo reposto com o endereço casa-2, porque casa já está ocupado." e "Ficheiro reposto.".
+- `message`: "Página reposta.", "Página reposta com o endereço /x-2, porque /x já está ocupado.", "Página reposta com o endereço /admin-2, porque /admin está reservado pelo CMS.", "Página reposta com o endereço /novo/x." (a mãe mudou de endereço ou foi apagada de vez), "Registo reposto.", "Registo reposto com o endereço casa-2, porque casa já está ocupado." e "Ficheiro reposto.".
 - Recusado com 409 `{ "message": "…" }`, sem mudar nada:
   - subpágina com a mãe no caixote: "A página-mãe «Serviços» também está no caixote. Reponha-a primeiro.";
   - registo de uma coleção de registo único que já tem outro: "«Contactos» só pode ter um registo e já tem outro. Apague esse registo antes de repor este.";

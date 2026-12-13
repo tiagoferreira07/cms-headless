@@ -48,9 +48,10 @@ final class PurgeTrashed
     }
 
     /**
-     * The file of a media row in the trash leaves the disk, once the transaction (if any) is committed. The row goes too,
-     * unless a page, an entry (also one in the trash, which can be restored) or the settings still name it: then it stays with file_deleted_at (out of the trash, cannot be restored), so that content still
-     * knows the id was a deleted file and drops it the next time it is saved (FieldTypes::withoutMissingReferences).
+     * The file of a media row in the trash leaves the disk, once the transaction (if any) is committed. The row goes
+     * too, unless a page, an entry (also one in the trash, which can be restored) or the settings still name it: then
+     * it stays with file_deleted_at (out of the trash, cannot be restored), so that content still knows the id was a
+     * deleted file and drops it the next time it is saved (FieldTypes::withoutMissingReferences).
      * cms:media-purge calls this every day for files 30 days in the trash, and for those rows, until nothing names them.
      *
      * @return bool Whether the row went too.

@@ -66,6 +66,7 @@ final class RestoreTrashed
 
         $oldPath = $page->path;
         $wanted = SavePage::joinPath($parent?->path, $page->slug);
+        $reserved = $parent === null && in_array($page->slug, SavePage::RESERVED_SLUGS, true);
         $slug = $this->freePageSlug($site, $parent, $page->slug);
 
         $page->parent_id = $parent?->id;
@@ -82,6 +83,7 @@ final class RestoreTrashed
 
         return ['address' => $address, 'message' => match (true) {
             $address === null => 'Página reposta.',
+            $reserved => "Página reposta com o endereço {$page->path}, porque {$wanted} está reservado pelo CMS.",
             $page->path !== $wanted => "Página reposta com o endereço {$page->path}, porque {$wanted} já está ocupado.",
             default => "Página reposta com o endereço {$page->path}.",
         }];
