@@ -4,11 +4,13 @@
  * the XSRF token Laravel puts in the XSRF-TOKEN cookie.
  */
 export class ApiError extends Error {
-    constructor(status, body) {
+    constructor(status, body, retryAfter = null) {
         super(body?.message || `Erro ${status}`);
         this.status = status;
         this.errors = body?.errors || {};
         this.body = body ?? {};
+        /** Seconds to wait, from the Retry-After header of a 429. */
+        this.retryAfter = retryAfter;
     }
 
     /** First message for a field key, e.g. "data.title". */
@@ -79,8 +81,23 @@ export async function api(path, { method = 'GET', body, query } = {}, retried = 
         if (response.status === 401 && path !== '/me' && path !== '/login') {
             onUnauthorized();
         }
-        throw new ApiError(response.status, data);
+        const retryAfter = Number.parseInt(response.headers.get('Retry-After') ?? '', 10);
+        throw new ApiError(response.status, data, Number.isNaN(retryAfter) ? null : retryAfter);
     }
 
     return data;
+}
+
+/**
+ * The server's message for a refused request. After a 429 it says how long
+ * to wait (Retry-After), unless the message already does.
+ */
+export function errorMessage(error) {
+    const message = error.message;
+    if (error.status !== 429 || !error.retryAfter || /\d|minuto|segundo/i.test(message)) {
+        return message;
+    }
+    const seconds = error.retryAfter;
+    const wait = seconds <= 60 ? `${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}` : `${Math.ceil(seconds / 60)} minutos`;
+    return `${message} Pode tentar outra vez daqui a ${wait}.`;
 }

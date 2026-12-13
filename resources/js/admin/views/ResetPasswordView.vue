@@ -40,7 +40,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '../api';
+import { api, errorMessage } from '../api';
 import GuestCard from '../components/GuestCard.vue';
 import { passwordProblem } from '../text';
 
@@ -72,7 +72,7 @@ async function submit() {
         done.value = true;
     } catch (e) {
         if (e.status === 429) {
-            error.value = 'Demasiadas tentativas. Espere um minuto.';
+            error.value = errorMessage(e);
         } else if (e.field('password')) {
             error.value = e.field('password');
         } else {

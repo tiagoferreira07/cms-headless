@@ -54,16 +54,7 @@
                                 <template v-if="line.text.actor"><span class="font-medium">{{ line.text.actor }}</span> {{ line.text.text }}</template>
                                 <template v-else>{{ line.text.text }}<template v-if="line.text.label && line.text.colon">:</template></template>
                                 <template v-if="line.text.label">
-                                    {{ ' ' }}<RouterLink v-if="line.target?.name" :to="line.target" class="font-medium underline decoration-control underline-offset-4 hover:decoration-ink">{{ line.text.label }}</RouterLink>
-                                    <button
-                                        v-else-if="line.target?.entryId"
-                                        type="button"
-                                        class="font-medium underline decoration-control underline-offset-4 hover:decoration-ink disabled:cursor-wait"
-                                        :disabled="opening === line.item.id"
-                                        @click="openEntry(line.item)"
-                                    >
-                                        {{ line.text.label }}
-                                    </button>
+                                    {{ ' ' }}<RouterLink v-if="line.target" :to="line.target" class="font-medium underline decoration-control underline-offset-4 hover:decoration-ink">{{ line.text.label }}</RouterLink>
                                     <span v-else class="font-medium">{{ line.text.label }}</span>
                                 </template>
                                 <template v-if="line.text.suffix">{{ line.text.suffix }}</template>
@@ -81,18 +72,17 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { api } from '../api';
 import { activityTarget, describeActivity } from '../activity';
 import AppShell from '../components/AppShell.vue';
 import Icon from '../components/ui/Icon.vue';
 import { listPages } from '../page-builder/pagesApi';
-import { can, formatDate, loadCollections, notify, session } from '../session';
+import { can, formatDate, session } from '../session';
 
 const PER_PAGE = 25;
 
 const route = useRoute();
-const router = useRouter();
 const siteId = computed(() => route.params.siteId || session.sites[0]?.id || '');
 const canEdit = computed(() => can(siteId.value, 'edit'));
 
@@ -103,7 +93,6 @@ const pages = ref(null);
 const mediaTotal = ref(null);
 const loading = ref(false);
 const loadError = ref(null);
-const opening = ref(null);
 
 const unreadCount = computed(() => (session.unread.siteId === siteId.value ? session.unread.count : 0));
 const hasMore = computed(() => lastPage.value * PER_PAGE < total.value);
@@ -184,25 +173,6 @@ function timeOf(value) {
 
 function initialsOf(name) {
     return (name || '?').split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase();
-}
-
-/**
- * The log keeps an entry's id but not its collection: the entry is asked
- * from each collection (a handful) and the one that has it opens.
- */
-async function openEntry(item) {
-    opening.value = item.id;
-    try {
-        const collections = await loadCollections(siteId.value);
-        const found = await Promise.any(
-            collections.map((c) => api(`/sites/${siteId.value}/collections/${c.id}/entries/${item.subject_id}`).then(() => c)),
-        );
-        router.push({ name: 'entry.edit', params: { siteId: siteId.value, collectionId: found.id, entryId: item.subject_id } });
-    } catch {
-        notify('Este registo já não existe.', 'error');
-    } finally {
-        opening.value = null;
-    }
 }
 
 async function loadActivity(pageNumber) {

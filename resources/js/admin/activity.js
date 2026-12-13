@@ -38,8 +38,10 @@ const ACTIONS = {
     'user.created': ['criou a conta de', 'Conta criada'],
     'user.updated': ['alterou a conta de', 'Conta alterada'],
     'user.deleted': ['apagou a conta de', 'Conta apagada'],
+    'user.password_changed': ['mudou a palavra-passe', 'Palavra-passe mudada'],
     'auth.login': ['entrou no painel', 'Entrada no painel'],
     'auth.failed': ['falhou a entrada no painel', 'Entrada falhada'],
+    'auth.password_reset': ['redefiniu a palavra-passe por email', 'Palavra-passe redefinida por email'],
 };
 
 /** Actions whose subject is gone: the line keeps its name, without a link. */
@@ -87,6 +89,11 @@ export function describeActivity(item) {
                 [verb, sentence, label] = ['alterou a própria conta', 'Conta alterada', null];
             }
             break;
+        case 'user.password_changed':
+        case 'auth.password_reset':
+            // The person is the account: "Ana mudou a palavra-passe". Without them, whose it was.
+            label = actor ? null : label;
+            break;
         case 'auth.login':
             label = null;
             if (changes.via === 'token') {
@@ -104,7 +111,7 @@ export function describeActivity(item) {
 
 /**
  * Where the line leads in the panel, when the thing still exists and the reader may open it:
- * a route, { entryId } for an entry (its collection is found when clicked), or null.
+ * a route, or null. An entry's line brings its collection_id (null once the entry is gone).
  *
  * context: { siteId, pageIds: Set, collectionIds: Set, can(ability), isSuperAdmin, myId }
  */
@@ -120,7 +127,7 @@ export function activityTarget(item, context) {
         case 'page':
             return context.pageIds.has(id) ? { name: 'page.edit', params: { ...site, pageId: id } } : null;
         case 'entry':
-            return id ? { entryId: id } : null;
+            return id && item.collection_id ? { name: 'entry.edit', params: { ...site, collectionId: String(item.collection_id), entryId: id } } : null;
         case 'collection':
             if (!context.collectionIds.has(id)) {
                 return null;

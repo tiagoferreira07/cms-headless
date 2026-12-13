@@ -23,7 +23,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { api } from '../api';
+import { api, errorMessage } from '../api';
 import GuestCard from '../components/GuestCard.vue';
 import { loadSites, session } from '../session';
 
@@ -43,7 +43,7 @@ async function submit() {
         const next = typeof route.query.next === 'string' && route.query.next.startsWith('/admin') ? route.query.next : '/admin';
         router.push(next);
     } catch (e) {
-        error.value = e.status === 429 ? 'Demasiadas tentativas. Espere um minuto.' : e.field('email') || e.message;
+        error.value = e.status === 429 ? errorMessage(e) : e.field('email') || e.message;
     } finally {
         busy.value = false;
     }

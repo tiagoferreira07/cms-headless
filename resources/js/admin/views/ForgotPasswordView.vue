@@ -30,7 +30,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { api } from '../api';
+import { api, errorMessage } from '../api';
 import GuestCard from '../components/GuestCard.vue';
 
 const route = useRoute();
@@ -47,7 +47,7 @@ async function submit() {
         await api('/forgot-password', { method: 'POST', body: { email: email.value } });
         sent.value = true;
     } catch (e) {
-        error.value = e.status === 429 ? 'Demasiados pedidos. Espere um minuto.' : e.field('email') || e.message;
+        error.value = e.status === 429 ? errorMessage(e) : e.field('email') || e.message;
     } finally {
         busy.value = false;
     }
