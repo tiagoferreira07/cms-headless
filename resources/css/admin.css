@@ -88,7 +88,7 @@
         @apply inline-flex h-8 items-center justify-center gap-1.5 rounded-ui border border-control bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45;
     }
     .btn-primary {
-        @apply border-ink bg-ink text-on-ink hover:opacity-85;
+        @apply border-ink bg-ink text-on-ink hover:bg-ink hover:opacity-85;
     }
     .btn-accent {
         @apply border-accent bg-accent text-white hover:bg-[#0062c4];

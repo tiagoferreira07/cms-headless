@@ -3,7 +3,11 @@ import { loadSites, loadUser, session } from './session';
 
 const routes = [
     { path: '/admin/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { guest: true } },
+    { path: '/admin/recuperar-palavra-passe', name: 'password.forgot', component: () => import('./views/ForgotPasswordView.vue'), meta: { guest: true } },
+    // Opened from the link in the password email (POST /api/admin/forgot-password); it also opens while signed in.
+    { path: '/admin/redefinir-palavra-passe', name: 'password.reset', component: () => import('./views/ResetPasswordView.vue'), meta: { guest: true, alsoSignedIn: true } },
     { path: '/admin', name: 'home', component: () => import('./views/HomeView.vue') },
+    { path: '/admin/account', name: 'account', component: () => import('./views/AccountView.vue') },
     { path: '/admin/users', name: 'users', component: () => import('./views/UsersView.vue') },
     { path: '/admin/s/:siteId', name: 'site', component: () => import('./views/HomeView.vue') },
     { path: '/admin/s/:siteId/content/:collectionId', name: 'entries', component: () => import('./views/EntriesView.vue') },
@@ -33,7 +37,7 @@ router.beforeEach(async (to) => {
     if (!session.user && !to.meta.guest) {
         return { name: 'login', query: to.fullPath !== '/admin' ? { next: to.fullPath } : {} };
     }
-    if (session.user && to.meta.guest) {
+    if (session.user && to.meta.guest && !to.meta.alsoSignedIn) {
         return { name: 'home' };
     }
     if (session.user && !session.sites.length) {

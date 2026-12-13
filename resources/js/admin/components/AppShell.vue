@@ -68,12 +68,20 @@
             </nav>
 
             <ThemeSwitch class="mx-2 mt-auto" />
-            <div class="-mt-3 flex items-center gap-2.5 rounded-ui px-2 py-1.5">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-control bg-surface text-[11px] font-semibold">{{ initials }}</span>
-                <span class="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span class="truncate text-[13px] font-medium">{{ session.user?.name }}</span>
-                    <span class="text-xs text-muted">{{ roleLabel }}</span>
-                </span>
+            <div class="-mt-3 flex items-center gap-1">
+                <RouterLink
+                    :to="{ name: 'account' }"
+                    class="flex min-w-0 flex-1 items-center gap-2.5 rounded-ui px-2 py-1.5 transition-colors"
+                    :class="route.name === 'account' ? 'bg-surface shadow-[0_0_0_1px_var(--color-line)]' : 'hover:bg-hover'"
+                    title="A minha conta"
+                >
+                    <span class="sr-only">A minha conta:</span>
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-control bg-surface text-[11px] font-semibold">{{ initials }}</span>
+                    <span class="flex min-w-0 flex-1 flex-col leading-tight">
+                        <span class="truncate text-[13px] font-medium">{{ session.user?.name }}</span>
+                        <span class="text-xs text-muted">{{ roleLabel }}</span>
+                    </span>
+                </RouterLink>
                 <button type="button" class="btn btn-ghost btn-icon text-muted" title="Sair" aria-label="Sair" @click="logout"><Icon name="logout" /></button>
             </div>
         </aside>
