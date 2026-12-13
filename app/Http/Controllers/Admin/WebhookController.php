@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendWebhook;
 use App\Models\Site;
 use App\Models\Webhook;
+use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\WebhookUrlGuard;
 use Closure;
@@ -14,7 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** Webhooks of a site. The secret is shown only when it is created or rotated. */
+/**
+ * Webhooks of a site. The secret is shown only when it is created or rotated.
+ * Changes go to the activity log without the URL (it can hold a token) and without the secret.
+ */
 class WebhookController extends Controller
 {
     public function index(Request $request, Site $site): JsonResponse
@@ -24,7 +28,7 @@ class WebhookController extends Controller
         return response()->json($site->webhooks()->latest()->get());
     }
 
-    public function store(Request $request, Site $site): JsonResponse
+    public function store(Request $request, Site $site, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
@@ -32,34 +36,40 @@ class WebhookController extends Controller
         $webhook->site()->associate($site);
         $webhook->secret = Webhook::newSecret();
         $webhook->save();
+        $activity->record($site, $request->user(), 'webhook.created', $webhook);
 
         return response()->json(['webhook' => $webhook, 'secret' => $webhook->secret], 201);
     }
 
-    public function update(Request $request, Site $site, Webhook $webhook): JsonResponse
+    public function update(Request $request, Site $site, Webhook $webhook, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
         $webhook->update($this->validated($request, $webhook));
+        if ($changed = $activity->changedFields($webhook)) {
+            $activity->record($site, $request->user(), 'webhook.updated', $webhook, $changed);
+        }
 
         return response()->json($webhook);
     }
 
-    public function destroy(Request $request, Site $site, Webhook $webhook): JsonResponse
+    public function destroy(Request $request, Site $site, Webhook $webhook, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
         $webhook->delete();
+        $activity->record($site, $request->user(), 'webhook.deleted', $webhook);
 
         return response()->json(null, 204);
     }
 
-    public function rotateSecret(Request $request, Site $site, Webhook $webhook): JsonResponse
+    public function rotateSecret(Request $request, Site $site, Webhook $webhook, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
         $webhook->secret = Webhook::newSecret();
         $webhook->save();
+        $activity->record($site, $request->user(), 'webhook.secret_rotated', $webhook);
 
         return response()->json(['secret' => $webhook->secret]);
     }

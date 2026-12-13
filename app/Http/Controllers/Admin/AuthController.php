@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request): JsonResponse
+    /** Sign-ins and failed attempts go to the activity log: the email tried, never the password. */
+    public function login(Request $request, Activity $activity): JsonResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -23,6 +25,8 @@ class AuthController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            $activity->recordForInstall(null, 'auth.failed', changes: ['email' => mb_substr($credentials['email'], 0, 255)]);
+
             throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
         }
 
@@ -30,11 +34,13 @@ class AuthController extends Controller
         if ($request->hasSession()) {
             Auth::guard('web')->login($user);
             $request->session()->regenerate();
+            $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'session']);
 
             return response()->json(['user' => $this->userPayload($user)]);
         }
 
         $token = $user->createToken($credentials['device_name'] ?? 'admin', ['admin']);
+        $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'token']);
 
         return response()->json([
             'token' => $token->plainTextToken,

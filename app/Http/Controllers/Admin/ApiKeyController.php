@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
 use App\Models\Site;
+use App\Support\Activity;
 use App\Support\Role;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class ApiKeyController extends Controller
     }
 
     /** The plain key is in this response only. */
-    public function store(Request $request, Site $site): JsonResponse
+    public function store(Request $request, Site $site, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
@@ -38,6 +39,7 @@ class ApiKeyController extends Controller
             array_unique($data['abilities'] ?? ['read']),
             isset($data['expires_at']) ? Carbon::parse($data['expires_at']) : null,
         );
+        $activity->record($site, $request->user(), 'api_key.created', $key, ['abilities' => $key->abilities]);
 
         return response()->json([
             'api_key' => $key,
@@ -46,11 +48,12 @@ class ApiKeyController extends Controller
         ], 201);
     }
 
-    public function destroy(Request $request, Site $site, ApiKey $apiKey): JsonResponse
+    public function destroy(Request $request, Site $site, ApiKey $apiKey, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
         $apiKey->forceFill(['revoked_at' => now()])->save();
+        $activity->record($site, $request->user(), 'api_key.revoked', $apiKey);
 
         return response()->json(null, 204);
     }

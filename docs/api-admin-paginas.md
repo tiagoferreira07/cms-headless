@@ -168,7 +168,26 @@ Base: `/api/admin/sites/{site}/menus`
   "user": { "id": 1, "name": "Ana" }, "created_at": "…" } ], "current_page": 1, "last_page": 1, … }
 ```
 
-Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`.
+Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
+
+Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin):
+
+| Ação | `subject_type` | `user` | `changes` |
+| --- | --- | --- | --- |
+| `auth.login` | `user` (quem entrou) | quem entrou | `{ "via": "session" }` ou `{ "via": "token" }` |
+| `auth.failed` | nenhum | nenhum | `{ "email": "…" }` (o email tentado) |
+| `user.created` | `user` | o super admin | `{ "is_super_admin": false }` |
+| `user.updated` | `user` | o super admin | `{ "fields": ["name", "password"] }` (só os nomes) |
+| `user.deleted` | `user` | o super admin | `{}` |
+| `member.added` | `user` (o membro) | quem o juntou | `{ "role": "editor" }` |
+| `member.role_changed` | `user` | quem mudou | `{ "from": "editor", "to": "viewer" }` |
+| `member.removed` | `user` | quem retirou | `{ "role": "viewer" }` |
+| `api_key.created` | `api_key` | quem criou | `{ "abilities": ["read"] }` |
+| `api_key.revoked` | `api_key` | quem revogou | `{}` |
+| `webhook.created`, `webhook.deleted`, `webhook.secret_rotated` | `webhook` | quem fez | `{}` |
+| `webhook.updated` | `webhook` | quem mudou | `{ "fields": ["name"] }` |
+
+Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação.
 
 ## Site público e API pública
 
