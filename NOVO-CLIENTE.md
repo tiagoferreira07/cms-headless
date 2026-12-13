@@ -185,6 +185,8 @@ php artisan view:cache
 - [ ] As pastas `storage` e `bootstrap/cache` podem ser escritas pelo utilizador que corre o PHP (normalmente `www-data`).
 - [ ] Depois do `config:cache`, o Laravel já não lê o `.env`. Sempre que mudares o `.env`, corre outra vez `php artisan config:cache`.
 - [ ] Se não quiseres o Node no servidor, corre o `npm run build` no teu computador e envia a pasta `public/build`.
+- [ ] O `robots.txt` e o `sitemap.xml` são feitos pelo CMS (não há ficheiros em `public/`). Se a configuração do nginx tiver a linha `location = /robots.txt { access_log off; log_not_found off; }`, como no exemplo do Laravel, junta-lhe `try_files $uri /index.php?$query_string;`, senão o `robots.txt` dá 404.
+- [ ] Abre `https://padariacentral.pt/robots.txt`: tem de terminar com `Sitemap: https://padariacentral.pt/sitemap.xml`. Se mostrar só `Disallow: /`, o `APP_ENV` não é `production` e o Google não vai indexar o site.
 
 ### 7.4 Worker da fila e agendador sempre a correr
 

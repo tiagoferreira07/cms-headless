@@ -295,6 +295,11 @@ Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode leva
 
 O site em Blade mostra cada página publicada no seu caminho (`GET /servicos/web`), com o layout `resources/views/site/<template>.blade.php`, os menus `topo` e `rodape` e as definições do site. Rascunhos, páginas agendadas e caminhos desconhecidos dão 404. Enquanto não houver página inicial publicada, `/` mostra o site de demonstração.
 
+Para os motores de busca:
+
+- `GET /sitemap.xml`: as páginas publicadas que não têm `seo.noindex`, com `loc` (o endereço completo) e `lastmod` (a última gravação ou, se for mais recente, a hora em que a página ficou visível).
+- `GET /robots.txt`: com `APP_ENV=production`, deixa indexar (menos `/admin/`, `/api/` e `/preview/`) e aponta para o sitemap. Noutro ambiente responde `Disallow: /`, para que uma demonstração posta online não apareça no Google. Não há `public/robots.txt`: se houvesse, o servidor web servia-o em vez desta rota.
+
 Para front-ends separados, com a chave API (`Authorization: Bearer …`):
 
 | Rota | Devolve |
