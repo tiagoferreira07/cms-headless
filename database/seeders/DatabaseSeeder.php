@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * Demo data for local development and client demos only:
- * the client site, two users (admin and editor), example content and a read API key.
+ * the client site, two users (admin and editor), example pages, menus, settings and content, and a read API key.
  * Both users get the password in CMS_DEMO_PASSWORD, or a random one printed in the terminal,
  * so a demo put online never opens with a known password.
  * Runs once: if the site already has content, it does nothing.
@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        if (Site::query()->whereHas('collections')->exists()) {
+        if (Site::query()->whereHas('collections')->orWhereHas('pages')->exists()) {
             $this->command?->warn('Skipped: the site already has content. Use "php artisan migrate:fresh --seed" to start over.');
 
             return;
@@ -53,6 +53,7 @@ class DatabaseSeeder extends Seeder
         [, $plain] = ApiKey::generate($site, 'Frontend de demonstração', ['read', 'preview']);
 
         $this->command?->newLine();
+        $this->command?->info('Site:          '.url('/'));
         $this->command?->info('Painel:        '.url('/admin'));
         $this->command?->info('Admin:         admin@example.test');
         $this->command?->info('Editora:       editor@example.test');

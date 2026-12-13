@@ -27,11 +27,10 @@ class SingleSiteTemplateTest extends TestCase
 
         $site = Site::sole();
         $this->assertSame('Oficina Norte', $site->name);
-        $this->assertEqualsCanonicalizing(
-            ['pagina-inicial', 'projetos', 'equipa', 'artigos', 'contactos'],
-            $site->collections()->pluck('handle')->all(),
-        );
-        $this->assertSame(4, $site->collections()->firstWhere('handle', 'projetos')->entries()->count());
+        $this->assertEqualsCanonicalizing(['trabalhos', 'equipa', 'noticias'], $site->collections()->pluck('handle')->all());
+        $this->assertSame(6, $site->collections()->firstWhere('handle', 'trabalhos')->entries()->count());
+        $this->assertSame(8, $site->pages()->count());
+        $this->assertEqualsCanonicalizing(['topo', 'rodape'], $site->menus()->pluck('handle')->all());
         $this->assertSame(Role::OWNER, User::firstWhere('email', 'admin@example.test')->roleIn($site));
         $this->assertSame(Role::EDITOR, User::firstWhere('email', 'editor@example.test')->roleIn($site));
         $this->assertSame(1, $site->apiKeys()->count());
@@ -80,14 +79,14 @@ class SingleSiteTemplateTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         [, $key] = $this->makeKey(Site::sole());
 
-        $this->withToken($key)->getJson('/api/v1/content/artigos?include=autor')
+        $this->withToken($key)->getJson('/api/v1/content/noticias?include=autor')
             ->assertOk()
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.data.autor.data.nome', 'Inês Moreira');
 
-        $this->withToken($key)->getJson('/api/v1/content/contactos')
+        $this->withToken($key)->getJson('/api/v1/settings')
             ->assertOk()
-            ->assertJsonPath('data.data.email', 'ola@oficinanorte.pt');
+            ->assertJsonPath('data.email', 'ola@oficinanorte.example');
     }
 
     public function test_sites_cannot_be_created_or_deleted_through_the_api(): void
