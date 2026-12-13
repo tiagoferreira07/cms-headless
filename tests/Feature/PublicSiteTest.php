@@ -142,7 +142,25 @@ class PublicSiteTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee("Segunda a sexta, 9h às 18h\nSábado, 10h às 13h")
-            ->assertSee('<a href="https://maps.example/oficina" class="hover:text-accent" target="_blank" rel="noopener">Ver no mapa</a>', false);
+            ->assertSee('href="https://maps.example/oficina"', false)
+            ->assertSee('target="_blank" rel="noopener">Ver no mapa<span class="sr-only"> (abre noutra janela)</span></a>', false);
+    }
+
+    public function test_the_main_menu_marks_the_current_page_and_gives_sub_menus_a_button(): void
+    {
+        $services = $this->page(['title' => 'Serviços', 'status' => 'published']);
+        $web = $this->page(['title' => 'Web', 'parent_id' => $services->id, 'status' => 'published']);
+        app(SaveMenu::class)($this->site, null, ['handle' => 'topo', 'name' => 'Topo', 'items' => [
+            ['id' => 'a', 'parent_id' => null, 'label' => 'Serviços', 'type' => 'page', 'page_id' => $services->id],
+            ['id' => 'b', 'parent_id' => 'a', 'label' => 'Sites', 'type' => 'page', 'page_id' => $web->id],
+        ]]);
+
+        $response = $this->get('/servicos/web')->assertOk()
+            ->assertSee('aria-controls="menu-principal"', false)
+            ->assertSee('<span class="sr-only">Submenu de Serviços</span>', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/servicos/web'), '#').'"[^>]*aria-current="page"#', $response->getContent());
     }
 
     public function test_unknown_api_paths_still_answer_with_json(): void
