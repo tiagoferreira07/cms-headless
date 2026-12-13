@@ -9,6 +9,11 @@ return [
         'demo_name' => env('CMS_SITE_NAME') ?: 'Oficina Norte',
     ],
 
+    'demo' => [
+        // Password of the demo users (admin and editor). Empty: the seeder makes a random one and prints it.
+        'password' => env('CMS_DEMO_PASSWORD'),
+    ],
+
     // Public API: requests per minute for each API key.
     'api' => [
         'rate_limit' => (int) env('CMS_API_RATE_LIMIT', 120),

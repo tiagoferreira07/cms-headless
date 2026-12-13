@@ -42,7 +42,7 @@ php artisan serve
 | O quê | Onde |
 |---|---|
 | Site de demonstração | http://localhost:8000 |
-| Painel | http://localhost:8000/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Painel | http://localhost:8000/admin (`admin@example.test` ou `editor@example.test`, com a palavra-passe que o `composer run setup` mostra no terminal, ou a de `CMS_DEMO_PASSWORD`) |
 | Base de dados no DBeaver | Nova ligação **PostgreSQL**: anfitrião `127.0.0.1`, porta `5432`, base de dados `cms_headless`, utilizador `cms` e a palavra-passe do `.env` |
 
 Para apagar tudo e voltar aos dados de demonstração: `composer run demo`.
@@ -59,12 +59,12 @@ Precisas só do Docker Desktop. Na pasta do projeto:
 ./docker/setup.sh
 ```
 
-O script cria o `.env`, gera a chave da app, arranca os contentores, instala as dependências, cria as tabelas, carrega os dados de demonstração e compila o painel. No fim mostra a chave da API de demonstração. Podes corrê-lo outra vez sempre que quiseres: não apaga dados. Para voltar aos dados de demonstração do zero, usa `./docker/setup.sh --fresh`.
+O script cria o `.env`, gera a chave da app, arranca os contentores, instala as dependências, cria as tabelas, carrega os dados de demonstração e compila o painel. Pelo caminho mostra a palavra-passe dos utilizadores de demonstração e a chave da API. Podes corrê-lo outra vez sempre que quiseres: não apaga dados. Para voltar aos dados de demonstração do zero, usa `./docker/setup.sh --fresh`.
 
 | O quê | Onde |
 |---|---|
 | Site de demonstração | http://localhost:8080 |
-| Painel | http://localhost:8080/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Painel | http://localhost:8080/admin (`admin@example.test` ou `editor@example.test`, com a palavra-passe que o script mostra no terminal, ou a de `CMS_DEMO_PASSWORD`) |
 | Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe em `DB_PASSWORD` no `.env`, base de dados `cms` |
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
@@ -89,7 +89,7 @@ O painel entra com um cookie de sessão (httpOnly), por isso nunca há tokens gu
 O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções:
 
 - o site, com o nome de `CMS_SITE_NAME` (ou `APP_NAME`);
-- o admin `admin@example.test` e a editora `editor@example.test`, ambos com a palavra-passe `password`;
+- o admin `admin@example.test` e a editora `editor@example.test`, com a mesma palavra-passe. Se definires `CMS_DEMO_PASSWORD` no `.env`, é essa. Se não, é aleatória e aparece uma só vez no terminal, por isso muda sempre que a demonstração é carregada de novo. Assim, uma demonstração posta online nunca fica com uma palavra-passe que toda a gente conhece;
 - as coleções **Página inicial** e **Contactos** (registo único), **Projetos**, **Equipa** e **Artigos** (com um autor da equipa e um rascunho), com imagens de exemplo;
 - uma chave de API, que aparece no terminal.
 

@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsCms;
@@ -33,6 +35,33 @@ class SingleSiteTemplateTest extends TestCase
         $this->assertSame(Role::OWNER, User::firstWhere('email', 'admin@example.test')->roleIn($site));
         $this->assertSame(Role::EDITOR, User::firstWhere('email', 'editor@example.test')->roleIn($site));
         $this->assertSame(1, $site->apiKeys()->count());
+    }
+
+    public function test_the_seeder_gives_the_demo_users_a_random_password_shown_in_the_terminal(): void
+    {
+        Storage::fake('public');
+        config(['cms.demo.password' => null]);
+
+        Artisan::call('db:seed', ['--class' => DatabaseSeeder::class]);
+
+        $this->assertSame(1, preg_match('/Palavra-passe: ([A-Za-z0-9]{16})\R/', Artisan::output(), $match));
+        foreach (['admin@example.test', 'editor@example.test'] as $email) {
+            $hash = User::firstWhere('email', $email)->password;
+            $this->assertTrue(Hash::check($match[1], $hash), "$email does not use the printed password");
+            $this->assertFalse(Hash::check('password', $hash), "$email still uses the old fixed password");
+        }
+    }
+
+    public function test_the_seeder_uses_cms_demo_password_when_it_is_set(): void
+    {
+        Storage::fake('public');
+        config(['cms.demo.password' => 'demo-da-padaria-2026']);
+
+        Artisan::call('db:seed', ['--class' => DatabaseSeeder::class]);
+
+        $this->assertTrue(Hash::check('demo-da-padaria-2026', User::firstWhere('email', 'admin@example.test')->password));
+        $this->assertTrue(Hash::check('demo-da-padaria-2026', User::firstWhere('email', 'editor@example.test')->password));
+        $this->assertStringNotContainsString('demo-da-padaria-2026', Artisan::output());
     }
 
     public function test_the_seeder_does_nothing_in_production(): void

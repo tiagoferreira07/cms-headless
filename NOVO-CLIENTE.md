@@ -14,13 +14,17 @@ composer run demo      # apaga a base de dados local e carrega os dados de demon
 php artisan serve
 ```
 
-Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080. Um percurso que funciona bem:
+Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080.
+
+No fim, o terminal mostra a palavra-passe dos dois utilizadores de demonstração. É aleatória e muda sempre que carregas a demonstração. Se preferires uma fixa (por exemplo, para uma demonstração online que o cliente vai abrir várias vezes), escreve-a em `CMS_DEMO_PASSWORD` no `.env` antes do `composer run demo`. Nunca uses `password` nem outra palavra-passe fácil numa demonstração online.
+
+Um percurso que funciona bem:
 
 1. No site, mostra as secções: página inicial, projetos, equipa, artigos e contactos.
-2. Entra no painel como `admin@example.test` / `password`, muda o título da **Página inicial**, grava e atualiza o site.
+2. Entra no painel como `admin@example.test`, com a palavra-passe do terminal, e muda o título da **Página inicial**, grava e atualiza o site.
 3. Abre **Artigos**: há um rascunho que não aparece no site até ser publicado. Mostra o histórico de revisões.
 4. Em **Coleções**, cria um tipo de conteúdo novo ("Serviços", "Menu", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
-5. Entra como `editor@example.test` / `password` para mostrar o que um funcionário do cliente pode e não pode fazer.
+5. Entra como `editor@example.test` (a palavra-passe é a mesma) para mostrar o que um funcionário do cliente pode e não pode fazer.
 6. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
 
 ## 2. Criar o projeto do cliente
@@ -53,7 +57,7 @@ npm install && npm run build
 php artisan serve
 ```
 
-O `cms:novo-cliente` cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, com uma palavra-passe aleatória, escreve-os no `.env` (guarda o anterior em `.env.backup`), gera uma `APP_KEY` própria, corre as migrações e, com `--seed`, os dados de demonstração. Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
+O `cms:novo-cliente` cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, com uma palavra-passe aleatória, escreve-os no `.env` (guarda o anterior em `.env.backup`), gera uma `APP_KEY` própria, corre as migrações e, com `--seed`, os dados de demonstração (a palavra-passe dos utilizadores de demonstração aparece no terminal, ou é a de `CMS_DEMO_PASSWORD`). Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
 
 Muda também o nome da app no `.env`:
 
