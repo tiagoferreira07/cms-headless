@@ -55,9 +55,36 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
 
+    public function test_strict_transport_security_can_leave_subdomains_out(): void
+    {
+        config(['cms.hsts_include_subdomains' => false]);
+
+        $this->get('https://localhost/')
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    }
+
+    public function test_the_admin_policy_allows_media_from_app_url_when_the_panel_is_opened_at_another_address(): void
+    {
+        $this->withoutVite();
+        config([
+            'app.url' => 'http://localhost:8000',
+            'cms.media.disk' => 'public',
+            'filesystems.disks.public.url' => 'https://ficheiros.exemplo.pt/storage',
+        ]);
+
+        $policy = $this->get('http://127.0.0.1:8000/admin')->assertOk()->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString(
+            "img-src 'self' data: blob: https: http://localhost:8000 https://ficheiros.exemplo.pt;",
+            (string) $policy,
+        );
+    }
+
     public function test_the_admin_panel_gets_a_strict_policy_whose_nonce_is_on_its_inline_script(): void
     {
         $this->withoutVite();
+        config(['app.url' => 'http://localhost', 'cms.media.disk' => 'public', 'filesystems.disks.public.url' => 'http://localhost/storage']);
 
         $response = $this->get('/admin/paginas');
 
@@ -67,7 +94,7 @@ class SecurityHeadersTest extends TestCase
         $this->assertSame(1, preg_match("/'nonce-([A-Za-z0-9]{40})'/", (string) $policy, $match));
         $this->assertSame(
             "default-src 'self'; script-src 'self' 'nonce-{$match[1]}'; style-src 'self' 'unsafe-inline'; "
-            ."img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
+            ."img-src 'self' data: blob: https: http://localhost; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
             ."frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
             $policy,
         );

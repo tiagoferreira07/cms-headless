@@ -9,6 +9,10 @@ return [
         'demo_name' => env('CMS_SITE_NAME') ?: 'Oficina Norte',
     ],
 
+    // HSTS on https responses also covers subdomains. Turn off (CMS_HSTS_INCLUDE_SUBDOMAINS=false)
+    // when the client's domain has subdomains that still have no HTTPS.
+    'hsts_include_subdomains' => (bool) env('CMS_HSTS_INCLUDE_SUBDOMAINS', true),
+
     'demo' => [
         // Password of the demo users (admin and editor). Empty: the seeder makes a random one and prints it.
         'password' => env('CMS_DEMO_PASSWORD'),

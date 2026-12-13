@@ -79,7 +79,7 @@ class ContactFormController extends Controller
 
         $email = $settings->values($site)['email'] ?? null;
         if (is_string($email) && $email !== '') {
-            Notification::route('mail', $email)->notify(new ContactFormSubmitted($site->name, $data));
+            Notification::route('mail', $email)->notify(new ContactFormSubmitted($site->name, $data, $site->id));
         }
 
         return $this->sent($request);

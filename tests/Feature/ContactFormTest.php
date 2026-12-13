@@ -77,7 +77,8 @@ class ContactFormTest extends TestCase
         Queue::assertPushed(SendQueuedNotifications::class, function (SendQueuedNotifications $job) {
             return $job->notification instanceof ContactFormSubmitted
                 && $job->notifiables->first()->routes === ['mail' => 'ola@acme.test']
-                && $job->notification->submission === self::MESSAGE;
+                && $job->notification->submission === self::MESSAGE
+                && $job->notification->siteId === $this->site->id;
         });
     }
 
@@ -104,6 +105,13 @@ class ContactFormTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt; [clique](https://mau.example)', $html);
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('href="https://mau.example"', $html);
+    }
+
+    public function test_the_email_button_opens_the_messages_screen_of_the_site(): void
+    {
+        $notification = new ContactFormSubmitted('Acme', ['name' => 'Ana', 'email' => 'ana@example.test', 'message' => 'Olá'], 'site-7');
+
+        $this->assertStringContainsString('href="'.url('/admin/s/site-7/messages').'"', (string) $notification->toMail(new AnonymousNotifiable)->render());
     }
 
     public function test_errors_come_back_to_the_form_with_what_the_visitor_wrote(): void

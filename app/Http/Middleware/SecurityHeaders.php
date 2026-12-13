@@ -36,7 +36,9 @@ class SecurityHeaders
 
         $headers = self::HEADERS;
         if ($request->isSecure()) {
-            $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+            $headers['Strict-Transport-Security'] = config('cms.hsts_include_subdomains')
+                ? 'max-age=31536000; includeSubDomains'
+                : 'max-age=31536000';
         }
         if ($nonce !== null) {
             $headers['Content-Security-Policy'] = $this->adminPolicy($nonce);
@@ -58,17 +60,23 @@ class SecurityHeaders
 
     /**
      * The panel's policy. Inline styles stay allowed because Vue sets style attributes;
-     * images may come from any https address (media on S3, links pasted by editors).
+     * images may come from any https address (media on S3, links pasted by editors), and also from
+     * APP_URL and the media disk, because media URLs are built from them: the panel opened at
+     * http://127.0.0.1:8000 with APP_URL=http://localhost:8000 still shows its thumbnails.
      */
     private function adminPolicy(string $nonce): string
     {
-        $assets = $this->assetOrigin();
+        $assets = $this->originOf((string) config('app.asset_url'));
+        $images = implode(' ', array_unique(array_filter([
+            $this->originOf((string) config('app.url')),
+            $this->originOf((string) config('filesystems.disks.'.config('cms.media.disk').'.url')),
+        ])));
 
         return implode('; ', [
             "default-src 'self'",
             trim("script-src 'self' 'nonce-{$nonce}' {$assets}"),
             trim("style-src 'self' 'unsafe-inline' {$assets}"),
-            "img-src 'self' data: blob: https:",
+            trim("img-src 'self' data: blob: https: {$images}"),
             trim("font-src 'self' data: {$assets}"),
             "connect-src 'self'",
             "frame-src 'self'",
@@ -79,10 +87,10 @@ class SecurityHeaders
         ]);
     }
 
-    /** The origin of ASSET_URL (a CDN for the built files), or "" when assets come from this site. */
-    private function assetOrigin(): string
+    /** The scheme, host and port of an absolute URL, or "" for a relative or empty one. */
+    private function originOf(string $url): string
     {
-        $parts = parse_url((string) config('app.asset_url'));
+        $parts = parse_url($url);
         if (! isset($parts['scheme'], $parts['host'])) {
             return '';
         }

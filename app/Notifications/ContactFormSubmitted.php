@@ -19,8 +19,11 @@ class ContactFormSubmitted extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /** @param  array{name: string, email: string, message: string}  $submission */
-    public function __construct(public string $siteName, public array $submission) {}
+    /**
+     * @param  array{name: string, email: string, message: string}  $submission
+     * @param  string|null  $siteId  the email's button opens the Mensagens screen of this site
+     */
+    public function __construct(public string $siteName, public array $submission, public ?string $siteId = null) {}
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -39,7 +42,7 @@ class ContactFormSubmitted extends Notification implements ShouldQueue
                 'lines' => ["{$name} escreveu pelo formulário de contacto do site {$this->siteName}."],
                 'details' => ['Nome' => $name, 'Email' => $email],
                 'quote' => $message,
-                'action' => ['label' => 'Ver as mensagens no painel', 'url' => url('/admin')],
+                'action' => ['label' => 'Ver as mensagens no painel', 'url' => url($this->siteId === null ? '/admin' : "/admin/s/{$this->siteId}/messages")],
                 'footer' => ['Para responder, use "Responder" no seu email: a resposta vai para quem escreveu.'],
             ]);
 
