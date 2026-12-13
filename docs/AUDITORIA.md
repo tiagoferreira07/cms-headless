@@ -53,7 +53,7 @@ Para não se mexer no que funciona:
 | F12 | Baixa | O endereço (slug) de um registo apagado continua ocupado e não há caixote no painel para o repor ou apagar de vez. | `Actions/SaveEntry`, migração `entries` | Caixote no painel. |
 | F13 | Estrutura | **Dois sites públicos ao mesmo tempo.** O site de demonstração antigo (`demo.blade.php`, feito a partir das coleções "Página inicial" e "Contactos") e o site novo montado com páginas. As coleções "Contactos" e as Definições guardam o mesmo tipo de dados em dois sítios. A demonstração ainda não cria páginas (DB3). | `DemoSiteController`, `DemoContentSeeder` | DB3: demonstração com páginas, menus e definições; depois retirar o site antigo e as coleções repetidas. |
 | F14 | Estrutura | **O documento e o código seguem regras diferentes.** `ARQUITETURA.md` pede Form Requests, API Resources e Policies; o código valida dentro dos controladores e usa `authorizeSite`. Ficaram também restos do desenho para vários sites (`/sites/{site}` em todas as rotas, super admin e owner), embora haja um só site por instalação. | `app/Http/Controllers/Admin/` | O arquiteto decide uma regra e o código passa a segui-la aos poucos, começando pelos ecrãs que forem mexidos. |
-| F15 | Baixa | README desatualizado: dizia que a cache e as filas usam Redis (usam a base de dados) e que o painel usa tokens Sanctum (usa sessão). | `README.md` | Corrigido neste PR. |
+| F15 | Baixa | README desatualizado: dizia que a cache e as filas usam Redis (usam a base de dados) e que o painel usa tokens Sanctum (usa sessão). | `README.md` | Corrigido no PR 10. |
 
 ## 3. Mobile-first
 
@@ -103,7 +103,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 
 | Fase | Passo | O que muda | Resolve |
 | --- | --- | --- | --- |
-| 0 | Documentação e base de dados (este PR) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite |
+| 0 | Documentação e base de dados (PR 10, feito) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite |
 | 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público). Feito. | S1 |
 | | 1.2 | Demonstração com palavra-passe aleatória | S2 |
 | | 1.3 | Cabeçalhos de segurança e CSP | S3, S4 (parte) |

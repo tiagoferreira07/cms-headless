@@ -41,11 +41,13 @@ class SiteController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('sites', 'slug')->ignore($site->id)],
             'domains' => ['sometimes', 'array', 'max:20'],
-            'domains.*' => ['string', 'max:255', 'regex:/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i'],
+            // Host names, optionally with a port: oficina.pt, www.oficina.pt, localhost:8000.
+            'domains.*' => ['string', 'max:255', 'distinct', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?\z/'],
             // Settings change only through /settings, where SiteSettings checks each one by its type.
-            'settings' => ['prohibited'],
+            // "missing" refuses the key even when it is empty or null.
+            'settings' => ['missing'],
         ], [
-            'settings.prohibited' => 'Change the site settings through /settings.',
+            'settings.missing' => 'Change the site settings through /settings.',
         ]);
     }
 }

@@ -124,7 +124,7 @@ final class SiteContent
     /** An absolute http(s) address, the only kind of link a "url" setting may hold. */
     public static function isWebAddress(mixed $value): bool
     {
-        return is_string($value) && preg_match('#^https?://[^\s]+$#i', $value) === 1;
+        return is_string($value) && preg_match('#^https?://[^\s]+\z#i', $value) === 1;
     }
 
     /** @param  array<int|string, Collection<int, MenuItem>>  $byParent */

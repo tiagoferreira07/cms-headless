@@ -27,7 +27,7 @@ class SiteManagementTest extends TestCase
         $this->getJson('/api/admin/sites')->assertJsonCount(2);
     }
 
-    public function test_an_owner_updates_the_site_settings(): void
+    public function test_an_owner_updates_the_site_name_slug_and_domains(): void
     {
         $owner = User::factory()->create();
         $site = $this->makeSite('s', $owner);
@@ -49,8 +49,10 @@ class SiteManagementTest extends TestCase
         $site->update(['settings' => ['instagram' => 'https://instagram.com/oficina']]);
         Sanctum::actingAs($owner);
 
-        $this->patchJson("/api/admin/sites/{$site->id}", ['settings' => ['instagram' => 'javascript:alert(1)']])
-            ->assertJsonValidationErrors('settings');
+        foreach ([['instagram' => 'javascript:alert(1)'], [], null] as $settings) {
+            $this->patchJson("/api/admin/sites/{$site->id}", ['name' => 'Novo', 'settings' => $settings])
+                ->assertJsonValidationErrors('settings');
+        }
 
         $this->assertSame(['instagram' => 'https://instagram.com/oficina'], $site->fresh()->settings);
     }
@@ -62,7 +64,9 @@ class SiteManagementTest extends TestCase
         Sanctum::actingAs($owner);
 
         $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => ['oficina.pt', 'localhost:8000']])->assertOk();
-        $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => ['"><script>']])->assertJsonValidationErrors('domains.0');
+        foreach (['"><script>', 'https://oficina.pt', 'a..b', 'Oficina.pt'] as $domain) {
+            $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => [$domain]])->assertJsonValidationErrors('domains.0');
+        }
     }
 
     public function test_the_site_slug_must_be_lowercase_words(): void
