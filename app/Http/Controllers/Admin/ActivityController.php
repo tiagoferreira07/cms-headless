@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ActivityResource;
 use App\Models\ActivityLog;
 use App\Models\Entry;
 use App\Models\Site;
@@ -43,7 +44,7 @@ class ActivityController extends Controller
 
         $this->addCollectionIds($activity->getCollection());
 
-        return response()->json($activity);
+        return response()->json($activity->through(fn (ActivityLog $line) => new ActivityResource($line)));
     }
 
     /**
