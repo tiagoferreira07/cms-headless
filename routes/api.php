@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Api\V1\ContentController;
+use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\PreviewController;
 use App\Http\Middleware\AuthenticateApiKey;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,9 @@ Route::prefix('v1')->middleware([AuthenticateApiKey::class, 'throttle:public-api
     Route::get('collections', [ContentController::class, 'collections']);
     Route::get('content/{handle}', [ContentController::class, 'index']);
     Route::get('content/{handle}/{idOrSlug}', [ContentController::class, 'show']);
+    Route::get('pages', [SiteController::class, 'pages']);
+    Route::get('menus/{handle}', [SiteController::class, 'menu']);
+    Route::get('settings', [SiteController::class, 'settings']);
 });
 
 /*

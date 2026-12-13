@@ -46,6 +46,26 @@ for await (const entry of cms.all('projetos')) {
 const collections = await cms.collections();
 ```
 
+## Páginas, menus e definições
+
+```js
+// Uma página pelo caminho, com os blocos e o SEO (null se não estiver publicada)
+const pagina = await cms.page('/servicos/web');
+for (const bloco of pagina.blocks) {
+  // bloco.type: hero, text, image-text, gallery, cards, testimonials, faq, cta, contact-form, collection-list
+  // bloco.data: os campos do componente; imagens já vêm como { url, alt, width, height }
+}
+
+// Todas as páginas publicadas ({ id, parent_id, title, path }), para rotas e sitemap
+const paginas = await cms.pages();
+
+// Um menu em árvore: { handle, name, items: [{ label, url, open_in_new_tab, children }] }
+const topo = await cms.menu('topo');
+
+// Definições do site: logótipo, cores, contactos, redes sociais, SEO por omissão
+const definicoes = await cms.settings();
+```
+
 Filtros: `{ campo: valor }` (igual), `{ campo: { gte: 10 } }` (operadores `eq ne gt gte lt lte contains in null`), `{ campo: ['a', 'b'] }` (um de) e `{ campo: null }` (vazio).
 
 Os erros chegam como `CmsError`, com `status`, `message` e `errors` (os erros de validação por campo).

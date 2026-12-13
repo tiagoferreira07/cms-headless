@@ -169,3 +169,21 @@ Base: `/api/admin/sites/{site}/menus`
 ```
 
 Ações: `page.created|updated|published|unpublished|deleted`, `entry.*` (as mesmas), `media.uploaded|deleted`, `menu.created|updated|deleted`, `settings.updated`.
+
+## Site público e API pública
+
+O site em Blade mostra cada página publicada no seu caminho (`GET /servicos/web`), com o layout `resources/views/site/<template>.blade.php`, os menus `topo` e `rodape` e as definições do site. Rascunhos, páginas agendadas e caminhos desconhecidos dão 404. Enquanto não houver página inicial publicada, `/` mostra o site de demonstração.
+
+Para front-ends separados, com a chave API (`Authorization: Bearer …`):
+
+| Rota | Devolve |
+| --- | --- |
+| `GET /api/v1/pages` | `{ data: [ { id, parent_id, title, path, published_at, updated_at } ] }` das páginas publicadas |
+| `GET /api/v1/pages?path=/servicos/web` | `{ data: { id, parent_id, title, path, template, seo, blocks, published_at, updated_at } }`; 404 se não houver |
+| `GET /api/v1/menus/{handle}` | `{ data: { handle, name, items: [ { id, label, type, url, open_in_new_tab, page, entry, children } ] } }` |
+| `GET /api/v1/settings` | `{ data: { logo, color_primary, email, … } }` |
+
+- Nos blocos e no SEO, os ficheiros vêm como objetos `{ id, url, alt, width, height, … }`; blocos escondidos não aparecem.
+- Itens de menu que apontam para páginas ou registos não publicados (ou no lixo) não aparecem, nem os seus sub-itens. Itens do tipo `entry` têm `url: null` e trazem `entry: { collection, slug }` para o front-end montar o link.
+- `?preview=1` com uma chave que tenha a permissão `preview` mostra também rascunhos (sem cache).
+- SDK: `cms.pages()`, `cms.page(path)`, `cms.menu(handle)`, `cms.settings()`.
