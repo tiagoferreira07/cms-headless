@@ -21,7 +21,8 @@ class EntryLifecycleTest extends TestCase
 {
     use BuildsCms, RefreshDatabase;
 
-    public function test_a_taken_slug_gets_a_number_even_when_the_first_entry_was_deleted(): void
+    /** An entry in the trash no longer holds its slug (F12): restoring it gives it a free one (TrashTest). */
+    public function test_a_taken_slug_gets_a_number_and_a_deleted_entry_frees_its_slug(): void
     {
         $collection = $this->makeCollection($this->makeSite());
 
@@ -30,9 +31,8 @@ class EntryLifecycleTest extends TestCase
         $first->delete();
         $third = $this->makeEntry($collection, ['title' => 'Casa do Rio']);
 
-        $this->assertSame('casa-do-rio', $first->slug);
         $this->assertSame('casa-do-rio-2', $second->slug);
-        $this->assertSame('casa-do-rio-3', $third->slug);
+        $this->assertSame('casa-do-rio', $third->slug);
     }
 
     public function test_the_same_slug_is_allowed_in_different_collections(): void
