@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\PublicApiResponses;
 use App\Http\Controllers\Controller;
-use App\Models\ApiKey;
 use App\Models\ContentCollection;
-use App\Models\Site;
 use App\Support\EntryPresenter;
 use App\Support\EntryQuery;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +17,8 @@ use Illuminate\Support\Str;
  */
 class ContentController extends Controller
 {
+    use PublicApiResponses;
+
     public function collections(Request $request): JsonResponse
     {
         $collections = $this->site($request)->collections()->with('fields')->orderBy('name')->get()
@@ -87,22 +88,9 @@ class ContentController extends Controller
         return $this->respond($request, ['data' => $this->presenter($request, $collection)->load([$entry])->present($entry)]);
     }
 
-    private function site(Request $request): Site
-    {
-        return $request->attributes->get('site');
-    }
-
     private function collection(Request $request, string $handle): ContentCollection
     {
         return $this->site($request)->collections()->where('handle', $handle)->with('fields')->firstOrFail();
-    }
-
-    private function isPreview(Request $request): bool
-    {
-        /** @var ApiKey $key */
-        $key = $request->attributes->get('api_key');
-
-        return $request->boolean('preview') && $key->allows('preview');
     }
 
     private function entries(Request $request, ContentCollection $collection)
@@ -119,15 +107,5 @@ class ContentController extends Controller
         $split = fn (string $key) => array_values(array_filter(array_map('trim', explode(',', (string) $request->query($key)))));
 
         return new EntryPresenter($collection, $split('fields'), $split('include'), $this->isPreview($request));
-    }
-
-    private function respond(Request $request, array $payload): JsonResponse
-    {
-        $seconds = config('cms.api.cache_seconds');
-
-        return response()->json($payload)->header(
-            'Cache-Control',
-            $this->isPreview($request) || $seconds <= 0 ? 'no-store' : "public, max-age=$seconds",
-        );
     }
 }

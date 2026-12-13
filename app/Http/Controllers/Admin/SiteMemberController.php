@@ -32,6 +32,9 @@ class SiteMemberController extends Controller
         ]);
 
         $user = User::where('email', $data['email'])->firstOrFail();
+        if ($member = $site->users()->find($user->id)) {
+            $this->guardLastOwner($site, $member, $data['role']);
+        }
         $site->users()->syncWithoutDetaching([$user->id => ['role' => $data['role']]]);
 
         return response()->json(['id' => $user->id, 'email' => $user->email, 'role' => $data['role']], 201);

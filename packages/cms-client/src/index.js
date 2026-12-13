@@ -45,6 +45,7 @@ export function buildQuery(options = {}) {
     if (options.fields) params.set('fields', list(options.fields));
     if (options.include) params.set('include', list(options.include));
     if (options.preview) params.set('preview', '1');
+    if (options.path) params.set('path', options.path);
 
     const query = params.toString();
     return query ? `?${query}` : '';
@@ -107,6 +108,26 @@ export function createClient(config) {
 
         single(collection, options = {}, perCall) {
             return orNull(request(`/content/${enc(collection)}`, options, perCall));
+        },
+
+        /** Published pages: [{id, parent_id, title, path, published_at, updated_at}]. */
+        async pages(options = {}, perCall) {
+            return (await request('/pages', options, perCall)).data;
+        },
+
+        /** The page at a path (e.g. "/servicos/web"), with blocks and SEO, or null. */
+        page(path, options = {}, perCall) {
+            return orNull(request('/pages', { ...options, path }, perCall));
+        },
+
+        /** A menu as a tree ({handle, name, items: [{label, url, children…}]}), or null. */
+        menu(handle, options = {}, perCall) {
+            return orNull(request(`/menus/${enc(handle)}`, options, perCall));
+        },
+
+        /** The site settings (identity, contacts, social networks, default SEO). */
+        async settings(options = {}, perCall) {
+            return (await request('/settings', options, perCall)).data;
         },
 
         async *all(collection, options = {}, perCall) {

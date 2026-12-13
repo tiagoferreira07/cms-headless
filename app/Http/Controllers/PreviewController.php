@@ -7,6 +7,7 @@ use App\Blocks\BlockValidator;
 use App\Models\Page;
 use App\Models\Site;
 use App\Support\Role;
+use App\Support\SiteContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,17 +22,12 @@ use Illuminate\Http\Response;
  */
 class PreviewController extends Controller
 {
-    public function page(Page $page, BlockRenderer $renderer): Response
+    public function page(Page $page, SiteContent $content): Response
     {
         $page->load('site');
 
         return response()
-            ->view('site.'.$page->template, [
-                'site' => $page->site,
-                'page' => $page,
-                'blocksHtml' => $renderer->render($page->site, $page->blocks, preview: true),
-                'preview' => true,
-            ])
+            ->view('site.'.$page->template, $content->viewData($page, preview: true))
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, private');
     }

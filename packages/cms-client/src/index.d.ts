@@ -79,7 +79,66 @@ export interface ClientConfig {
     fetch?: typeof fetch;
 }
 
+export interface Media {
+    id: string;
+    url: string;
+    filename: string;
+    mime_type: string;
+    size: number;
+    width: number | null;
+    height: number | null;
+    alt: string | null;
+}
+
+export interface PageSummary {
+    id: string;
+    parent_id: string | null;
+    title: string;
+    path: string;
+    published_at: string | null;
+    updated_at: string;
+}
+
+export interface PageBlock<TData = Record<string, unknown>> {
+    id: string;
+    /** Component type: hero, text, image-text, gallery, cards, testimonials, faq, cta, contact-form, collection-list… */
+    type: string;
+    /** The block's fields; media fields come as Media objects. */
+    data: TData;
+}
+
+export interface Page extends Omit<PageSummary, 'parent_id'> {
+    parent_id: string | null;
+    template: string;
+    seo: { title: string | null; description: string | null; image: Media | null; noindex: boolean };
+    blocks: PageBlock[];
+}
+
+export interface MenuItem {
+    id: number;
+    label: string;
+    type: 'page' | 'entry' | 'url';
+    /** null for entry links: build the URL from entry.collection and entry.slug. */
+    url: string | null;
+    open_in_new_tab: boolean;
+    page: { id: string; path: string } | null;
+    entry: { id: string; collection: string; slug: string | null } | null;
+    children: MenuItem[];
+}
+
+export interface Menu {
+    handle: string;
+    name: string;
+    items: MenuItem[];
+}
+
 export interface CmsClient {
+    pages(options?: Pick<QueryOptions, 'preview'>, perCall?: RequestInit & Record<string, unknown>): Promise<PageSummary[]>;
+    /** null when no published page has this path. */
+    page(path: string, options?: Pick<QueryOptions, 'preview'>, perCall?: RequestInit & Record<string, unknown>): Promise<Page | null>;
+    /** null when no menu has this handle. */
+    menu(handle: string, options?: Pick<QueryOptions, 'preview'>, perCall?: RequestInit & Record<string, unknown>): Promise<Menu | null>;
+    settings<TSettings = Record<string, unknown>>(options?: Pick<QueryOptions, 'preview'>, perCall?: RequestInit & Record<string, unknown>): Promise<TSettings>;
     collections(perCall?: RequestInit & Record<string, unknown>): Promise<CollectionSchema[]>;
     list<TData = Record<string, unknown>>(collection: string, options?: QueryOptions, perCall?: RequestInit & Record<string, unknown>): Promise<Paginated<TData>>;
     /** null when it does not exist or is not published. */

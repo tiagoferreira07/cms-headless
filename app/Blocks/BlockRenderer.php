@@ -19,8 +19,14 @@ final class BlockRenderer
 {
     public function __construct(private BlockRegistry $registry) {}
 
-    /** @param  array<int, array{id: string, type: string, data: array<string, mixed>, hidden?: bool}>  $blocks */
-    public function render(Site $site, array $blocks, bool $preview = false): string
+    /**
+     * The visible blocks with their data ready to show: every field set, media ids turned into media objects.
+     * Used by render() and by the public API.
+     *
+     * @param  array<int, array{id: string, type: string, data: array<string, mixed>, hidden?: bool}>  $blocks
+     * @return list<array{id: string, type: string, data: array<string, mixed>}>
+     */
+    public function present(Site $site, array $blocks): array
     {
         $blocks = array_values(array_filter(
             $blocks,
@@ -28,11 +34,21 @@ final class BlockRenderer
         ));
 
         $media = $this->loadMedia($site, $blocks);
+
+        return array_map(fn (array $block) => [
+            'id' => $block['id'],
+            'type' => $block['type'],
+            'data' => $this->resolveMedia($this->registry->get($block['type'])->fieldModels(), $block['data'], $media),
+        ], $blocks);
+    }
+
+    /** @param  array<int, array{id: string, type: string, data: array<string, mixed>, hidden?: bool}>  $blocks */
+    public function render(Site $site, array $blocks, bool $preview = false): string
+    {
         $html = '';
 
-        foreach ($blocks as $block) {
+        foreach ($this->present($site, $blocks) as $block) {
             $definition = $this->registry->get($block['type']);
-            $data = $this->resolveMedia($definition->fieldModels(), $block['data'], $media);
 
             $html .= sprintf(
                 '<div data-block-id="%s" data-block-type="%s">%s</div>',
@@ -40,15 +56,30 @@ final class BlockRenderer
                 e($block['type']),
                 view($definition->view(), [
                     'block' => $block,
-                    'data' => $data,
+                    'data' => $block['data'],
                     'site' => $site,
                     'preview' => $preview,
-                    ...$definition->viewData($data, $site, $preview),
+                    ...$definition->viewData($block['data'], $site, $preview),
                 ])->render(),
             )."\n";
         }
 
         return $html;
+    }
+
+    /**
+     * Media ids in any fields (top level or in repeaters) turned into media objects; unknown ids become null.
+     *
+     * @param  list<Field>  $fields
+     * @param  array<string, mixed>  $data
+     */
+    public function resolveFields(Site $site, array $fields, array $data): array
+    {
+        $ids = [];
+        $this->collectMediaIds($fields, $data, $ids);
+        $media = $ids ? Media::where('site_id', $site->id)->whereIn('id', array_unique($ids))->get()->keyBy('id')->all() : [];
+
+        return $this->resolveMedia($fields, $data, $media);
     }
 
     /** @return array<string, Media> */
