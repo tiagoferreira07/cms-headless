@@ -66,6 +66,26 @@ class MenuApiTest extends TestCase
         ]])->assertJsonValidationErrors('items.0.parent_id');
     }
 
+    public function test_a_menu_can_be_saved_again_after_a_page_in_it_was_deleted(): void
+    {
+        $services = Page::factory()->for($this->site)->create(['title' => 'Serviços']);
+        $about = Page::factory()->for($this->site)->create(['title' => 'Sobre']);
+        $menu = Menu::factory()->for($this->site)->create(['handle' => 'topo']);
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'new-1', 'parent_id' => null, 'label' => 'Serviços', 'type' => 'page', 'page_id' => $services->id],
+            ['id' => 'new-2', 'parent_id' => 'new-1', 'label' => 'Orçamento', 'type' => 'url', 'url' => '/contactos'],
+            ['id' => 'new-3', 'parent_id' => null, 'label' => 'Sobre', 'type' => 'page', 'page_id' => $about->id],
+        ]])->assertOk();
+        $this->deleteJson("/api/admin/sites/{$this->site->id}/pages/{$services->id}")->assertNoContent();
+
+        $items = $this->getJson($this->url("/{$menu->id}"))->assertOk()->json('items');
+        $this->putJson($this->url("/{$menu->id}"), ['items' => $items])->assertOk()->assertJsonCount(2, 'items');
+
+        $saved = $menu->items()->get()->keyBy('label');
+        $this->assertSame(['Orçamento', 'Sobre'], $saved->keys()->sort()->values()->all());
+        $this->assertNull($saved['Orçamento']->parent_id);
+    }
+
     public function test_handles_are_unique_per_site_and_viewers_cannot_change_menus(): void
     {
         Menu::factory()->for($this->site)->create(['handle' => 'topo']);

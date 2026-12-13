@@ -3,6 +3,8 @@
 namespace App\Actions;
 
 use App\Blocks\BlockValidator;
+use App\Fields\FieldTypes;
+use App\Models\Field;
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
@@ -35,6 +37,10 @@ final class SavePage
      */
     public function __invoke(Site $site, ?Page $page, array $input, ?User $user): Page
     {
+        if (is_array($input['seo'] ?? null)) {
+            $input['seo'] = FieldTypes::withoutMissingReferences([new Field(['handle' => 'image', 'type' => 'media'])], $input['seo'], (string) $site->id);
+        }
+
         $valid = Validator::make($input, [
             'title' => [$page ? 'sometimes' : 'required', 'string', 'max:255'],
             'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/'],

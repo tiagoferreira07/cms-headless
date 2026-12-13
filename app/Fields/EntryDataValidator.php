@@ -19,6 +19,7 @@ final class EntryDataValidator
     public function validate(ContentCollection $collection, array $data, ?Entry $ignore = null): array
     {
         $fields = $collection->fields;
+        $data = FieldTypes::withoutMissingReferences($fields, $data, (string) $collection->site_id);
 
         $rules = [];
         foreach ($fields as $field) {

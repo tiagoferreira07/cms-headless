@@ -4,12 +4,15 @@ namespace App\Actions;
 
 use App\Fields\FieldTypes;
 use App\Models\ContentCollection;
+use App\Models\Entry;
 use App\Models\Field;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Page;
 use App\Models\Site;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -30,6 +33,9 @@ final class SaveMenu
     public function __invoke(Site $site, ?Menu $menu, array $input): Menu
     {
         $inSite = fn (string $table) => Rule::exists($table, 'id')->where('site_id', $site->id)->whereNull('deleted_at');
+        if (is_array($input['items'] ?? null)) {
+            $input['items'] = $this->withoutDeadLinks($site, $input['items']);
+        }
 
         $valid = Validator::make($input, [
             'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*\z/',
@@ -66,6 +72,60 @@ final class SaveMenu
 
             return $menu->load('items');
         });
+    }
+
+    /**
+     * Items that link to a page or an entry that was deleted are left out, and their children move up to
+     * the removed item's place. The editor can then save a menu again after a page in it was deleted.
+     *
+     * @param  array<int, mixed>  $items
+     * @return array<int, mixed>
+     */
+    private function withoutDeadLinks(Site $site, array $items): array
+    {
+        $targets = ['page' => [], 'entry' => []];
+        foreach ($items as $item) {
+            $type = is_array($item) ? ($item['type'] ?? null) : null;
+            $id = is_array($item) ? ($item[$type.'_id'] ?? null) : null;
+            if (isset($targets[$type]) && is_string($id) && Str::isUuid($id)) {
+                $targets[$type][] = $id;
+            }
+        }
+        if ($targets['page'] === [] && $targets['entry'] === []) {
+            return $items;
+        }
+
+        // Only items whose page or entry is in the trash go; an id of another site, or that never
+        // existed, stays in and validation answers it with an error.
+        $deleted = [
+            'page' => Page::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['page'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
+            'entry' => Entry::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['entry'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
+        ];
+
+        $removed = [];
+        foreach ($items as $i => $item) {
+            $type = is_array($item) ? ($item['type'] ?? null) : null;
+            $id = isset($targets[$type]) ? ($item[$type.'_id'] ?? null) : null;
+            if (is_string($id) && in_array($id, $deleted[$type], true)) {
+                $removed[(string) ($item['id'] ?? '')] = $item['parent_id'] ?? null;
+                unset($items[$i]);
+            }
+        }
+        if ($removed === []) {
+            return $items;
+        }
+
+        foreach ($items as $i => $item) {
+            $parent = is_array($item) ? ($item['parent_id'] ?? null) : null;
+            while ($parent !== null && array_key_exists((string) $parent, $removed)) {
+                $parent = $removed[(string) $parent];
+            }
+            if (is_array($item) && array_key_exists('parent_id', $item)) {
+                $items[$i]['parent_id'] = $parent;
+            }
+        }
+
+        return array_values($items);
     }
 
     /** @param  list<array<string, mixed>>  $items */

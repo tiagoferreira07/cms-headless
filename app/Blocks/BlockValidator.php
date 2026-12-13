@@ -49,6 +49,9 @@ final class BlockValidator
             if (! is_string($type) || ! $this->registry->has($type)) {
                 continue;
             }
+            if (is_array($block['data'] ?? null)) {
+                $blocks[$i]['data'] = FieldTypes::withoutMissingReferences($this->registry->get($type)->fieldModels(), $block['data'], (string) $site->id);
+            }
             foreach ($this->registry->get($type)->fieldModels() as $field) {
                 $rules += FieldTypes::valueRules($field, $scope, "$key.$i.data.");
                 $attributes["$key.$i.data.{$field->handle}"] = $field->label;

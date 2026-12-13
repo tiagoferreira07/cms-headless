@@ -124,6 +124,49 @@ class MediaUsageTest extends TestCase
         Storage::disk('public')->assertExists($media->path);
     }
 
+    public function test_a_page_that_used_a_file_deleted_with_force_can_be_saved_again(): void
+    {
+        Storage::fake('public');
+        $site = $this->makeSite();
+        $kept = $this->makeMedia($site, 'fica.jpg');
+        $deleted = $this->makeMedia($site, 'sai.jpg');
+        $purged = $this->makeMedia($site, 'esvaziado.jpg');
+        $page = $this->page($site, 'Sobre', [
+            $this->block('hero', ['title' => 'Olá', 'image' => $deleted->id]),
+            $this->block('gallery', ['images' => [$kept->id, $deleted->id, $purged->id]]),
+            $this->block('cards', ['cards' => [['title' => 'A', 'image' => $deleted->id]]]),
+        ], ['image' => $deleted->id]);
+        Sanctum::actingAs($this->member($site, Role::EDITOR));
+        $this->deleteJson("/api/admin/sites/{$site->id}/media/{$deleted->id}?force=1")->assertNoContent();
+        $this->deleteJson("/api/admin/sites/{$site->id}/media/{$purged->id}?force=1")->assertNoContent();
+        $this->travel(31)->days();
+        $this->artisan('cms:media-purge')->assertSuccessful();
+        $this->assertSoftDeleted($purged);
+        $this->travelBack();
+
+        $sent = $this->getJson("/api/admin/sites/{$site->id}/pages/{$page->id}")->assertOk()->json();
+        $saved = $this->patchJson("/api/admin/sites/{$site->id}/pages/{$page->id}", ['blocks' => $sent['blocks'], 'seo' => $sent['seo']])
+            ->assertOk()->json();
+
+        $this->assertNull($saved['blocks'][0]['data']['image']);
+        $this->assertSame([$kept->id], $saved['blocks'][1]['data']['images']);
+        $this->assertNull($saved['blocks'][2]['data']['cards'][0]['image']);
+        $this->assertNull($saved['seo']['image']);
+    }
+
+    public function test_a_file_of_another_site_is_still_refused(): void
+    {
+        $site = $this->makeSite();
+        $foreign = $this->makeMedia($this->makeSite('outro'), 'alheia.jpg');
+        $page = $this->page($site, 'Sobre', []);
+        Sanctum::actingAs($this->member($site, Role::EDITOR));
+
+        $this->patchJson("/api/admin/sites/{$site->id}/pages/{$page->id}", ['blocks' => [$this->block('hero', ['title' => 'Olá', 'image' => $foreign->id])]])
+            ->assertJsonValidationErrors('blocks.0.data.image');
+        $this->patchJson("/api/admin/sites/{$site->id}/pages/{$page->id}", ['seo' => ['image' => $foreign->id]])
+            ->assertJsonValidationErrors('seo.image');
+    }
+
     public function test_a_file_not_in_use_goes_to_the_trash_and_stays_on_the_disk(): void
     {
         Storage::fake('public');
@@ -200,10 +243,17 @@ class MediaUsageTest extends TestCase
         $this->artisan('cms:media-purge')->assertSuccessful();
         $this->assertSoftDeleted($trashed);
 
+        // The page still names the file: the file leaves the disk, the row stays in the trash
+        // so that the page can be saved again without it.
         $this->travel(1)->days();
         $this->artisan('cms:media-purge')->assertSuccessful();
-        $this->assertModelMissing($trashed);
+        $this->assertSoftDeleted($trashed);
         Storage::disk($trashed->disk)->assertMissing($trashed->path);
         $this->get('/sobre')->assertOk()->assertSee('Quem somos');
+
+        $sent = $this->getJson("$base/pages/$page")->json('blocks');
+        $this->patchJson("$base/pages/$page", ['blocks' => $sent])->assertOk()->assertJsonPath('blocks.0.data.image', null);
+        $this->artisan('cms:media-purge')->assertSuccessful();
+        $this->assertModelMissing($trashed);
     }
 }

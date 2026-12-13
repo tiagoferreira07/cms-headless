@@ -182,6 +182,8 @@ Base: `/api/admin/sites/{site}/menus`
 - Em uso e sem `force=1`: `409 { "message": "Este ficheiro está a ser usado. Se o apagar, deixa de aparecer nesses sítios.", "usage": [ … ] }` (o mesmo formato de cima). Nada é apagado.
 - Sem uso, ou com `force=1`: vai para o caixote (204). Deixa de aparecer na biblioteca, no site e na API; o ficheiro fica no disco.
 - O comando `cms:media-purge` (agendado todos os dias à meia-noite) apaga do disco e da base de dados os ficheiros que estão no caixote há mais de 30 dias (`--days=N` para outro prazo).
+- Um ficheiro apagado com `force=1` que ainda está escrito numa página, num registo ou nas Definições sai do disco ao fim dos 30 dias, mas a sua linha fica no caixote enquanto esse conteúdo o nomear.
+- Ao gravar uma página, um registo, as Definições ou um menu, as referências a ficheiros, registos e páginas que estão no caixote são retiradas antes da validação (um valor único passa a `null`, uma lista perde o id, um item de menu sai e os seus filhos sobem um nível). Assim o conteúdo volta a gravar-se depois de "Apagar mesmo assim". Um id de outro site, ou que nunca existiu, continua a dar 422.
 
 ## Mensagens do formulário de contacto
 
