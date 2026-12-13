@@ -1,15 +1,16 @@
 {{--
     Layout of a page of the client's site (template "default"). Used by the public site and the live preview.
     Variables (App\Support\SiteContent::viewData):
-      $site, $page, $blocksHtml (the blocks, already drawn), $preview,
-      $menus (['topo' => tree|null, 'rodape' => tree|null]), $settings (site settings, media as objects).
+      $site, $page, $seo (title, description, image as a media object or null, noindex),
+      $blocksHtml (the blocks, already drawn), $preview,
+      $menus (['topo' => tree|null, 'rodape' => tree|null]), $settings (site settings, media as objects),
+      $themeColors (CSS variables from the color settings, only valid #rrggbb values: ['--color-ink' => '#1a2b3c']).
     The element with data-cms-blocks must wrap the blocks: the page editor swaps its content while you edit.
 --}}
 @php
-    $seo = $page->seo ?? [];
-    $title = (($seo['title'] ?? null) ?: $page->title).($settings['seo_title_suffix'] ? ' '.$settings['seo_title_suffix'] : ' · '.$site->name);
-    $description = ($seo['description'] ?? null) ?: $settings['seo_description'];
-    $shareImage = $settings['seo_image']['url'] ?? null;
+    $title = ($seo['title'] ?: $page->title).($settings['seo_title_suffix'] ? ' '.$settings['seo_title_suffix'] : ' · '.$site->name);
+    $description = $seo['description'] ?: $settings['seo_description'];
+    $shareImage = $seo['image'] ?? $settings['seo_image'];
     $social = array_filter(['Instagram' => $settings['instagram'], 'Facebook' => $settings['facebook'], 'LinkedIn' => $settings['linkedin'], 'YouTube' => $settings['youtube']]);
 @endphp
 <!DOCTYPE html>
@@ -24,9 +25,12 @@
     @endif
     <meta property="og:title" content="{{ $title }}">
     @if ($shareImage)
-        <meta property="og:image" content="{{ $shareImage }}">
+        <meta property="og:image" content="{{ $shareImage['url'] }}">
+        @if ($shareImage['alt'])
+            <meta property="og:image:alt" content="{{ $shareImage['alt'] }}">
+        @endif
     @endif
-    @if ($preview || ($seo['noindex'] ?? false))
+    @if ($preview || $seo['noindex'])
         <meta name="robots" content="noindex, nofollow">
     @else
         <link rel="canonical" href="{{ url($page->path) }}">
@@ -36,6 +40,9 @@
     @endif
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css'])
+    @endif
+    @if ($themeColors)
+        <style>:root {@foreach ($themeColors as $variable => $color) {{ $variable }}: {{ $color }};@endforeach }</style>
     @endif
 </head>
 <body class="bg-paper font-sans text-ink antialiased">
@@ -72,6 +79,8 @@
                 @if ($settings['email'])<p><a href="mailto:{{ $settings['email'] }}" class="hover:text-accent">{{ $settings['email'] }}</a></p>@endif
                 @if ($settings['phone'])<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $settings['phone']) }}" class="hover:text-accent">{{ $settings['phone'] }}</a></p>@endif
                 @if ($settings['address'])<p class="whitespace-pre-line">{{ $settings['address'] }}</p>@endif
+                @if ($settings['map_url'])<p><a href="{{ $settings['map_url'] }}" class="hover:text-accent" target="_blank" rel="noopener">Ver no mapa</a></p>@endif
+                @if ($settings['opening_hours'])<p class="whitespace-pre-line pt-2">{{ $settings['opening_hours'] }}</p>@endif
             </div>
             <div class="space-y-1">
                 @if ($menus['rodape']['items'] ?? [])

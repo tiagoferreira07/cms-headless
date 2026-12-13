@@ -157,6 +157,7 @@ Base: `/api/admin/sites/{site}/menus`
 - `PATCH { "values": { "color_primary": "#1A2B3C" } }` altera só o que vier; o resto mantém-se. Devolve o mesmo formato.
 - Tipo novo `color`: `#rrggbb` (guardado em minúsculas). Erros 422 em `values.campo`.
 - Grupos: `identity`, `contacts`, `social`, `seo`. Declarados em `app/Settings/SiteSettings.php`.
+- No site (`resources/views/site/default.blade.php`): `color_primary` e `color_accent` passam a variáveis CSS do design (`--color-ink` e `--color-accent`, em `SiteContent::THEME_COLORS`), só quando são `#rrggbb`; `opening_hours` e `map_url` aparecem no rodapé; `seo_image` é a imagem de partilha (`og:image`) das páginas que não têm `seo.image`.
 
 ## Ficheiros em uso e caixote
 
