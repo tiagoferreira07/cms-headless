@@ -43,4 +43,8 @@ router.beforeEach(async (to) => {
     if (session.user && !session.sites.length) {
         await loadSites();
     }
+    // One site per install: /admin opens its Início, with the site in the address like every other screen.
+    if (to.name === 'home' && session.sites[0]) {
+        return { name: 'site', params: { siteId: session.sites[0].id } };
+    }
 });

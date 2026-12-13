@@ -299,4 +299,16 @@ async function load() {
 }
 
 watch(siteId, (id) => id && load(), { immediate: true });
+
+/** "Nova página" on the Início screen opens here with ?nova=1: show the form, then drop the flag from the address. */
+watch(
+    () => route.query.nova,
+    (nova) => {
+        if (nova) {
+            creating.value = canEdit.value;
+            router.replace({ query: { ...route.query, nova: undefined } });
+        }
+    },
+    { immediate: true },
+);
 </script>

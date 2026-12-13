@@ -1,13 +1,19 @@
 <template>
     <div class="flex min-h-screen flex-col md:flex-row">
         <aside class="flex w-full shrink-0 flex-col gap-6 px-3 pt-3 pb-3 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto">
-            <RouterLink :to="{ name: 'home' }" class="flex items-center gap-2.5 rounded-ui px-2 py-1.5 hover:bg-hover">
+            <RouterLink :to="siteId ? { name: 'site', params: { siteId } } : { name: 'home' }" class="flex items-center gap-2.5 rounded-ui px-2 py-1.5 hover:bg-hover">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-ink text-[12px] font-semibold text-on-ink">{{ siteInitial }}</span>
                 <span class="flex min-w-0 flex-col leading-tight">
                     <span class="truncate text-[13.5px] font-semibold">{{ siteName }}</span>
                     <span class="truncate text-xs text-muted">{{ siteDomain }}</span>
                 </span>
             </RouterLink>
+
+            <nav v-if="siteId" aria-label="Início" class="-mb-3 flex flex-col gap-px">
+                <RouterLink :to="{ name: 'site', params: { siteId } }" :class="navClass(route.name === 'site')">
+                    <Icon name="home" /><span class="flex-1 truncate">Início</span>
+                </RouterLink>
+            </nav>
 
             <nav v-if="siteId" aria-label="Conteúdo" class="flex flex-col gap-px">
                 <span class="eyebrow px-2 pb-1.5">Conteúdo</span>
