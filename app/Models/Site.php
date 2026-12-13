@@ -62,4 +62,24 @@ class Site extends Model
     {
         return $this->hasMany(Media::class);
     }
+
+    public function pages(): HasMany
+    {
+        return $this->hasMany(Page::class);
+    }
+
+    public function menus(): HasMany
+    {
+        return $this->hasMany(Menu::class);
+    }
+
+    public function activity(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    public function formSubmissions(): HasMany
+    {
+        return $this->hasMany(FormSubmission::class);
+    }
 }

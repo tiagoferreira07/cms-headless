@@ -6,6 +6,7 @@ use App\Jobs\SendWebhook;
 use App\Models\ContentCollection;
 use App\Models\Entry;
 use App\Models\Media;
+use App\Models\Page;
 use App\Models\Site;
 use Illuminate\Support\Str;
 
@@ -69,6 +70,32 @@ final class WebhookEvents
             && $entry->status === 'published'
             && $entry->published_at !== null
             && $entry->published_at->lte(now());
+    }
+
+    public function page(string $event, Page $page): void
+    {
+        $page->loadMissing('site');
+
+        $this->dispatch($page->site, $event, ['page' => [
+            'id' => $page->id,
+            'path' => $page->path,
+            'status' => $page->status,
+            'published_at' => $page->published_at?->toIso8601String(),
+        ]]);
+    }
+
+    /** Like entryVisibility(), for pages: page.published / page.unpublished when visibility changes. */
+    public function pageVisibility(Page $page, bool $wasLive): void
+    {
+        $isLive = $page->isLive();
+
+        if ($isLive && (! $wasLive || $page->published_event_at === null)) {
+            $page->forceFill(['published_event_at' => now()])->saveQuietly();
+            $this->page('page.published', $page);
+        } elseif (! $isLive && $wasLive) {
+            $page->forceFill(['published_event_at' => null])->saveQuietly();
+            $this->page('page.unpublished', $page);
+        }
     }
 
     public function collection(string $event, ContentCollection $collection): void

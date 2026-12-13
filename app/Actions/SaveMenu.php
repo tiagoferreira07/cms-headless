@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Actions;
+
+use App\Fields\FieldTypes;
+use App\Models\ContentCollection;
+use App\Models\Field;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\Site;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Creates or updates a menu. When "items" is sent, it replaces the whole tree:
+ * items with a known id are updated, items with any other id (the editor uses "new-…") are created,
+ * and items left out are deleted. parent_id may point to the id of any item in the same request.
+ */
+final class SaveMenu
+{
+    public const MAX_DEPTH = 3;
+
+    /**
+     * @param  array<string, mixed>  $input  handle, name, items: [{id, parent_id, label, type, page_id, entry_id, url, open_in_new_tab, sort_order}]
+     *
+     * @throws ValidationException
+     */
+    public function __invoke(Site $site, ?Menu $menu, array $input): Menu
+    {
+        $inSite = fn (string $table) => Rule::exists($table, 'id')->where('site_id', $site->id)->whereNull('deleted_at');
+
+        $valid = Validator::make($input, [
+            'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*$/',
+                Rule::unique('menus', 'handle')->where('site_id', $site->id)->ignore($menu?->id)],
+            'name' => [$menu ? 'sometimes' : 'required', 'string', 'max:255'],
+            'items' => ['sometimes', 'array', 'list', 'max:500'],
+            'items.*.id' => ['required', 'distinct'],
+            'items.*.parent_id' => ['present', 'nullable'],
+            'items.*.label' => ['required', 'string', 'max:255'],
+            'items.*.type' => ['required', Rule::in(MenuItem::TYPES)],
+            'items.*.page_id' => ['nullable', 'required_if:items.*.type,page', 'uuid', $inSite('pages')],
+            'items.*.entry_id' => ['nullable', 'required_if:items.*.type,entry', 'uuid', $inSite('entries')],
+            'items.*.open_in_new_tab' => ['sometimes', 'boolean'],
+            'items.*.sort_order' => ['sometimes', 'integer', 'min:0'],
+        ] + FieldTypes::valueRules(new Field(['handle' => 'url', 'label' => 'URL', 'type' => 'link']), new ContentCollection, 'items.*.'))->after(function ($validator) use ($input) {
+            foreach ($input['items'] ?? [] as $i => $item) {
+                if (($item['type'] ?? null) === 'url' && empty($item['url'])) {
+                    $validator->errors()->add("items.$i.url", 'A link of type url needs a URL.');
+                }
+            }
+        })->validate();
+
+        if (isset($valid['items'])) {
+            $this->checkTree($valid['items']);
+        }
+
+        return DB::transaction(function () use ($site, $menu, $valid) {
+            $menu ??= tap(new Menu, fn (Menu $new) => $new->site_id = $site->id);
+            $menu->fill(array_intersect_key($valid, array_flip(['handle', 'name'])))->save();
+
+            if (isset($valid['items'])) {
+                $this->replaceItems($menu, $valid['items']);
+            }
+
+            return $menu->load('items');
+        });
+    }
+
+    /** @param  list<array<string, mixed>>  $items */
+    private function checkTree(array $items): void
+    {
+        $parents = [];
+        foreach ($items as $item) {
+            $parents[(string) $item['id']] = $item['parent_id'] === null ? null : (string) $item['parent_id'];
+        }
+
+        foreach ($items as $i => $item) {
+            $depth = 0;
+            for ($id = (string) $item['id']; $id !== null; $id = $parents[$id]) {
+                if (! array_key_exists($id, $parents)) {
+                    throw ValidationException::withMessages(["items.$i.parent_id" => 'The parent item is not in this menu.']);
+                }
+                if (++$depth > self::MAX_DEPTH) {
+                    throw ValidationException::withMessages(["items.$i.parent_id" => 'Menus can have at most '.self::MAX_DEPTH.' levels (or the items form a loop).']);
+                }
+            }
+        }
+    }
+
+    /** @param  list<array<string, mixed>>  $items */
+    private function replaceItems(Menu $menu, array $items): void
+    {
+        $existing = $menu->items()->get()->keyBy(fn (MenuItem $item) => (string) $item->id);
+        $saved = [];
+
+        foreach ($items as $position => $item) {
+            $model = $existing[(string) $item['id']] ?? new MenuItem;
+            $model->menu_id = $menu->id;
+            $model->fill([
+                'parent_id' => null,
+                'label' => $item['label'],
+                'type' => $item['type'],
+                'page_id' => $item['type'] === 'page' ? $item['page_id'] : null,
+                'entry_id' => $item['type'] === 'entry' ? $item['entry_id'] : null,
+                'url' => $item['type'] === 'url' ? $item['url'] : null,
+                'open_in_new_tab' => $item['open_in_new_tab'] ?? false,
+                'sort_order' => $item['sort_order'] ?? $position,
+            ])->save();
+            $saved[(string) $item['id']] = $model;
+        }
+
+        foreach ($items as $item) {
+            if ($item['parent_id'] !== null) {
+                $saved[(string) $item['id']]->update(['parent_id' => $saved[(string) $item['parent_id']]->id]);
+            }
+        }
+
+        $keep = array_map(fn (MenuItem $item) => $item->id, $saved);
+        $menu->items()->whereNotIn('id', $keep ?: [0])->delete();
+    }
+}

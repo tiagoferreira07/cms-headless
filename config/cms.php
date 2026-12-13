@@ -25,6 +25,11 @@ return [
         'allow_private' => (bool) env('CMS_WEBHOOKS_ALLOW_PRIVATE', false),
     ],
 
+    'pages' => [
+        // Layouts a page can use (resources/views/site/<template>.blade.php). Add more per client.
+        'templates' => ['default'],
+    ],
+
     'media' => [
         'disk' => env('CMS_MEDIA_DISK', 'public'),
         'max_kb' => (int) env('CMS_MEDIA_MAX_KB', 10240),
