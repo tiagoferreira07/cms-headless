@@ -50,7 +50,7 @@ class UserController extends Controller
         ]);
 
         if (isset($data['is_super_admin']) && ! $data['is_super_admin'] && $user->is($request->user())) {
-            abort(422, 'You cannot remove your own super admin rights.');
+            abort(422, 'Não pode retirar os seus próprios direitos de super admin.');
         }
 
         $user->fill($data);
@@ -72,7 +72,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user, Activity $activity): JsonResponse
     {
         $this->requireSuperAdmin($request);
-        abort_if($user->is($request->user()), 422, 'You cannot delete your own account.');
+        abort_if($user->is($request->user()), 422, 'Não pode apagar a sua própria conta.');
 
         $user->tokens()->delete();
         $user->delete();

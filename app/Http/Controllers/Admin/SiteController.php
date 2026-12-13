@@ -47,7 +47,7 @@ class SiteController extends Controller
             // "missing" refuses the key even when it is empty or null.
             'settings' => ['missing'],
         ], [
-            'settings.missing' => 'Change the site settings through /settings.',
+            'settings.missing' => 'As definições do site mudam-se em Definições (/settings).',
         ]);
     }
 }

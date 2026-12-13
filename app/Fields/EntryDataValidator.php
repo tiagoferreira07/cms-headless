@@ -40,7 +40,7 @@ final class EntryDataValidator
                     ->when($ignore, fn ($q) => $q->whereKeyNot($ignore->getKey()))
                     ->exists();
                 if ($taken) {
-                    $v->errors()->add('data.'.$field->handle, "The {$field->label} has already been taken.");
+                    $v->errors()->add('data.'.$field->handle, "Este valor de «{$field->label}» já está a ser usado noutro registo.");
                 }
             }
         });

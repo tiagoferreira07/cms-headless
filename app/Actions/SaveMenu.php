@@ -80,10 +80,10 @@ final class SaveMenu
             $depth = 0;
             for ($id = (string) $item['id']; $id !== null; $id = $parents[$id]) {
                 if (! array_key_exists($id, $parents)) {
-                    throw ValidationException::withMessages(["items.$i.parent_id" => 'The parent item is not in this menu.']);
+                    throw ValidationException::withMessages(["items.$i.parent_id" => 'O item de cima não está neste menu.']);
                 }
                 if (++$depth > self::MAX_DEPTH) {
-                    throw ValidationException::withMessages(["items.$i.parent_id" => 'Menus can have at most '.self::MAX_DEPTH.' levels (or the items form a loop).']);
+                    throw ValidationException::withMessages(["items.$i.parent_id" => 'Um menu pode ter até '.self::MAX_DEPTH.' níveis, e um item não pode ficar dentro de si próprio.']);
                 }
             }
         }

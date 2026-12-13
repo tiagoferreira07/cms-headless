@@ -27,7 +27,7 @@ final class SaveEntry
     public function __invoke(ContentCollection $collection, ?Entry $entry, array $input, ?User $user): Entry
     {
         if (! $entry && $collection->isSingleton() && $collection->entries()->exists()) {
-            throw ValidationException::withMessages(['collection' => 'This singleton already has its entry; update it instead.']);
+            throw ValidationException::withMessages(['collection' => 'Este singleton já tem o seu registo: altere esse registo.']);
         }
 
         $meta = Validator::make($input, [

@@ -44,7 +44,7 @@ class ApiKeyController extends Controller
         return response()->json([
             'api_key' => $key,
             'key' => $plain,
-            'message' => 'Copy this key now. It will not be shown again.',
+            'message' => 'Copie esta chave agora. Não volta a ser mostrada.',
         ], 201);
     }
 

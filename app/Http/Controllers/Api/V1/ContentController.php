@@ -53,7 +53,7 @@ class ContentController extends Controller
 
         if ($collection->isSingleton()) {
             $entry = $query->first();
-            abort_unless($entry, 404, 'This singleton has no published content yet.');
+            abort_unless($entry, 404, 'Este singleton ainda não tem conteúdo publicado.');
 
             return $this->respond($request, ['data' => $presenter->load([$entry])->present($entry)]);
         }

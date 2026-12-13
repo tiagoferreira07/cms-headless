@@ -129,14 +129,14 @@ class CollectionController extends Controller
                 $target = $field['options']['collection'];
                 $exists = $target === $ownHandle || $site->collections()->where('handle', $target)->exists();
                 if (! $exists) {
-                    $errors["fields.$i.options.collection"] = ["No collection with handle \"$target\" in this site."];
+                    $errors["fields.$i.options.collection"] = ["Não há nenhuma coleção com o handle «{$target}» neste site."];
                 }
             }
         }
 
         $slugFrom = $data['settings']['slug_from'] ?? null;
         if ($slugFrom && isset($data['fields']) && ! collect($data['fields'])->contains('handle', $slugFrom)) {
-            $errors['settings.slug_from'] = ['It must be the handle of one of the fields.'];
+            $errors['settings.slug_from'] = ['Tem de ser o handle de um dos campos.'];
         }
 
         if ($errors) {

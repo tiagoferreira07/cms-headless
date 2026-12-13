@@ -59,13 +59,13 @@ final class EntryQuery
     {
         $this->assertKnown($name, $field, 'filter');
         if ($field && in_array($field->type, self::NOT_FILTERABLE, true)) {
-            $this->fail("filter.$name", "Field \"$name\" cannot be filtered.");
+            $this->fail("filter.$name", "O campo «{$name}» não pode ser usado como filtro.");
         }
         if (! in_array($op, self::OPERATORS, true)) {
-            $this->fail("filter.$name", "Unknown operator \"$op\". Use: ".implode(', ', self::OPERATORS).'.');
+            $this->fail("filter.$name", "Operador desconhecido «{$op}». Use: ".implode(', ', self::OPERATORS).'.');
         }
         if (is_array($value)) {
-            $this->fail("filter.$name", 'Filter values must be plain text.');
+            $this->fail("filter.$name", 'O valor de um filtro tem de ser texto simples.');
         }
 
         $column = $field ? 'data->'.$name : $name;
@@ -100,7 +100,7 @@ final class EntryQuery
     private function castValue(?Field $field, mixed $value): mixed
     {
         return match ($field?->type) {
-            'number' => is_numeric($value) ? $value + 0 : $this->fail('filter.'.$field->handle, 'Must be a number.'),
+            'number' => is_numeric($value) ? $value + 0 : $this->fail('filter.'.$field->handle, 'Tem de ser um número.'),
             'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             default => $value,
         };
@@ -117,7 +117,7 @@ final class EntryQuery
     private function assertKnown(string $name, ?Field $field, string $param): void
     {
         if (! $field && ! in_array($name, self::SYSTEM, true)) {
-            $this->fail($param, "Unknown field \"$name\".");
+            $this->fail($param, "Não há nenhum campo «{$name}».");
         }
     }
 

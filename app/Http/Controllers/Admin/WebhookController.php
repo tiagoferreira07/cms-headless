@@ -84,10 +84,10 @@ class WebhookController extends Controller
             'event' => 'ping',
             'occurred_at' => now()->toIso8601String(),
             'site' => ['id' => $site->id, 'slug' => $site->slug],
-            'data' => ['message' => 'Test delivery from the CMS.'],
+            'data' => ['message' => 'Entrega de teste do CMS.'],
         ]);
 
-        return response()->json(['message' => 'Test delivery queued.'], 202);
+        return response()->json(['message' => 'A entrega de teste está na fila.'], 202);
     }
 
     public function deliveries(Request $request, Site $site, Webhook $webhook): JsonResponse

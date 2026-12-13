@@ -3,6 +3,8 @@
 Contrato entre o backend e o painel (editor de páginas). Todas as rotas `/api/admin/*` usam a sessão do painel ou um token Sanctum.
 Papéis: `viewer` só lê; `editor` e `owner` alteram. Um utilizador que não é membro do site recebe 404.
 
+**Erros.** Todas as respostas 4xx (do painel, da API pública e do formulário do site) trazem `message` em português de Portugal (`APP_LOCALE=pt_PT`, traduções em `lang/pt_PT/`). Os 422 trazem também `errors.campo`, com os nomes dos campos do painel ("O campo título é obrigatório."). As mensagens que não são de validação estão em `App\Support\ErrorMessages` (por exemplo, 401 "A sessão terminou. Entre outra vez.", 404 "Não encontrámos o que procura.", 429 "Demasiados pedidos seguidos. Tente outra vez daqui a um minuto.", com `Retry-After`). O painel mostra-as tal como chegam.
+
 ## Componentes
 
 ### `GET /api/admin/blocks`

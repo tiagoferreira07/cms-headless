@@ -34,7 +34,7 @@ class AuthController extends Controller
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             $activity->recordForInstall(null, 'auth.failed', changes: ['email' => mb_substr($credentials['email'], 0, 255)]);
 
-            throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         // The admin panel on this domain gets an httpOnly session cookie, never a token in JavaScript.
@@ -134,7 +134,7 @@ class AuthController extends Controller
             $request->user()->currentAccessToken()->delete();
         }
 
-        return response()->json(['message' => 'Signed out.']);
+        return response()->json(['message' => 'Sessão terminada.']);
     }
 
     /**

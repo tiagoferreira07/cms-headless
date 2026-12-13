@@ -79,6 +79,6 @@ class SiteMemberController extends Controller
         $isOwner = $user->pivot?->role === Role::OWNER;
         $owners = $site->users()->wherePivot('role', Role::OWNER)->count();
 
-        abort_if($isOwner && $newRole !== Role::OWNER && $owners <= 1, 422, 'A site needs at least one owner.');
+        abort_if($isOwner && $newRole !== Role::OWNER && $owners <= 1, 422, 'O site precisa de pelo menos um owner.');
     }
 }

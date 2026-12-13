@@ -117,23 +117,23 @@ final class SavePage
     private function pathFor(Site $site, Page $page, ?Page $parent, string $slug): string
     {
         if ($parent && $page->exists && $this->isSelfOrDescendant($page, $parent)) {
-            throw ValidationException::withMessages(['parent_id' => 'A page cannot be placed inside itself or one of its sub-pages.']);
+            throw ValidationException::withMessages(['parent_id' => 'Uma página não pode ficar dentro de si própria nem de uma das suas subpáginas.']);
         }
         if ($parent?->isHome()) {
-            throw ValidationException::withMessages(['parent_id' => 'The home page cannot have sub-pages.']);
+            throw ValidationException::withMessages(['parent_id' => 'A página inicial não pode ter subpáginas.']);
         }
         if ($slug === '' && $parent) {
-            throw ValidationException::withMessages(['slug' => 'Only a top-level page (the home page) can have an empty slug.']);
+            throw ValidationException::withMessages(['slug' => 'Só a página inicial (uma página de topo) pode ter o endereço vazio.']);
         }
         if (! $parent && in_array($slug, self::RESERVED_SLUGS, true)) {
-            throw ValidationException::withMessages(['slug' => "The address /$slug is reserved by the CMS."]);
+            throw ValidationException::withMessages(['slug' => "O endereço /$slug está reservado pelo CMS."]);
         }
 
         $path = self::joinPath($parent?->path, $slug);
 
         $taken = $site->pages()->where('path', $path)->when($page->exists, fn ($q) => $q->whereKeyNot($page->id))->exists();
         if ($taken) {
-            throw ValidationException::withMessages(['slug' => "Another page already uses the address $path."]);
+            throw ValidationException::withMessages(['slug' => "Outra página já usa o endereço $path."]);
         }
 
         return $path;

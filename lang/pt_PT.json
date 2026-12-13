@@ -1,0 +1,20 @@
+{
+    "The given data was invalid.": "Os dados enviados não são válidos.",
+    "(and :count more error)": "(e mais :count erro)",
+    "(and :count more errors)": "(e mais :count erros)",
+    "Unauthenticated.": "A sessão terminou. Entre outra vez.",
+    "This action is unauthorized.": "Não tem permissão para fazer isto.",
+    "Too Many Attempts.": "Demasiados pedidos seguidos. Espere um pouco e tente outra vez.",
+    "CSRF token mismatch.": "A sessão expirou. Atualize a página e tente outra vez.",
+    "Invalid signature.": "Este link expirou ou não é válido.",
+    "Not found.": "Não encontrámos o que procura.",
+    "Bad request.": "O pedido não é válido.",
+    "Unauthorized": "Sem sessão",
+    "Forbidden": "Acesso negado",
+    "Not Found": "Página não encontrada",
+    "Page Expired": "A página expirou",
+    "Payment Required": "Pagamento necessário",
+    "Too Many Requests": "Demasiados pedidos",
+    "Server Error": "Erro no servidor",
+    "Service Unavailable": "Site em manutenção"
+}

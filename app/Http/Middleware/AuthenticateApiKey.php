@@ -20,7 +20,7 @@ class AuthenticateApiKey
         $key = is_string($plain) && str_starts_with($plain, 'cms_') ? ApiKey::findActive($plain) : null;
 
         if (! $key) {
-            return response()->json(['message' => 'A valid API key is required.'], 401);
+            return response()->json(['message' => 'É precisa uma chave de API válida.'], 401);
         }
 
         if (! $key->allows('read')) {

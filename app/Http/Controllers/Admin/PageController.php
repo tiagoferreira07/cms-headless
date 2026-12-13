@@ -66,7 +66,7 @@ class PageController extends Controller
         $this->authorizeSite($request, $site, Role::EDIT);
 
         if ($page->children()->exists()) {
-            throw ValidationException::withMessages(['page' => 'This page has sub-pages. Move or delete them first.']);
+            throw ValidationException::withMessages(['page' => 'Esta página tem subpáginas. Mova-as ou apague-as primeiro.']);
         }
 
         $page->delete();

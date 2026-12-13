@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\ContactFormController;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ErrorMessages;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,17 +25,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $wantsJson = fn (Request $request) => $request->is('api/*') || $request->expectsJson();
+        $exceptions->shouldRenderJsonWhen($wantsJson);
 
-        // A visitor who left the page open until the session expired: back to the form, with what they wrote,
-        // instead of Laravel's "Page expired" screen.
-        $exceptions->render(function (HttpException $e, Request $request) {
+        // JSON errors (panel, public API, contact form) carry a "message" in Portuguese (App\Support\ErrorMessages).
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) use ($wantsJson) {
+            // A visitor who left the page open until the session expired: back to the form, with what they wrote,
+            // instead of Laravel's "Page expired" screen.
             if ($e->getStatusCode() === 419 && $request->is('formularios/*') && ! $request->expectsJson()) {
                 return ContactFormController::backWithFormError($request, 'A página esteve aberta muito tempo e o envio expirou. Envie outra vez.');
             }
 
-            return null;
+            if (! $wantsJson($request)) {
+                return null;
+            }
+
+            return response()->json(['message' => ErrorMessages::forHttpException($e)], $e->getStatusCode(), $e->getHeaders());
         });
+
+        $exceptions->render(fn (AuthenticationException $e, Request $request) => $wantsJson($request)
+            ? response()->json(['message' => ErrorMessages::BY_STATUS[401]], 401)
+            : null);
     })->create();
