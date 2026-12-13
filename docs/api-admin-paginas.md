@@ -158,6 +158,46 @@ Base: `/api/admin/sites/{site}/menus`
 - Tipo novo `color`: `#rrggbb` (guardado em minúsculas). Erros 422 em `values.campo`.
 - Grupos: `identity`, `contacts`, `social`, `seo`. Declarados em `app/Settings/SiteSettings.php`.
 
+## Mensagens do formulário de contacto
+
+### No site: `POST /formularios/contacto`
+
+É para onde envia o componente "Formulário de contacto" (`contact-form`). Rota web, com CSRF; funciona sem JavaScript.
+
+| Campo | Regras |
+| --- | --- |
+| `name` | obrigatório, até 200 caracteres |
+| `email` | obrigatório, email, até 255 |
+| `message` | obrigatório, até 5000 |
+| `website` | isco: fica escondido e as pessoas deixam-no vazio. Se vier preenchido, a resposta é a de um envio certo, mas nada é gravado nem enviado |
+
+- Grava em `form_submissions`: `form` = `contacto`, `data` = `{ name, email, message }` e `ip_hash` (HMAC-SHA256 do IP com a `APP_KEY`; o IP nunca é guardado).
+- Avisa por email o endereço `email` das Definições (Contactos), se existir, numa notificação em fila (precisa do worker). "Responder" no email responde a quem escreveu.
+- Limite: 5 envios por minuto por IP.
+- Pedido normal: volta à página de onde veio, no formulário (`#contacto`). Correu bem: o componente mostra a sua "Mensagem de sucesso" (`success_message`) em vez do formulário. Erros: aparecem por baixo de cada campo, com o que a pessoa escreveu (saco de erros `contacto`). Demasiados envios, ou a página aberta tanto tempo que a sessão expirou: uma mensagem por cima do formulário.
+- Pedido JSON (`Accept: application/json`): `201 { "message": "Obrigado! A sua mensagem foi enviada." }`, `422` com os erros, ou `429 { message }`.
+- Na pré-visualização do editor o botão fica desligado e o formulário não mostra mensagens.
+
+### No painel
+
+Base: `/api/admin/sites/{site}/submissions`
+
+| Método e rota | Papel | O que faz |
+| --- | --- | --- |
+| `GET /submissions?status=unread\|all&page=N` | viewer | Lista paginada (25 por página), mais recentes primeiro. `status` por omissão: `all` |
+| `PATCH /submissions/{submission}` | editor | `{ "read": true }` ou `{ "read": false }`; devolve a mensagem |
+| `DELETE /submissions/{submission}` | editor | Apaga de vez (204) |
+
+```json
+{ "data": [ { "id": 12, "form": "contacto",
+    "data": { "name": "Ana Silva", "email": "ana@exemplo.pt", "message": "Olá! Queria um orçamento." },
+    "read_at": null, "created_at": "2026-12-13T10:00:00.000000Z" } ],
+  "current_page": 1, "last_page": 1, "per_page": 25, "total": 1, "unread_count": 1, … }
+```
+
+- `unread_count` conta todas as mensagens por ler do site, seja qual for o filtro (para o número ao lado de "Mensagens").
+- Marcar outra vez como lida mantém a hora em que foi lida pela primeira vez.
+
 ## Histórico de atividade
 
 `GET /api/admin/sites/{site}/activity?subject_type=page&subject_id=<id>&user_id=&per_page=25` (viewer), paginado, mais recente primeiro:

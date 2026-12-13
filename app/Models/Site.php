@@ -78,7 +78,8 @@ class Site extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
-    public function formSubmissions(): HasMany
+    /** Messages sent through the site's forms (the contact form). */
+    public function submissions(): HasMany
     {
         return $this->hasMany(FormSubmission::class);
     }

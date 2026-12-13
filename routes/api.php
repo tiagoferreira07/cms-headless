@@ -64,6 +64,9 @@ Route::prefix('admin')->group(function () {
             Route::post('pages/{page}/revisions/{revision}/restore', [Admin\PageController::class, 'restore']);
             Route::apiResource('menus', Admin\MenuController::class);
             Route::get('activity', [Admin\ActivityController::class, 'index']);
+            Route::get('submissions', [Admin\FormSubmissionController::class, 'index']);
+            Route::patch('submissions/{submission}', [Admin\FormSubmissionController::class, 'update']);
+            Route::delete('submissions/{submission}', [Admin\FormSubmissionController::class, 'destroy']);
             Route::get('settings', [Admin\SiteSettingsController::class, 'show']);
             Route::patch('settings', [Admin\SiteSettingsController::class, 'update']);
 
