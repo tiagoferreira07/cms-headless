@@ -14,7 +14,7 @@ Hoje a base tem coleções com campos tipados, registos com revisões e agendame
 
 | Tema | Decisão | Origem |
 | --- | --- | --- |
-| Base de dados | PostgreSQL 17 instalado com Homebrew no Mac, vista no DBeaver. O CI testa SQLite e PostgreSQL. | Tiago |
+| Base de dados | PostgreSQL 17 também em desenvolvimento local, vista num cliente gráfico (DBeaver). O CI testa SQLite e PostgreSQL. | Tiago |
 | Dados de cada cliente | Cada projeto tem a sua base de dados e o seu utilizador PostgreSQL, com o nome do projeto (ex.: `padaria_silva`). Nada é partilhado entre clientes nem com a base de demonstração. | Tiago |
 | Site de cada cliente | Blade dentro do mesmo projeto Laravel: CMS e site são um só projeto por cliente. A API pública fica para casos especiais. | Tiago |
 | Sites por instalação | Um só. A tabela `sites` fica com uma linha e a API não cria nem apaga sites. | PR 3 |
@@ -35,7 +35,7 @@ Hoje a base tem coleções com campos tipados, registos com revisões e agendame
 2. Trabalha de forma independente. As decisões técnicas tomam-se sem perguntar, seguindo `docs/ARQUITETURA.md`.
 3. Pergunta ao Tiago **só** antes de:
    - fazer merge no `main`;
-   - instalar software no Mac dele, ou acrescentar dependências ao projeto (Composer ou npm);
+   - instalar software no computador dele, ou acrescentar dependências ao projeto (Composer ou npm);
    - uma escolha que muda o produto.
 4. **Todo o código passa pela revisão de código.** Nenhum PR é proposto ao Tiago para merge sem a aprovação do subagente `revisor-de-codigo`. Os PRs são abertos com a conta do Tiago, por isso o GitHub não deixa usar "Approve": a revisão é um comentário que começa por "✅ Aprovado" ou "🔴 Alterações pedidas", com a etiqueta `review: aprovado` ou `review: alterações pedidas`.
 5. Uma tarefa, um ramo e um PR, sempre a partir do `main` atualizado. Nunca trabalhes diretamente no `main`.
@@ -96,14 +96,13 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 - O documento pede Form Requests, API Resources e Policies, mas os controladores usam a convenção `authorizeSite`. O arquiteto decide e atualiza o documento.
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
-- `README.md` e a secção 1 de `NOVO-CLIENTE.md` ainda mandam ver os dados em SQLite e TablePlus; o Tiago usa PostgreSQL e DBeaver.
+- `README.md` e a secção 1 de `NOVO-CLIENTE.md` ainda mandam ver os dados em SQLite e TablePlus; o desenvolvimento local já usa PostgreSQL e DBeaver.
 
-## Mac do Tiago
+## Ambiente local
 
-- macOS em Apple Silicon, **sem Docker**. Node 22 com nvm. Projeto em `~/Documents/cms-headless`.
-- PostgreSQL 17 do Homebrew em `127.0.0.1:5432`, base de dados `cms_headless`, utilizador `cms` (palavra-passe no `.env`). No DBeaver há a ligação "CMS Headless (PostgreSQL)".
-- O Laravel corre com `php artisan serve` em http://localhost:8000; painel em `/admin` com `admin@example.test` / `password`.
-- Skills instaladas no Claude Code do Tiago: `frontend-design` (Anthropic), `web-design-guidelines` (Vercel) e `find-skills` (Vercel).
+- Desenvolvimento sem Docker: PHP 8.4, Composer, Node 22 e PostgreSQL 17, com a ligação à base de dados no `.env`.
+- O Laravel corre com `php artisan serve` em http://localhost:8000; painel em `/admin` com `admin@example.test` / `password` (dados de demonstração).
+- Os detalhes de cada computador (pasta, base de dados, ferramentas e skills instaladas) ficam em `docs/LOCAL.md`, que está no `.gitignore` e nunca vai para o GitHub. Se existir, lê-o.
 
 ## Comandos
 
@@ -112,7 +111,7 @@ php artisan serve                  # site em http://localhost:8000, painel em /a
 npm run dev                        # painel com recarregamento (ou npm run build)
 php artisan migrate                # depois de puxar migrações novas
 composer run demo                  # APAGA a base de dados local e recarrega a demonstração
-php artisan test --compact         # testes (SQLite em memória, não mexe na base cms_headless)
+php artisan test --compact         # testes (SQLite em memória, não mexe na base local)
 vendor/bin/pint --dirty            # formatação antes de cada commit
 php artisan cms:novo-cliente "Padaria Silva" --seed
 ```

@@ -5,9 +5,10 @@ Lê o resumo do projeto no início de cada sessão: @docs/PROJETO.md
 O plano completo, com o modelo de dados e as tarefas, está em `docs/ARQUITETURA.md`. As regras mais importantes:
 
 - Responde sempre em português de Portugal.
-- Trabalha de forma independente. Pergunta ao Tiago só antes de fazer merge no `main`, de instalar software no Mac dele (ou acrescentar dependências ao projeto) ou de uma escolha que muda o produto.
+- Trabalha de forma independente. Pergunta ao Tiago só antes de fazer merge no `main`, de instalar software no computador dele (ou acrescentar dependências ao projeto) ou de uma escolha que muda o produto.
 - Nenhum PR é proposto ao Tiago para merge sem a aprovação do subagente `revisor-de-codigo`.
 - Cada papel da equipa é um subagente em `.claude/agents/`; a sessão principal faz de gestor de projeto.
+- Se existir `docs/LOCAL.md` (fora do Git), lê-o: tem os detalhes deste computador.
 
 <laravel-boost-guidelines>
 === foundation rules ===

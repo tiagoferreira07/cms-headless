@@ -23,7 +23,7 @@ Princípios de arquitetura:
 1. **Os componentes vivem no código**, não na base de dados. Cada componente é uma classe PHP (os campos) e uma view Blade (o aspeto). Assim o design de cada cliente é só trocar views e acrescentar componentes.
 2. **A pré-visualização usa as mesmas views que o site público**. O que se vê no editor é exatamente o que o visitante vai ver.
 3. **Uma só fonte de validação**: os campos dos componentes usam os mesmos tipos e validadores que os campos das coleções (`FieldTypes`).
-4. **Funciona igual em SQLite e PostgreSQL**: PostgreSQL no Mac do Tiago (Homebrew) e em produção; o CI testa também SQLite.
+4. **Funciona igual em SQLite e PostgreSQL**: PostgreSQL em desenvolvimento local e em produção; o CI testa também SQLite.
 
 ## Modelo de dados
 
@@ -63,7 +63,7 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 - **Sem tabela de componentes**: a lista de componentes vem do código (secção seguinte), por isso cada cliente pode ter componentes diferentes sem migrações.
 - **Fase 2** (só se um cliente pedir): `redirects` (from\_path, to\_path, status\_code) e pastas de ficheiros (`media_folders`).
 
-**Ver a base de dados.** No Mac, o PostgreSQL corre instalado com Homebrew e vê-se no DBeaver (gratuito), ligando a localhost:5432 com os dados do ficheiro .env. O HeidiSQL só existe para Windows. A tarefa da base de dados fecha quando o Tiago abrir o DBeaver e vir as tabelas com os dados de demonstração.
+**Ver a base de dados.** Em desenvolvimento, o PostgreSQL corre localmente e vê-se no DBeaver (gratuito), com os dados de ligação do ficheiro .env. O HeidiSQL só existe para Windows. A tarefa da base de dados fecha quando o Tiago abrir o DBeaver e vir as tabelas com os dados de demonstração.
 
 **Uma base de dados por cliente.** Cada projeto de cliente tem a sua própria base de dados PostgreSQL e o seu próprio utilizador, com o nome do projeto (por exemplo `padaria_silva`, utilizador `padaria_silva`). Nenhum cliente partilha base de dados, utilizador ou ficheiros com outro, nem com a base de demonstração (`cms_base`). O utilizador de cada cliente só tem acesso à sua base de dados.
 
@@ -192,7 +192,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | DB1 | Base de dados | Migrações de pages, page\_revisions, menus, menu\_items, activity\_log, form\_submissions | PR 3 fundido | 1 | Feito (PR 7) |
 | DB2 | Base de dados | Modelos, relações e factories (Page, PageRevision, Menu, MenuItem, ActivityLog, FormSubmission) | DB1 | 1 | Feito (PR 7) |
 | DB3 | Base de dados | Seeder de demonstração: 5 páginas com componentes, menu do topo e do rodapé, definições do site | DB2, B1 | 2 | Por fazer |
-| DB4 | Base de dados | Ligar o .env ao PostgreSQL local, correr migrações e seeders, e guia curto para ver a base no DBeaver; fecha quando o Tiago vir as tabelas | DB3 | 2 | Feito: PostgreSQL no Mac, Tiago viu as tabelas no DBeaver |
+| DB4 | Base de dados | Ligar o .env ao PostgreSQL local, correr migrações e seeders, e guia curto para ver a base no DBeaver; fecha quando o Tiago vir as tabelas | DB3 | 2 | Feito: PostgreSQL local, Tiago viu as tabelas no DBeaver |
 | B1 | Backend | Registo de componentes, tipo `repeater`, 10 componentes base (só campos) | PR 3 fundido | 1 | Feito (PR 7) |
 | B2 | Backend | API de páginas com revisões, publicação e agendamento | DB2, B1 | 2 | Feito (PR 7) |
 | B3 | Backend | Pré-visualização (token, rota, desenho do rascunho) | B2, F1 | 3 | Feito (PR 7) |
@@ -221,7 +221,7 @@ Cinco decisões mudam o plano; cada uma tem uma recomendação, que é o que a e
 | 1 | Site de cada cliente (decidido): Blade dentro do mesmo projeto Laravel | Blade no mesmo projeto | Um só projeto por cliente, pré-visualização mais simples e alojamento mais barato; a API continua disponível para casos especiais | Decidido: Blade |
 | 2 | Componentes definidos no código, ou criados pelo cliente no painel | No código | Cada componente precisa de HTML e CSS do design; no painel o cliente só escolhe e preenche | Segue-se a recomendação até o Tiago dizer o contrário |
 | 3 | Instalar Playwright (testes ponta a ponta) como dependência de desenvolvimento | Sim | É a única forma de testar a pré-visualização ao vivo de forma automática | Por decidir (pedir ao Tiago antes de instalar) |
-| 4 | Base de dados no Mac (decidido): PostgreSQL local via Homebrew, visto no DBeaver | PostgreSQL | Escolha do Tiago; o mesmo motor que em produção | Decidido: PostgreSQL |
+| 4 | Base de dados local (decidido): PostgreSQL, visto no DBeaver | PostgreSQL | Escolha do Tiago; o mesmo motor que em produção | Decidido: PostgreSQL |
 | 5 | Sites de referência para o design base | Recebidas: apple.com/pt, vercel.com, landonorris.com (com poucas animações) | O front-end está parado à espera disto e de F1 | Recebidas |
 
 Decisões do Tiago depois do documento: B11 (imagens em vários tamanhos e S3) fica parado; o backoffice usa o visual do PR 6 com modo escuro; nenhum PR é proposto para merge sem a aprovação da revisão de código.

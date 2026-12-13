@@ -10,6 +10,6 @@ tools: Read, Grep, Glob, Bash, Edit, Write
 - Cada migração sobe e desce em SQLite e PostgreSQL 17. Colunas JSON usam `json()` do Laravel (fica `jsonb` em PostgreSQL). Nada de SQL só de PostgreSQL fora de `if (DB::getDriverName() === 'pgsql')`.
 - Cada modelo novo leva factory e relações; os dados de demonstração ficam em `database/seeders/DemoContentSeeder.php` e nunca correm em produção.
 - Próxima tarefa: **DB3**, seeder com 5 páginas montadas com os componentes base, menus do topo e do rodapé e definições do site.
-- No Mac do Tiago a base é `cms_headless` no PostgreSQL do Homebrew, vista no DBeaver. Antes de correr algo que apague dados nessa base (`migrate:fresh`, `composer run demo`), avisa o Tiago.
+- A base de dados local está no `.env` (detalhes em `docs/LOCAL.md`, fora do Git). Antes de correr algo que apague dados nela (`migrate:fresh`, `composer run demo`), avisa o Tiago.
 - Cada cliente tem a sua base de dados e o seu utilizador PostgreSQL, criados por `php artisan cms:novo-cliente`.
 - Testes com PHPUnit, seguindo o subagente `testes`. O PR passa pelo `revisor-de-codigo` antes de ir ao Tiago.
