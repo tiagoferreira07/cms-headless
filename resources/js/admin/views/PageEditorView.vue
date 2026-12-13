@@ -778,7 +778,7 @@ async function remove() {
         return;
     }
     const online = live.value ? ' Sai do site de imediato.' : '';
-    if (!window.confirm(`Apagar a página «${page.value.title}»?${online}`)) {
+    if (!window.confirm(`Apagar a página «${page.value.title}»?${online} Fica no Caixote, de onde a pode repor.`)) {
         return;
     }
     busy.value = true;

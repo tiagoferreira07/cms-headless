@@ -258,7 +258,7 @@ async function remove(page) {
         return;
     }
     const live = isLive(page) ? ' Sai do site de imediato.' : '';
-    if (!window.confirm(`Apagar a página «${page.title}»?${live}`)) {
+    if (!window.confirm(`Apagar a página «${page.title}»?${live} Fica no Caixote, de onde a pode repor.`)) {
         return;
     }
     busy.value = true;
