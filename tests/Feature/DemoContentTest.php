@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Blocks\BlockRegistry;
+use App\Models\ApiKey;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Site;
@@ -66,6 +67,48 @@ class DemoContentTest extends TestCase
         }
         $this->assertStringEndsWith('.example', $settings['email']);
         $this->assertTrue($this->site->media()->whereKey($settings['seo_image'])->exists());
+    }
+
+    public function test_a_visitor_can_go_through_every_published_page_and_the_sitemap(): void
+    {
+        $published = $this->site->pages()->published()->get();
+        $hero = Media::find($this->site->pages()->firstWhere('path', '/')->blocks[0]['data']['image']);
+
+        foreach ($published as $page) {
+            $this->get($page->path)->assertOk()
+                ->assertViewIs('site.default')
+                ->assertSee('href="'.url('/servicos/sites').'"', false)
+                ->assertDontSee(url('/servicos/formacao'))
+                ->assertSee('ola@oficinanorte.example');
+        }
+        $this->get('/')->assertSee($hero->url())->assertSee('Encomendas de pão feitas na véspera');
+        $this->get('/trabalhos')->assertSee('Identidade para um festival de música à beira-rio');
+        $this->get('/contactos')->assertSee('action="'.route('forms.contact').'"', false);
+        $this->get('/recrutamento')->assertNotFound();
+        $this->get('/servicos/formacao')->assertNotFound();
+
+        $sitemap = $this->get('/sitemap.xml')->assertOk()->getContent();
+        foreach ($published as $page) {
+            $this->assertStringContainsString('<loc>'.url($page->path).'</loc>', $sitemap);
+        }
+        $this->assertSame($published->count(), substr_count($sitemap, '<loc>'));
+    }
+
+    public function test_an_api_client_reads_the_home_page_and_the_header_menu(): void
+    {
+        [, $key] = ApiKey::generate($this->site, 'Teste', ['read']);
+
+        // Encoded like real clients send it: the test client would cut a bare trailing "/" from the URL.
+        $this->withToken($key)->getJson('/api/v1/pages?'.http_build_query(['path' => '/']))->assertOk()
+            ->assertJsonPath('data.title', 'Início')
+            ->assertJsonPath('data.blocks.0.type', 'hero')
+            ->assertJsonPath('data.blocks.0.data.image.mime_type', 'image/png');
+
+        $this->withToken($key)->getJson('/api/v1/menus/topo')->assertOk()
+            ->assertJsonPath('data.items.0.label', 'Serviços')
+            ->assertJsonPath('data.items.0.children.0.url', url('/servicos/sites'))
+            ->assertJsonCount(1, 'data.items.0.children')
+            ->assertJsonCount(4, 'data.items');
     }
 
     public function test_the_images_are_png_files_of_the_media_library_on_the_configured_disk(): void
