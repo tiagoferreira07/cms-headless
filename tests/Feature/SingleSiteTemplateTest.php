@@ -120,24 +120,13 @@ class SingleSiteTemplateTest extends TestCase
         $this->assertTrue($site->users()->where('email', 'dono@example.test')->exists());
     }
 
-    public function test_the_demo_website_shows_published_content_only(): void
+    public function test_the_root_answers_with_the_notice_before_the_site_exists(): void
     {
-        $site = $this->makeSite();
-        $projects = $this->makeCollection($site, 'projetos', [
-            ['handle' => 'titulo', 'label' => 'Título', 'type' => 'text', 'is_required' => true],
-        ]);
-        $projects->update(['settings' => ['slug_from' => 'titulo']]);
-        $this->makeEntry($projects, ['titulo' => 'Projeto <b>publicado</b>']);
-        $this->makeEntry($projects, ['titulo' => 'Projeto em rascunho'], 'draft');
+        config(['cms.site.name' => 'Padaria Central']);
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('Projeto &lt;b&gt;publicado&lt;/b&gt;', false)
-            ->assertDontSee('Projeto em rascunho');
-    }
-
-    public function test_the_demo_website_works_before_any_content_exists(): void
-    {
-        $this->get('/')->assertOk()->assertSee('Ainda não há nada publicado.');
+        $this->get('/')->assertOk()
+            ->assertSee('<title>Padaria Central</title>', false)
+            ->assertSee('Este site ainda não tem página inicial.');
+        $this->assertDatabaseCount('sites', 0);
     }
 }

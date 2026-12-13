@@ -14,18 +14,19 @@ composer run demo      # apaga a base de dados local e carrega os dados de demon
 php artisan serve
 ```
 
-Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080.
+Abre http://localhost:8000 (o site de demonstração, montado com páginas) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080.
 
 No fim, o terminal mostra a palavra-passe dos dois utilizadores de demonstração. É aleatória e muda sempre que carregas a demonstração. Se preferires uma fixa (por exemplo, para uma demonstração online que o cliente vai abrir várias vezes), escreve-a em `CMS_DEMO_PASSWORD` no `.env` antes do `composer run demo`. Nunca uses `password` nem outra palavra-passe fácil numa demonstração online.
 
 Um percurso que funciona bem:
 
-1. No site, mostra as secções: página inicial, projetos, equipa, artigos e contactos.
-2. Entra no painel como `admin@example.test`, com a palavra-passe do terminal, e muda o título da **Página inicial**, grava e atualiza o site.
-3. Abre **Artigos**: há um rascunho que não aparece no site até ser publicado. Mostra o histórico de revisões.
-4. Em **Coleções**, cria um tipo de conteúdo novo ("Serviços", "Menu", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
-5. Entra como `editor@example.test` (a palavra-passe é a mesma) para mostrar o que um funcionário do cliente pode e não pode fazer.
-6. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
+1. No site, percorre as páginas pelo menu: Início, Serviços (com o submenu), Trabalhos, Sobre e Contactos. Em Contactos, envia uma mensagem pelo formulário.
+2. Entra no painel como `admin@example.test`, com a palavra-passe do terminal. Em **Páginas**, abre o **Início**, muda o título do primeiro componente e mostra a pré-visualização ao vivo; publica e atualiza o site.
+3. Ainda em **Páginas**, mostra o rascunho (**Recrutamento**), que não aparece no site, e a página agendada (**Formação**), que entra sozinha no submenu de Serviços na data marcada. Mostra o histórico de revisões.
+4. Abre **Menus** e **Definições** (contactos, redes sociais, SEO), e a mensagem que chegou pelo formulário.
+5. Em **Coleções**, cria um tipo de conteúdo novo ("Menu do dia", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
+6. Entra como `editor@example.test` (a palavra-passe é a mesma) para mostrar o que um funcionário do cliente pode e não pode fazer.
+7. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
 
 ## 2. Criar o projeto do cliente
 
@@ -69,14 +70,14 @@ Com Docker, usa `./docker/setup.sh`: escreve no `.env` uma palavra-passe aleató
 
 ## 4. Adaptar o conteúdo
 
-- **No painel**, em **Coleções**, cria e muda os tipos de conteúdo do cliente. Apaga as coleções de demonstração que não servirem.
-- **Nos dados de demonstração**, se quiseres que `./docker/setup.sh --fresh` já mostre o conteúdo do cliente, muda `database/seeders/DemoContentSeeder.php`: é lá que estão as coleções, os campos e os registos de exemplo.
+- **No painel**, monta as páginas do cliente em **Páginas**, os menus em **Menus** e os contactos em **Definições**. Em **Coleções**, cria e muda os tipos de conteúdo do cliente. Apaga as páginas e coleções de demonstração que não servirem.
+- **Nos dados de demonstração**, se quiseres que `./docker/setup.sh --fresh` já mostre o conteúdo do cliente, muda `database/seeders/DemoContentSeeder.php`: é lá que estão as páginas, os menus, as definições, as coleções e os registos de exemplo.
 
 ## 5. Fazer o design
 
 Tens duas formas. Escolhe uma por cliente.
 
-**A. No próprio CMS (mais simples).** O site em `/` é o ficheiro `resources/views/demo.blade.php`, com Tailwind. Os dados chegam já prontos do `app/Http/Controllers/DemoSiteController.php`. Substitui o HTML pelo design do cliente, e acrescenta páginas novas em `routes/web.php` se precisares. Um só servidor para tudo.
+**A. No próprio CMS (mais simples).** O site são as páginas publicadas no painel, desenhadas com o layout `resources/views/site/default.blade.php` e uma view por componente em `resources/views/blocks/`, com Tailwind. Muda o layout e as views para o design do cliente e, se ele precisar de um componente novo, cria a classe em `app/Blocks/` e a sua view. Enquanto não houver página inicial publicada, `/` mostra só um aviso simples. Um só servidor para tudo.
 
 **B. Frontend separado (Next.js, Astro, Nuxt…).** O CMS serve só o painel e a API, e o site vive noutro projeto. Cria uma chave em **Chaves de API** e usa o SDK:
 
@@ -84,8 +85,10 @@ Tens duas formas. Escolhe uma por cliente.
 import { createClient } from '@cms-headless/client';
 
 const cms = createClient({ url: 'https://cms.padariacentral.pt', apiKey: process.env.CMS_API_KEY });
-const { data: projetos } = await cms.list('projetos', { sort: '-ano' });
-const contactos = await cms.single('contactos');
+const inicio = await cms.page('/');
+const menu = await cms.menu('topo');
+const definicoes = await cms.settings();
+const { data: trabalhos } = await cms.list('trabalhos', { sort: '-ano' });
 ```
 
 Se o site for estático (Vercel, Netlify), cria um **Webhook** no painel para o reconstruir sempre que o conteúdo mudar.

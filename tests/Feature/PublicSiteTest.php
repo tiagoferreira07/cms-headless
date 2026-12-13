@@ -58,14 +58,20 @@ class PublicSiteTest extends TestCase
         $this->get('/nao-existe')->assertNotFound();
     }
 
-    public function test_the_home_page_replaces_the_demo_once_it_is_published(): void
+    public function test_until_the_home_page_is_published_the_root_shows_a_notice_search_engines_leave_out(): void
     {
-        $this->get('/')->assertOk()->assertViewIs('demo');
+        $this->page(['title' => 'Início', 'slug' => '', 'blocks' => [['type' => 'text', 'data' => ['body' => '<p>Bem-vindos</p>']]]]);
 
-        $this->page(['title' => 'Início', 'slug' => '', 'status' => 'published',
-            'blocks' => [['type' => 'text', 'data' => ['body' => '<p>Bem-vindos</p>']]]]);
+        $this->get('/')->assertOk()
+            ->assertViewIs('no-home-page')
+            ->assertSee('Este site ainda não tem página inicial.')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertDontSee('Bem-vindos');
 
-        $this->get('/')->assertOk()->assertViewIs('site.default')->assertSee('Bem-vindos');
+        $this->site->pages()->sole()->update(['status' => 'published', 'published_at' => now()]);
+
+        $this->get('/')->assertOk()->assertViewIs('site.default')->assertSee('Bem-vindos')->assertHeaderMissing('X-Robots-Tag');
     }
 
     public function test_a_stored_social_link_that_is_not_a_web_address_is_never_shown(): void

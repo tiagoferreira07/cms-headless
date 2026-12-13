@@ -2,7 +2,7 @@
 
 CMS headless em Laravel, feito para servir de **base para cada cliente**. Mostras esta base ao cliente, depois copias o repositório para um projeto só dele e fazes o design à medida. Cada cliente tem o seu código, a sua base de dados e o seu servidor.
 
-Cada instalação tem um site, com coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. O site de demonstração em `/` mostra esse conteúdo, e qualquer outro frontend (HTML/JS, React, Next.js, Vue…) lê-o pela API.
+Cada instalação tem um site, com páginas montadas com componentes, menus, definições, coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. O site público em `/` mostra as páginas publicadas, e qualquer outro frontend (HTML/JS, React, Next.js, Vue…) lê o mesmo conteúdo pela API.
 
 Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
@@ -86,14 +86,17 @@ npm run build      # ou "npm run dev" enquanto desenvolves
 
 O painel entra com um cookie de sessão (httpOnly), por isso nunca há tokens guardados no browser. Os tokens Sanctum continuam disponíveis para scripts e integrações.
 
-O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções:
+O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções nem páginas:
 
-- o site, com o nome de `CMS_SITE_NAME` (ou `APP_NAME`);
+- o site do estúdio fictício **Oficina Norte**, ou com o nome de `CMS_SITE_NAME`;
 - o admin `admin@example.test` e a editora `editor@example.test`, com a mesma palavra-passe. Se definires `CMS_DEMO_PASSWORD` no `.env`, é essa. Se não, é aleatória e aparece uma só vez no terminal, por isso muda sempre que a demonstração é carregada de novo. Assim, uma demonstração posta online nunca fica com uma palavra-passe que toda a gente conhece;
-- as coleções **Página inicial** e **Contactos** (registo único), **Projetos**, **Equipa** e **Artigos** (com um autor da equipa e um rascunho), com imagens de exemplo;
+- as páginas **Início**, **Serviços** (com a subpágina **Sites e lojas online**), **Trabalhos**, **Sobre** e **Contactos**, publicadas e montadas com todos os componentes; uma página agendada (**Formação**, para a semana seguinte) e uma em rascunho (**Recrutamento**);
+- os menus `topo` (com um submenu em Serviços) e `rodape`, e as **Definições** preenchidas (contactos, redes sociais e SEO por omissão; o email usa um domínio `.example`, para que as mensagens de uma demonstração online nunca cheguem a uma caixa real);
+- as coleções **Trabalhos**, **Equipa** e **Notícias** (com um autor da equipa e um rascunho), que as páginas e a API leem;
+- imagens de exemplo (cartazes geométricos desenhados em PHP, sem GD), guardadas na biblioteca de ficheiros;
 - uma chave de API, que aparece no terminal.
 
-O conteúdo de demonstração está em `database/seeders/DemoContentSeeder.php`. É só dados: podes mudá-lo ou apagá-lo à vontade.
+O conteúdo de demonstração está em `database/seeders/DemoContentSeeder.php`. É só dados: podes mudá-lo ou apagá-lo à vontade. Sem página inicial publicada (por exemplo, numa instalação sem `--seed`), `/` mostra só o aviso "Este site ainda não tem página inicial.", que os motores de pesquisa ignoram.
 
 Em produção, cria o primeiro admin assim (se o site ainda não existir, é criado nesse momento):
 
@@ -258,8 +261,9 @@ const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, so
 ## Estrutura
 
 ```
-app/Http/Controllers/DemoSiteController.php   site de demonstração em "/"
-resources/views/demo.blade.php       o design do site de demonstração (substitui-o pelo do cliente)
+app/Http/Controllers/SitePageController.php   site público: as páginas publicadas, pelo endereço
+resources/views/site/default.blade.php   layout das páginas (substitui-o pelo design do cliente)
+resources/views/blocks/              uma view por componente (app/Blocks/)
 database/seeders/                    dados de demonstração
 docker/setup.sh                      arranque num só comando
 app/

@@ -315,7 +315,7 @@ Início de sessão, "esqueci-me da palavra-passe" e "redefinir": no máximo 5 pe
 
 ## Site público e API pública
 
-O site em Blade mostra cada página publicada no seu caminho (`GET /servicos/web`), com o layout `resources/views/site/<template>.blade.php`, os menus `topo` e `rodape` e as definições do site. Rascunhos, páginas agendadas e caminhos desconhecidos dão 404. Enquanto não houver página inicial publicada, `/` mostra o site de demonstração.
+O site em Blade mostra cada página publicada no seu caminho (`GET /servicos/web`), com o layout `resources/views/site/<template>.blade.php`, os menus `topo` e `rodape` e as definições do site. Rascunhos, páginas agendadas e caminhos desconhecidos dão 404. Enquanto não houver página inicial publicada, `/` mostra só o aviso "Este site ainda não tem página inicial." (estado 200, `noindex`).
 
 Para os motores de busca:
 

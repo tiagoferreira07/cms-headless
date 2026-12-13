@@ -19,6 +19,6 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 // The admin panel is a Vue app; Vue Router handles every path under /admin.
 Route::view('/admin/{path?}', 'admin')->where('path', '.*')->name('admin');
 
-// The client's site: published pages by path. "/" shows the demo website until a home page is published.
+// The client's site: published pages by path. "/" shows a plain notice until a home page is published.
 Route::get('/', SitePageController::class)->name('home');
 Route::fallback(SitePageController::class)->name('page');
