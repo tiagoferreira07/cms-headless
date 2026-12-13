@@ -2,7 +2,7 @@
 
 12 de dezembro de 2026 · Tiago
 
-> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 12 de dezembro de 2026. A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
+> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 13 de dezembro de 2026. A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
 
 ## Visão geral
 
@@ -196,12 +196,12 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | B1 | Backend | Registo de componentes, tipo `repeater`, 10 componentes base (só campos) | PR 3 fundido | 1 | Feito (PR 7) |
 | B2 | Backend | API de páginas com revisões, publicação e agendamento | DB2, B1 | 2 | Feito (PR 7) |
 | B3 | Backend | Pré-visualização (token, rota, desenho do rascunho) | B2, F1 | 3 | Feito (PR 7) |
-| B4–B5 | Backend | Site público por caminho e API pública de páginas, menus, definições; SDK | B2, B6, B7 | 3 | Por fazer (próximas do backend) |
+| B4–B5 | Backend | Site público por caminho e API pública de páginas, menus, definições; SDK | B2, B6, B7 | 3 | Feito (PR 8) |
 | B6–B8 | Backend | Menus, definições do site, histórico de atividade | DB2 | 2 | Feito (PR 7) |
-| D1 | Design backoffice | Peças base da interface (`components/ui`) e nova barra lateral | PR 3 fundido | 1 | Feito (PR 6, à espera de merge) |
-| D2 | Design backoffice | Ecrãs Páginas (árvore), Menus e Definições, primeiro com dados falsos | D1 | 2 | Feito (PR 6, à espera de merge) |
-| D3 | Design backoffice | Editor de página: estrutura, catálogo, formulário dinâmico, desfazer | D1, B1 | 2 | Feito (PR 6, à espera de merge) |
-| D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Por fazer (o PR 7 já está no main) |
+| D1 | Design backoffice | Peças base da interface (`components/ui`) e nova barra lateral | PR 3 fundido | 1 | Feito (PR 6) |
+| D2 | Design backoffice | Ecrãs Páginas (árvore), Menus e Definições, primeiro com dados falsos | D1 | 2 | Feito (PR 6) |
+| D3 | Design backoffice | Editor de página: estrutura, catálogo, formulário dinâmico, desfazer | D1, B1 | 2 | Feito (PR 6) |
+| D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Por fazer: retirar os dados falsos do editor e confirmá-lo com a API real |
 | T1 | Testes | Plano de testes e revisão dos testes atuais; base para CI do PR 1 | nenhuma | 1 | Feito (PR 5) |
 | T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo |
 | T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | À espera de D4 e da decisão 3 |

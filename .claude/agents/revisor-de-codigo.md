@@ -16,7 +16,7 @@ tools: Read, Grep, Glob, Bash
    - SQL só de PostgreSQL fora de `if (DB::getDriverName() === 'pgsql')`, migrações que não descem;
    - quebras do contrato da API ou de decisões da arquitetura;
    - comportamento novo sem testes que o provem.
-4. Corre os testes afetados (`php artisan test --compact <ficheiro>`) e `vendor/bin/pint --test`.
+4. Corre os testes afetados (`php artisan test --compact <ficheiro>`) e confirma que o CI está verde, incluindo o passo Pint (`gh pr checks <número>`).
 5. Não alteras código, não fazes push para o ramo e não fazes merge.
 
 ## Como publicas o resultado
