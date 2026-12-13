@@ -26,6 +26,12 @@
                 <RouterLink :to="{ name: 'media', params: { siteId } }" :class="navClass(route.name === 'media')">
                     <Icon name="media" /><span class="flex-1 truncate">Ficheiros</span>
                 </RouterLink>
+                <RouterLink :to="{ name: 'messages', params: { siteId } }" :class="navClass(route.name === 'messages')">
+                    <Icon name="inbox" /><span class="flex-1 truncate">Mensagens</span>
+                    <span v-if="unreadCount" class="rounded-full bg-ink px-1.5 font-mono text-[11px] leading-[18px] font-medium text-on-ink">
+                        {{ unreadCount }}<span class="sr-only"> por ler</span>
+                    </span>
+                </RouterLink>
             </nav>
 
             <nav v-if="siteId && can(siteId, 'manage')" aria-label="Site" class="flex flex-col gap-px">
@@ -94,7 +100,7 @@
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
-import { can, loadCollections, roleIn, session } from '../session';
+import { can, loadCollections, loadUnreadCount, roleIn, session } from '../session';
 import Icon from './ui/Icon.vue';
 import ThemeSwitch from './ui/ThemeSwitch.vue';
 
@@ -106,7 +112,18 @@ const siteName = computed(() => site.value?.name ?? 'CMS');
 const siteInitial = computed(() => siteName.value.trim().charAt(0).toUpperCase());
 const siteDomain = computed(() => site.value?.domains?.[0] ?? 'Painel de conteúdos');
 
-watch(siteId, (id) => id && loadCollections(id), { immediate: true });
+watch(
+    siteId,
+    (id) => {
+        if (id) {
+            loadCollections(id);
+            loadUnreadCount(id);
+        }
+    },
+    { immediate: true },
+);
+
+const unreadCount = computed(() => (session.unread.siteId === siteId.value ? session.unread.count : 0));
 
 const initials = computed(() => (session.user?.name || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase());
 const roleLabel = computed(() => {
@@ -128,6 +145,7 @@ async function logout() {
     session.user = null;
     session.sites = [];
     session.collectionsSiteId = null;
+    Object.assign(session.unread, { siteId: null, count: 0, loadedAt: 0 });
     router.push({ name: 'login' });
 }
 </script>

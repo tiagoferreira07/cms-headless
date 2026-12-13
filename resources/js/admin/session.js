@@ -9,6 +9,8 @@ export const session = reactive({
     collections: [],
     collectionsSiteId: null,
     notice: null,
+    /** Contact form messages not read yet, for the sidebar. */
+    unread: { siteId: null, count: 0, loadedAt: 0, version: 0 },
 });
 
 export async function loadUser() {
@@ -32,6 +34,36 @@ export async function loadCollections(siteId, force = false) {
     session.collections = await api(`/sites/${siteId}/collections`);
     session.collectionsSiteId = siteId;
     return session.collections;
+}
+
+/**
+ * Counts the site's unread messages for the sidebar. The sidebar is drawn
+ * again on every screen, so a count younger than a minute is kept.
+ */
+export async function loadUnreadCount(siteId, force = false) {
+    const unread = session.unread;
+    if (!force && unread.siteId === siteId && Date.now() - unread.loadedAt < 60000) {
+        return;
+    }
+    if (unread.siteId !== siteId) {
+        Object.assign(unread, { siteId, count: 0 });
+    }
+    unread.loadedAt = Date.now();
+    const version = ++unread.version;
+    try {
+        const result = await api(`/sites/${siteId}/submissions`, { query: { status: 'unread' } });
+        // A newer count (from the Messages screen) wins over this answer.
+        if (unread.version === version) {
+            setUnreadCount(siteId, result.unread_count ?? result.total ?? 0);
+        }
+    } catch {
+        // The count is only a hint: without it the sidebar shows no number.
+    }
+}
+
+/** Keeps the sidebar's number in step with what the Messages screen just read or did. */
+export function setUnreadCount(siteId, count) {
+    Object.assign(session.unread, { siteId, count: Math.max(0, count), loadedAt: Date.now(), version: session.unread.version + 1 });
 }
 
 /** owner | editor | viewer | null. Super admins act as owners everywhere. */
