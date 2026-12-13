@@ -21,7 +21,7 @@
                     v-for="m in menus"
                     :key="m.id"
                     type="button"
-                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors"
+                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors pointer-coarse:h-11 max-md:text-[14px]"
                     :class="menu?.id === m.id ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted hover:text-ink'"
                     :aria-pressed="menu?.id === m.id"
                     @click="switchMenu(m)"
@@ -45,18 +45,18 @@
                     <li
                         v-for="(row, index) in rows"
                         :key="row.item.id"
-                        class="flex h-11 cursor-pointer items-center gap-2 border-b border-line pr-2 text-[13.5px] transition-colors last:border-b-0"
+                        class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 border-b border-line py-1.5 pr-2 text-[13.5px] transition-colors last:border-b-0 max-md:text-[15px]"
                         :class="row.item.id === selectedId ? 'bg-accent-soft' : 'hover:bg-subtle'"
                         :style="{ paddingLeft: `${14 + row.depth * 26}px` }"
                         @click="selectedId = row.item.id"
                     >
                         <Icon :name="row.depth ? 'corner' : row.item.type === 'url' ? 'globe' : 'pages'" :size="14" class="text-faint" />
                         <span class="font-medium">{{ row.item.label || 'Sem nome' }}</span>
-                        <span class="truncate font-mono text-xs text-muted">{{ target(row.item) }}</span>
+                        <span class="min-w-0 truncate font-mono text-xs text-muted max-md:order-last max-md:basis-full max-md:pl-[22px]">{{ target(row.item) }}</span>
                         <Icon v-if="row.item.open_in_new_tab" name="external" :size="13" class="text-faint" />
                         <span v-if="canEdit" class="ml-auto flex shrink-0">
-                            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Subir" aria-label="Subir" :disabled="!canMove(row.item, -1)" @click.stop="move(row.item, -1)"><Icon name="arrowUp" :size="14" /></button>
-                            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Descer" aria-label="Descer" :disabled="!canMove(row.item, 1)" @click.stop="move(row.item, 1)"><Icon name="arrowDown" :size="14" /></button>
+                            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Subir" :aria-label="`Subir «${row.item.label || 'Sem nome'}»`" :disabled="!canMove(row.item, -1)" @click.stop="move(row.item, -1)"><Icon name="arrowUp" :size="14" /></button>
+                            <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Descer" :aria-label="`Descer «${row.item.label || 'Sem nome'}»`" :disabled="!canMove(row.item, 1)" @click.stop="move(row.item, 1)"><Icon name="arrowDown" :size="14" /></button>
                             <button type="button" class="btn btn-ghost h-7 px-2 text-xs text-muted" :disabled="!row.depth && index === 0" @click.stop="toggleNest(row)">{{ row.depth ? 'Tirar do submenu' : 'Pôr em submenu' }}</button>
                         </span>
                     </li>
@@ -73,7 +73,7 @@
                 <fieldset :disabled="!canEdit" class="flex min-w-0 flex-col gap-4">
                     <label class="label">Texto<input v-model="selected.label" class="input" /></label>
                     <div class="flex rounded-ui bg-hover p-0.5 text-[13px]">
-                        <button v-for="t in TYPES" :key="t.value" type="button" class="h-7 flex-1 rounded-[4px]" :class="selected.type === t.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted'" @click="selected.type = t.value">{{ t.label }}</button>
+                        <button v-for="t in TYPES" :key="t.value" type="button" class="h-7 flex-1 rounded-[4px] pointer-coarse:h-11" :class="selected.type === t.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted'" @click="selected.type = t.value">{{ t.label }}</button>
                     </div>
                     <label v-if="selected.type === 'page'" class="label">
                         Página

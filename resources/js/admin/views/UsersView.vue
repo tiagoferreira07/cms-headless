@@ -5,7 +5,7 @@
         <h1 class="text-2xl font-semibold tracking-tight">Utilizadores</h1>
 
         <div class="card overflow-x-auto">
-            <table class="w-full min-w-[640px] border-collapse text-sm">
+            <table class="table-cards w-full border-collapse text-sm md:min-w-[640px]">
                 <thead>
                     <tr><th class="th">Nome</th><th class="th">Email</th><th class="th">Papel</th><th class="th"><span class="sr-only">Ações</span></th></tr>
                 </thead>
@@ -14,7 +14,7 @@
                         <td class="td font-medium">{{ user.name }}</td>
                         <td class="td text-muted">{{ user.email }}</td>
                         <td class="td">{{ user.is_super_admin ? 'Super admin' : 'Membro' }}</td>
-                        <td class="td text-right">
+                        <td class="td td-actions text-right">
                             <button v-if="user.id !== session.user.id" type="button" class="btn btn-danger" @click="remove(user)">Apagar</button>
                         </td>
                     </tr>
@@ -23,8 +23,8 @@
         </div>
 
         <form class="card flex flex-wrap items-end gap-3 p-4" @submit.prevent="create">
-            <label class="label flex-[1_1_180px]">Nome<input v-model="form.name" class="input font-normal" required /><ErrorText :message="error?.field('name')" /></label>
-            <label class="label flex-[1_1_220px]">Email<input v-model="form.email" type="email" class="input font-normal" required /><ErrorText :message="error?.field('email')" /></label>
+            <label class="label flex-[1_1_180px]">Nome<input v-model="form.name" autocomplete="off" class="input font-normal" required /><ErrorText :message="error?.field('name')" /></label>
+            <label class="label flex-[1_1_220px]">Email<input v-model="form.email" type="email" autocomplete="off" class="input font-normal" required /><ErrorText :message="error?.field('email')" /></label>
             <label class="label flex-[1_1_200px]">Palavra-passe<input v-model="form.password" type="password" autocomplete="new-password" class="input font-normal" required minlength="12" /><ErrorText :message="error?.field('password')" /></label>
             <label class="flex items-center gap-2 pb-3 text-sm"><input v-model="form.is_super_admin" type="checkbox" /> Super admin</label>
             <button class="btn btn-primary" :disabled="busy">Criar utilizador</button>

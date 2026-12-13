@@ -12,23 +12,23 @@
                 <h1 class="text-[22px] font-semibold tracking-[-0.01em]">Páginas</h1>
                 <p class="text-[13px] text-muted">{{ pages.length }} páginas no site. Cada página é montada com componentes.</p>
             </div>
-            <div role="group" aria-label="Estado" class="flex rounded-ui bg-hover p-0.5">
+            <div role="group" aria-label="Estado" class="flex rounded-ui bg-hover p-0.5 max-md:w-full">
                 <button
                     v-for="tab in FILTERS"
                     :key="tab.value"
                     type="button"
-                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors"
+                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors pointer-coarse:h-11 max-md:flex-1 max-md:px-1.5 max-md:text-[14px]"
                     :class="status === tab.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted hover:text-ink'"
                     :aria-pressed="status === tab.value"
                     @click="status = tab.value"
                 >
-                    {{ tab.label }}<span class="ml-1.5 font-mono text-[11px] text-faint">{{ countFor(tab.value) }}</span>
+                    {{ tab.label }}<span class="ml-1.5 font-mono text-[11px] text-faint max-sm:hidden">{{ countFor(tab.value) }}</span>
                 </button>
             </div>
         </div>
 
         <div class="overflow-x-auto rounded-sheet border border-line">
-            <table class="w-full min-w-[720px] border-collapse text-[13.5px]">
+            <table class="table-cards w-full border-collapse text-[13.5px] md:min-w-[720px]">
                 <thead class="bg-subtle">
                     <tr>
                         <th class="th">Título</th>
@@ -49,7 +49,7 @@
                             <span class="flex items-center gap-2" :style="{ paddingLeft: `${row.depth * 22}px` }">
                                 <Icon v-if="row.depth" name="corner" :size="14" class="text-faint" />
                                 <Icon v-else :name="row.page.path === '/' ? 'home' : 'pages'" :size="15" class="text-muted" />
-                                <RouterLink :to="{ name: 'page.edit', params: { siteId, pageId: row.page.id } }" class="font-medium group-hover:underline group-hover:decoration-line group-hover:underline-offset-4" @click.stop>
+                                <RouterLink :to="{ name: 'page.edit', params: { siteId, pageId: row.page.id } }" class="font-medium group-hover:underline group-hover:decoration-line group-hover:underline-offset-4 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center" @click.stop>
                                     {{ row.page.title }}
                                 </RouterLink>
                             </span>
@@ -57,7 +57,7 @@
                         <td class="td font-mono text-xs text-muted">{{ row.page.path }}</td>
                         <td class="td"><StatusDot :entry="row.page" page /></td>
                         <td class="td text-[13px] text-muted">{{ formatDate(row.page.updated_at) }}</td>
-                        <td v-if="canEdit" class="td pr-2 pl-0" @click.stop>
+                        <td v-if="canEdit" class="td td-actions pr-2 pl-0" @click.stop>
                             <span class="flex items-center justify-end">
                                 <template v-if="!status">
                                     <button

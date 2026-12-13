@@ -46,7 +46,7 @@
                     </label>
                     <label v-if="collection.kind !== 'singleton'" class="label font-normal text-muted">
                         Slug
-                        <input v-model="form.slug" class="input font-mono text-[13px]" :placeholder="isNew ? 'gerado a partir do título' : ''" :disabled="!canEdit" />
+                        <input v-model="form.slug" autocomplete="off" autocapitalize="off" spellcheck="false" class="input font-mono text-[13px]" :placeholder="isNew ? 'gerado a partir do título' : ''" :disabled="!canEdit" />
                         <ErrorText :message="error?.field('slug')" />
                     </label>
                 </section>
@@ -60,7 +60,7 @@
                     </div>
                 </section>
 
-                <button v-if="!isNew && canEdit" type="button" class="self-start py-2 text-[13px] text-danger hover:underline" @click="destroy">Apagar registo</button>
+                <button v-if="!isNew && canEdit" type="button" class="self-start py-2 text-[13px] text-danger hover:underline pointer-coarse:min-h-11" @click="destroy">Apagar registo</button>
             </aside>
         </div>
     </AppShell>

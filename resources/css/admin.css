@@ -35,6 +35,7 @@
     --color-code: #1d1d1f;
     --color-notice: #fdf6e9;
     --color-notice-line: #ecd9b8;
+    --color-scrim: rgb(20 20 22 / 0.28);
 
     --radius-ui: 6px;
     --radius-sheet: 12px;
@@ -71,6 +72,7 @@
         --color-code: #0b0b0c;
         --color-notice: #2a2114;
         --color-notice-line: #4a3a1e;
+        --color-scrim: rgb(0 0 0 / 0.55);
         --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.6);
     }
 
@@ -131,5 +133,100 @@
     }
     .kbd {
         @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-line bg-subtle px-1 font-mono text-[10.5px] text-muted;
+    }
+
+    /*
+     * A list table that turns into cards below 768 px (Páginas, Registos, Chaves…), with the same
+     * markup and no sideways scrolling. Each row is a card: the first cell is its title, the cell
+     * marked .td-actions sits on the right of the title, and the other cells follow on lines that
+     * wrap, spaced apart. A cell that needs its column name on the card carries it in a
+     * span.card-label (hidden in the table).
+     */
+    .card-label {
+        @apply hidden;
+    }
+    @media (width < 48rem) {
+        .table-cards,
+        .table-cards tbody {
+            display: block;
+            width: 100%;
+            min-width: 0;
+        }
+        .table-cards thead {
+            display: none;
+        }
+        .table-cards tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            column-gap: 1rem;
+            row-gap: 0.25rem;
+            padding: 0.75rem 0.5rem 0.75rem 1rem;
+            border-bottom: 1px solid var(--color-line);
+        }
+        .table-cards tr:last-child {
+            border-bottom: 0;
+        }
+        /* The line break between the title (and its actions) and the rest. */
+        .table-cards tr::before {
+            content: '';
+            order: 1;
+            flex-basis: 100%;
+        }
+        .table-cards td {
+            display: block;
+            height: auto;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            order: 2;
+            overflow-wrap: anywhere;
+        }
+        .table-cards td:first-child {
+            order: 0;
+            flex: 1 1 0;
+            font-size: 15px;
+        }
+        .table-cards td.td-actions {
+            order: 0;
+            flex: none;
+            margin-left: auto;
+            align-self: flex-start;
+        }
+        .table-cards td[colspan] {
+            flex-basis: 100%;
+        }
+        .table-cards .card-label {
+            display: inline;
+            color: var(--color-muted);
+        }
+    }
+
+    /* Touch screens: 44 px targets (WCAG 2.5.5), whatever the size drawn for a mouse. */
+    @media (pointer: coarse) {
+        .btn,
+        .input {
+            min-height: 44px;
+        }
+        .btn-icon {
+            min-width: 44px;
+        }
+    }
+
+    /*
+     * Phones: 16 px in every field, so iOS does not zoom in when one gets focus. It has to win over
+     * the size utilities some fields carry (text-[13px] on a slug, for example), hence !important.
+     * Buttons go up to 15 px.
+     */
+    @media (width < 48rem) {
+        .input,
+        input:not([type='checkbox'], [type='radio'], [type='range']),
+        textarea,
+        select {
+            font-size: 16px !important;
+        }
+        .btn {
+            font-size: 15px;
+        }
     }
 }

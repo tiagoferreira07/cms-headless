@@ -14,7 +14,7 @@
                     v-for="tab in FILTERS"
                     :key="tab.value"
                     type="button"
-                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors"
+                    class="h-7 rounded-[4px] px-3 text-[13px] transition-colors pointer-coarse:h-11 max-md:text-[14px]"
                     :class="filter === tab.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted hover:text-ink'"
                     :aria-pressed="filter === tab.value"
                     @click="setFilter(tab.value)"

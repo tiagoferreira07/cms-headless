@@ -3,7 +3,7 @@
         <label class="flex items-center gap-2 rounded-ui border border-control bg-surface px-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
             <Icon name="search" :size="14" class="text-muted" />
             <span class="sr-only">Procurar componentes</span>
-            <input ref="search" v-model="q" type="search" placeholder="Procurar componentes" class="h-8 flex-1 bg-transparent text-[13px] outline-none" />
+            <input ref="search" v-model="q" type="search" enterkeyhint="search" placeholder="Procurar componentes" class="h-8 flex-1 bg-transparent text-[13px] outline-none" />
         </label>
 
         <section v-for="group in groups" :key="group.name" class="flex flex-col gap-2">

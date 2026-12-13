@@ -18,7 +18,7 @@
             </section>
 
             <div class="card overflow-x-auto">
-                <table class="w-full min-w-[820px] border-collapse text-sm">
+                <table class="table-cards w-full border-collapse text-sm md:min-w-[820px]">
                     <thead>
                         <tr>
                             <th class="th">Nome</th><th class="th">Chave</th><th class="th">Permissões</th><th class="th">Último uso</th><th class="th">Expira</th><th class="th">Estado</th>
@@ -30,13 +30,13 @@
                             <td class="td font-medium">{{ key.name }}</td>
                             <td class="td font-mono text-[13px]">{{ key.prefix }}_••••</td>
                             <td class="td text-[13px]">{{ abilityLabels(key) }}</td>
-                            <td class="td text-muted">{{ key.last_used_at ? formatDate(key.last_used_at) : 'Nunca' }}</td>
-                            <td class="td text-muted">{{ key.expires_at ? formatDate(key.expires_at) : 'Nunca' }}</td>
+                            <td class="td text-muted"><span class="card-label">Último uso: </span>{{ key.last_used_at ? formatDate(key.last_used_at) : 'Nunca' }}</td>
+                            <td class="td text-muted"><span class="card-label">Expira: </span>{{ key.expires_at ? formatDate(key.expires_at) : 'Nunca' }}</td>
                             <td class="td">
                                 <span v-if="active(key)" class="inline-flex items-center gap-1.5 text-[13px]"><span class="size-[7px] rounded-full bg-ok"></span>Ativa</span>
                                 <span v-else class="text-[13px] text-muted">{{ key.revoked_at ? 'Revogada' : 'Expirada' }}</span>
                             </td>
-                            <td class="td text-right">
+                            <td class="td td-actions text-right">
                                 <button v-if="active(key)" type="button" class="btn btn-danger px-2.5 py-1.5" @click="revoke(key)">Revogar</button>
                             </td>
                         </tr>

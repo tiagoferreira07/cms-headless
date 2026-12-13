@@ -15,9 +15,15 @@
             <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : multiple ? 'Escolher ficheiros' : 'Escolher ficheiro' }}</button>
         </div>
 
-        <dialog ref="dialog" class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line bg-surface p-0 text-ink backdrop:bg-black/40" @close="open = false">
-            <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-                <h2 class="font-semibold">Ficheiros</h2>
+        <!-- Full screen on a phone (below 640 px). -->
+        <dialog
+            ref="dialog"
+            class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line bg-surface p-0 text-ink backdrop:bg-scrim open:flex open:flex-col max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:border-0"
+            :aria-labelledby="titleId"
+            @close="open = false"
+        >
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3 max-sm:px-4 max-sm:py-2">
+                <h2 :id="titleId" class="font-semibold">Ficheiros</h2>
                 <div class="flex items-center gap-2">
                     <label class="btn cursor-pointer">
                         {{ uploading ? 'A enviar…' : 'Enviar ficheiro' }}
@@ -27,7 +33,7 @@
                 </div>
             </div>
             <p v-if="uploadError" class="px-5 pt-3 text-sm text-danger">{{ uploadError }}</p>
-            <div class="grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 overflow-y-auto p-5">
+            <div class="grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 overflow-y-auto p-5 max-sm:max-h-none max-sm:min-h-0 max-sm:flex-1 max-sm:grid-cols-2 max-sm:content-start max-sm:p-4">
                 <div v-for="item in library" :key="item.id" class="relative">
                     <button
                         type="button"
@@ -58,7 +64,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { api } from '../api';
 import { can, notify } from '../session';
 import MediaDeleteDialog from './MediaDeleteDialog.vue';
@@ -72,6 +78,7 @@ const props = defineProps({
     accept: { type: String, default: 'any' },
 });
 const emit = defineEmits(['update:modelValue']);
+const titleId = `media-picker-${useId()}`;
 
 const dialog = ref(null);
 const open = ref(false);

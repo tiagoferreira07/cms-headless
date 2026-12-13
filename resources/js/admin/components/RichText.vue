@@ -1,7 +1,7 @@
 <template>
     <div class="rounded-ui border border-control bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
         <div v-if="!readonly" class="flex flex-wrap gap-0.5 border-b border-line bg-subtle p-1.5" role="toolbar" :aria-label="`Formatação de ${label}`">
-            <button v-for="tool in tools" :key="tool.label" type="button" class="rounded-ui px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="tool.class" :aria-label="tool.label" @mousedown.prevent="run(tool)">
+            <button v-for="tool in tools" :key="tool.label" type="button" class="rounded-ui px-2.5 py-1.5 text-[13px] hover:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11" :class="tool.class" :aria-label="tool.label" @mousedown.prevent="run(tool)">
                 {{ tool.text }}
             </button>
         </div>

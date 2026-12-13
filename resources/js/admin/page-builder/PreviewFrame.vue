@@ -41,7 +41,7 @@
             <button
                 v-if="insertVisible"
                 type="button"
-                class="pointer-events-auto absolute flex h-6 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-accent pr-2.5 pl-1.5 text-[11px] font-medium text-white shadow-pop hover:bg-[#0062c4]"
+                class="pointer-events-auto absolute flex h-6 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-accent pr-2.5 pl-1.5 text-[11px] font-medium text-white shadow-pop hover:bg-[#0062c4] pointer-coarse:h-11 pointer-coarse:pr-4 pointer-coarse:pl-3 pointer-coarse:text-[14px]"
                 :style="insertStyle"
                 @click="$emit('insert')"
             >
@@ -67,7 +67,8 @@ import Icon from '../components/ui/Icon.vue';
  */
 const props = defineProps({
     previewUrl: { type: String, default: null },
-    html: { type: String, default: '' },
+    /** The draft's blocks drawn by the server; null keeps what the link shows (the saved page). */
+    html: { type: String, default: null },
     selectedId: { type: String, default: null },
     labels: { type: Object, default: () => ({}) },
     device: { type: String, default: 'desktop' },
@@ -128,7 +129,9 @@ function attach() {
     doc.addEventListener('scroll', measure, { passive: true });
     frame.value.contentWindow.addEventListener('resize', measure);
 
-    container.innerHTML = props.html;
+    if (props.html !== null) {
+        container.innerHTML = props.html;
+    }
     loadState.value = 'ready';
     measure();
 }
@@ -204,7 +207,7 @@ function scrollToSelected() {
 watch(
     () => props.html,
     async (html) => {
-        if (container) {
+        if (container && html !== null) {
             container.innerHTML = html;
             await nextTick();
             measure();

@@ -57,7 +57,7 @@
                     </p>
 
                     <div v-if="openLog === hook.id" class="overflow-x-auto border-t border-line pt-3">
-                        <table class="w-full min-w-[640px] border-collapse text-[13px]">
+                        <table class="table-cards w-full border-collapse text-[13px] md:min-w-[640px]">
                             <thead><tr><th class="th">Evento</th><th class="th">Resposta</th><th class="th">Tentativa</th><th class="th">Tempo</th><th class="th">Quando</th></tr></thead>
                             <tbody>
                                 <tr v-for="d in deliveries" :key="d.id">
@@ -66,7 +66,7 @@
                                         <span :class="d.status_code >= 200 && d.status_code < 300 ? 'text-ok' : 'text-danger'">{{ d.status_code ?? 'erro' }}</span>
                                         <span v-if="d.error" class="block max-w-72 truncate text-xs text-muted" :title="d.error">{{ d.error }}</span>
                                     </td>
-                                    <td class="td font-mono text-xs">{{ d.attempt }}</td>
+                                    <td class="td font-mono text-xs"><span class="card-label font-sans">Tentativa </span>{{ d.attempt }}</td>
                                     <td class="td font-mono text-xs">{{ d.duration_ms }} ms</td>
                                     <td class="td text-muted">{{ formatDate(d.created_at) }}</td>
                                 </tr>
@@ -82,7 +82,7 @@
                 <h2 class="text-sm font-semibold">Novo webhook</h2>
                 <div class="flex flex-wrap gap-3">
                     <label class="label flex-[1_1_200px]">Nome<input v-model="form.name" class="input font-normal" placeholder="Reconstruir site (Vercel)" required /><ErrorText :message="error?.field('name')" /></label>
-                    <label class="label flex-[2_1_320px]">URL<input v-model="form.url" type="url" class="input font-mono text-[13px] font-normal" placeholder="https://" required /><ErrorText :message="error?.field('url')" /></label>
+                    <label class="label flex-[2_1_320px]">URL<input v-model="form.url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" class="input font-mono text-[13px] font-normal" placeholder="https://" required /><ErrorText :message="error?.field('url')" /></label>
                 </div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="pb-2 text-sm font-medium">Eventos</legend>

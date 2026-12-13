@@ -9,7 +9,7 @@
             </div>
 
             <div class="card overflow-x-auto">
-                <table class="w-full min-w-[560px] border-collapse text-sm">
+                <table class="table-cards w-full border-collapse text-sm md:min-w-[560px]">
                     <thead><tr><th class="th">Nome</th><th class="th">Email</th><th class="th">Papel</th><th class="th"><span class="sr-only">Ações</span></th></tr></thead>
                     <tbody>
                         <tr v-for="member in members" :key="member.id">
@@ -20,14 +20,14 @@
                                     <option v-for="(label, value) in ROLES" :key="value" :value="value">{{ label }}</option>
                                 </select>
                             </td>
-                            <td class="td text-right"><button type="button" class="btn btn-danger px-2.5 py-1.5" @click="remove(member)">Remover</button></td>
+                            <td class="td td-actions text-right"><button type="button" class="btn btn-danger px-2.5 py-1.5" @click="remove(member)">Remover</button></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
             <form class="card flex flex-wrap items-end gap-3 p-4" @submit.prevent="add">
-                <label class="label flex-[2_1_240px]">Email do utilizador<input v-model="form.email" type="email" class="input font-normal" required /><ErrorText :message="error?.field('email')" /></label>
+                <label class="label flex-[2_1_240px]">Email do utilizador<input v-model="form.email" type="email" autocomplete="off" class="input font-normal" required /><ErrorText :message="error?.field('email')" /></label>
                 <label class="label flex-[1_1_160px]">
                     Papel
                     <select v-model="form.role" class="input font-normal"><option v-for="(label, value) in ROLES" :key="value" :value="value">{{ label }}</option></select>

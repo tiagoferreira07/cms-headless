@@ -1,17 +1,18 @@
 <template>
-    <div class="flex h-screen flex-col overflow-hidden bg-canvas">
-        <header class="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line bg-surface px-2">
-            <div class="flex min-w-0 items-center gap-2">
-                <RouterLink :to="{ name: 'pages', params: { siteId } }" class="btn btn-ghost btn-icon text-muted" title="Voltar às páginas" aria-label="Voltar às páginas"><Icon name="arrowLeft" /></RouterLink>
-                <span class="h-5 w-px bg-line"></span>
-                <div v-if="page" class="flex min-w-0 items-baseline gap-2 pl-1">
-                    <span class="truncate text-[13.5px] font-semibold">{{ page.title || 'Sem título' }}</span>
-                    <span class="tag truncate">{{ page.path }}</span>
+    <div class="flex h-dvh flex-col overflow-hidden bg-canvas">
+        <header class="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-2 lg:grid lg:h-12 lg:grid-cols-[1fr_auto_1fr]">
+            <div class="flex min-w-0 flex-1 items-center gap-2">
+                <RouterLink :to="{ name: 'pages', params: { siteId } }" class="btn btn-ghost btn-icon shrink-0 text-muted" title="Voltar às páginas" aria-label="Voltar às páginas"><Icon name="arrowLeft" /></RouterLink>
+                <span class="h-5 w-px bg-line max-lg:hidden"></span>
+                <div v-if="page" class="flex min-w-0 items-baseline gap-2 pl-1 max-lg:flex-col max-lg:gap-0 max-lg:pl-0">
+                    <span class="truncate text-[13.5px] font-semibold max-lg:max-w-full max-lg:text-[15px]">{{ page.title || 'Sem título' }}</span>
+                    <span class="tag truncate max-lg:hidden">{{ page.path }}</span>
+                    <StatusDot :entry="page" page class="shrink-0 lg:hidden" />
                 </div>
-                <StatusDot v-if="page" :entry="page" page class="ml-1 shrink-0" />
+                <StatusDot v-if="page" :entry="page" page class="ml-1 shrink-0 max-lg:hidden" />
             </div>
 
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 max-lg:hidden">
                 <button type="button" class="btn btn-ghost btn-icon" title="Desfazer (⌘Z)" aria-label="Desfazer" :disabled="!editor.state.past.length" @click="editor.undo"><Icon name="undo" /></button>
                 <button type="button" class="btn btn-ghost btn-icon" title="Refazer (⇧⌘Z)" aria-label="Refazer" :disabled="!editor.state.future.length" @click="editor.redo"><Icon name="redo" /></button>
                 <span class="mx-1.5 h-5 w-px bg-line"></span>
@@ -34,44 +35,63 @@
 
             <div class="flex items-center justify-end gap-2">
                 <span class="hidden text-xs text-muted lg:inline">{{ saveLabel }}</span>
-                <button type="button" class="btn btn-ghost btn-icon text-muted" :title="isDark ? 'Modo claro' : 'Modo escuro'" :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'" @click="setTheme(isDark ? 'light' : 'dark')">
+                <button type="button" class="btn btn-ghost btn-icon text-muted max-lg:hidden" :title="isDark ? 'Modo claro' : 'Modo escuro'" :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'" @click="setTheme(isDark ? 'light' : 'dark')">
                     <Icon :name="isDark ? 'sun' : 'moon'" />
                 </button>
-                <a v-if="live" :href="page.url ?? page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
+                <a v-if="live" :href="page.url ?? page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted max-lg:hidden" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
                 <MenuButton v-if="page" label="Mais ações da página" :items="pageActions" />
                 <template v-if="canEdit">
-                    <button type="button" class="btn" :disabled="busy || !editor.dirty.value" @click="save()">Gravar</button>
-                    <button type="button" class="btn btn-primary" :disabled="!page || busy" @click="publish">{{ publishLabel }}</button>
+                    <button type="button" class="btn max-lg:hidden" :disabled="busy || !editor.dirty.value" @click="save()">Gravar</button>
+                    <button type="button" class="btn btn-primary max-lg:hidden" :disabled="!page || busy" @click="publish">{{ publishLabel }}</button>
                 </template>
                 <span v-else-if="page" class="pr-2 text-xs text-muted">Só leitura</span>
             </div>
         </header>
 
-        <div v-if="scheduled" class="flex shrink-0 items-center gap-3 border-b border-line bg-subtle px-4 py-2 text-[13px]" role="status">
+        <!-- Below 1024 px the three panels take turns, behind these tabs. -->
+        <div v-if="page" role="tablist" aria-label="Partes do editor" class="flex shrink-0 border-b border-line bg-surface px-2 lg:hidden" @keydown="onPanelTabKeydown">
+            <button
+                v-for="tab in PANELS"
+                :id="`panel-tab-${tab.value}`"
+                :key="tab.value"
+                type="button"
+                role="tab"
+                class="-mb-px h-11 flex-1 border-b-2 text-[14px] font-medium transition-colors"
+                :class="panel === tab.value ? 'border-ink text-ink' : 'border-transparent text-muted'"
+                :aria-selected="panel === tab.value ? 'true' : 'false'"
+                :aria-controls="`panel-${tab.value}`"
+                :tabindex="panel === tab.value ? 0 : -1"
+                @click="panel = tab.value"
+            >
+                {{ tab.label }}
+            </button>
+        </div>
+
+        <div v-if="scheduled" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-subtle px-4 py-2 text-[13px]" role="status">
             <Icon name="clock" :size="15" class="text-accent" />
-            <span class="flex-1">Agendada para <span class="font-medium">{{ formatLong(page.published_at) }}</span>. Até lá, o site não mostra esta página.</span>
+            <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">Agendada para <span class="font-medium">{{ formatLong(page.published_at) }}</span>. Até lá, o site não mostra esta página.</span>
             <template v-if="canEdit">
                 <button type="button" class="btn h-7" :disabled="busy" @click="openSchedule">Mudar data</button>
                 <button type="button" class="btn btn-ghost h-7" :disabled="busy" @click="unpublish">Cancelar agendamento</button>
             </template>
         </div>
 
-        <div v-if="localDraft" class="flex shrink-0 items-center gap-3 border-b border-notice-line bg-notice px-4 py-2 text-[13px]">
+        <div v-if="localDraft" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-notice-line bg-notice px-4 py-2 text-[13px]">
             <Icon name="clock" :size="15" class="text-warn" />
-            <span class="flex-1">Este navegador tem alterações a esta página que não foram gravadas ({{ formatDate(localDraft.at) }}).</span>
+            <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">Este navegador tem alterações a esta página que não foram gravadas ({{ formatDate(localDraft.at) }}).</span>
             <button type="button" class="btn h-7" @click="recoverDraft">Recuperar</button>
             <button type="button" class="btn btn-ghost h-7" @click="discardDraft">Descartar</button>
         </div>
 
-        <div v-if="page" class="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)_340px]">
-            <aside class="flex min-h-0 flex-col border-r border-line bg-surface">
-                <div role="tablist" class="flex shrink-0 gap-4 border-b border-line px-4">
+        <div v-if="page" class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)_340px]">
+            <aside id="panel-structure" v-bind="panelAttrs('structure')" class="flex min-h-0 flex-col border-line bg-surface lg:border-r" :class="panelClass('structure')">
+                <div role="tablist" class="flex shrink-0 gap-4 border-b border-line px-4 max-lg:hidden">
                     <button
                         v-for="tab in TABS"
                         :key="tab.value"
                         type="button"
                         role="tab"
-                        class="-mb-px h-10 border-b-2 text-[13px] font-medium transition-colors"
+                        class="-mb-px h-10 border-b-2 text-[13px] font-medium transition-colors pointer-coarse:h-11"
                         :class="leftTab === tab.value ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'"
                         :aria-selected="leftTab === tab.value"
                         @click="leftTab = tab.value"
@@ -86,7 +106,7 @@
                             :catalog="catalog"
                             :selected-id="editor.state.selectedId"
                             :readonly="!canEdit"
-                            @select="select"
+                            @select="selectFromList"
                             @move="editor.moveBlock"
                             @duplicate="editor.duplicateBlock"
                             @toggle-hidden="editor.toggleHidden"
@@ -98,6 +118,7 @@
                         <button v-if="canEdit" type="button" class="btn mt-2 w-full border-dashed text-muted" @click="openCatalog(null)"><Icon name="plus" :size="14" /> Adicionar bloco</button>
                     </template>
                     <div v-else class="p-2">
+                        <button type="button" class="btn btn-ghost -mt-1 mb-2 -ml-2 text-muted lg:hidden" @click="leftTab = 'structure'"><Icon name="arrowLeft" :size="14" /> Voltar à estrutura</button>
                         <p v-if="insertAt !== null" class="mb-3 flex items-center gap-1.5 text-xs text-muted">
                             <Icon name="corner" :size="13" /> Entra a seguir a «{{ labels[page.blocks[insertAt - 1]?.id] }}»
                         </p>
@@ -106,14 +127,29 @@
                 </div>
             </aside>
 
-            <section class="relative flex min-h-0 min-w-0 flex-col">
-                <div class="flex h-9 shrink-0 items-center justify-between px-5 text-xs text-muted">
+            <section id="panel-preview" v-bind="panelAttrs('preview')" class="relative flex min-h-0 min-w-0 flex-col" :class="panelClass('preview')">
+                <div class="flex h-9 shrink-0 items-center justify-between gap-2 px-5 text-xs text-muted max-lg:h-auto max-lg:min-h-11 max-lg:px-3">
                     <span class="flex items-center gap-1.5">
                         <span class="size-1.5 rounded-full" :class="rendering ? 'animate-pulse bg-accent' : renderError ? 'bg-danger' : 'bg-ok'"></span>
                         {{ rendering ? 'A atualizar…' : renderError ? renderError : editor.dirty.value ? 'Pré-visualização ao vivo · ainda não gravado' : 'Pré-visualização ao vivo' }}
                     </span>
+                    <div role="group" aria-label="Largura da pré-visualização" class="flex shrink-0 rounded-ui bg-hover p-0.5 lg:hidden">
+                        <button
+                            v-for="d in DEVICES"
+                            :key="d.value"
+                            type="button"
+                            class="flex h-7 w-8 items-center justify-center rounded-[4px] transition-colors pointer-coarse:size-11"
+                            :class="device === d.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted'"
+                            :title="d.label"
+                            :aria-label="d.label"
+                            :aria-pressed="device === d.value"
+                            @click="device = d.value"
+                        >
+                            <Icon :name="d.value" :size="15" />
+                        </button>
+                    </div>
                 </div>
-                <div class="min-h-0 flex-1 px-5 pb-5">
+                <div class="min-h-0 flex-1 px-5 pb-5 max-lg:px-2 max-lg:pb-2">
                     <PreviewFrame
                         :preview-url="page.preview_url ?? null"
                         :html="html"
@@ -133,7 +169,7 @@
                 </div>
             </section>
 
-            <aside class="flex min-h-0 flex-col border-l border-line bg-surface">
+            <aside id="panel-content" v-bind="panelAttrs('content')" class="flex min-h-0 flex-col border-line bg-surface lg:border-l" :class="panelClass('content')">
                 <template v-if="selectedBlock">
                     <div class="flex shrink-0 items-start gap-2 border-b border-line px-4 py-3">
                         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -178,7 +214,7 @@
                             Endereço
                             <span class="flex items-center rounded-ui border border-control focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
                                 <span class="truncate pl-2.5 font-mono text-xs text-muted">{{ parentPath }}/</span>
-                                <input :value="page.slug" class="min-w-0 flex-1 bg-transparent py-[7px] pr-2.5 font-mono text-[13px] outline-none" :disabled="page.path === '/'" @input="editor.setPage('slug', slugify($event.target.value, '-'))" />
+                                <input :value="page.slug" autocomplete="off" autocapitalize="off" spellcheck="false" class="min-w-0 flex-1 bg-transparent py-[7px] pr-2.5 font-mono text-[13px] outline-none" :disabled="page.path === '/'" @input="editor.setPage('slug', slugify($event.target.value, '-'))" />
                             </span>
                             <ErrorText :message="validation?.field('slug')" />
                         </label>
@@ -224,7 +260,16 @@
             </aside>
         </div>
 
-        <div v-else class="flex flex-1 items-center justify-center text-[13px]" :class="loadError ? 'text-danger' : 'text-muted'" :role="loadError ? 'alert' : null">{{ loadError || 'A abrir a página…' }}</div>
+        <!-- Below 1024 px: undo, redo, save and publish at the bottom, where the thumb reaches. -->
+        <div v-if="page && canEdit" class="flex shrink-0 items-center gap-1 border-t border-line bg-surface px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+            <button type="button" class="btn btn-ghost btn-icon" aria-label="Desfazer" :disabled="!editor.state.past.length" @click="editor.undo"><Icon name="undo" /></button>
+            <button type="button" class="btn btn-ghost btn-icon" aria-label="Refazer" :disabled="!editor.state.future.length" @click="editor.redo"><Icon name="redo" /></button>
+            <span class="min-w-0 flex-1 truncate px-1 text-[13px] text-muted" aria-live="polite">{{ saveLabelShort }}</span>
+            <button type="button" class="btn" :disabled="busy || !editor.dirty.value" @click="save()">Gravar</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="publish">{{ scheduled ? 'Publicar já' : 'Publicar' }}</button>
+        </div>
+
+        <div v-else-if="!page" class="flex flex-1 items-center justify-center text-[13px]" :class="loadError ? 'text-danger' : 'text-muted'" :role="loadError ? 'alert' : null">{{ loadError || 'A abrir a página…' }}</div>
 
         <Modal v-if="scheduling" ref="scheduleModal" :title="scheduled ? 'Mudar a data de publicação' : 'Agendar publicação'" @close="scheduling = false" @submit="schedule">
             <label class="label">
@@ -264,7 +309,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import ErrorText from '../components/ErrorText.vue';
 import FieldInput from '../components/FieldInput.vue';
@@ -300,6 +345,12 @@ const DEVICES = [
     { value: 'tablet', label: 'Tablet (768 px)' },
     { value: 'phone', label: 'Telemóvel (390 px)' },
 ];
+/** The editor's three parts, as tabs below 1024 px. */
+const PANELS = [
+    { value: 'structure', label: 'Estrutura' },
+    { value: 'content', label: 'Conteúdo' },
+    { value: 'preview', label: 'Pré-visualização' },
+];
 const TABS = [
     { value: 'structure', label: 'Estrutura' },
     { value: 'add', label: 'Adicionar' },
@@ -327,11 +378,20 @@ const busy = ref(false);
 const savedAt = ref(null);
 const validation = ref(null);
 
-const device = ref('desktop');
+/*
+ * Below 1024 px one panel shows at a time; on a phone the preview starts at the phone's width
+ * (and at the tablet's on a tablet). Above, the three sit side by side and "panel" is unused.
+ */
+const narrowQuery = window.matchMedia('(width < 64rem)');
+const narrow = ref(narrowQuery.matches);
+const onNarrow = (event) => (narrow.value = event.matches);
+const panel = ref('structure');
+const device = ref(window.matchMedia('(width < 48rem)').matches ? 'phone' : narrow.value ? 'tablet' : 'desktop');
 const leftTab = ref('structure');
 const insertAt = ref(null);
 
-const html = ref('');
+/** Null until the server draws the draft; someone who may only read sees the saved page from the preview link. */
+const html = ref(null);
 const rendering = ref(false);
 const renderError = ref(null);
 
@@ -363,6 +423,17 @@ const saveLabel = computed(() => {
     return savedAt.value ? `Gravado às ${savedAt.value}` : 'Tudo gravado';
 });
 
+/** The same, short, for the bar at the bottom of a phone. */
+const saveLabelShort = computed(() => {
+    if (busy.value) {
+        return 'A gravar…';
+    }
+    if (editor.dirty.value) {
+        return 'Por gravar';
+    }
+    return savedAt.value ? `Gravado às ${savedAt.value}` : 'Tudo gravado';
+});
+
 const publishLabel = computed(() => {
     if (scheduled.value) {
         return 'Publicar agora';
@@ -382,6 +453,7 @@ const pageActions = computed(() => {
                   { separator: true },
               ]
             : []),
+        ...(narrow.value && live.value ? [{ label: 'Ver no site', icon: 'external', onSelect: () => window.open(page.value.url ?? page.value.path, '_blank', 'noopener') }] : []),
         { label: 'Versões…', icon: 'history', onSelect: openRevisions },
         ...(editing
             ? [
@@ -405,6 +477,34 @@ function select(id) {
     leftTab.value = 'structure';
 }
 
+/** Picked in the structure list: on a narrow screen, its fields open in "Conteúdo". */
+function selectFromList(id) {
+    select(id);
+    if (narrow.value) {
+        panel.value = 'content';
+    }
+}
+
+/** On a narrow screen only the chosen panel shows, as a tab panel; above 1024 px all three do. */
+function panelClass(value) {
+    return panel.value === value ? '' : 'max-lg:hidden';
+}
+
+function panelAttrs(value) {
+    return narrow.value ? { role: 'tabpanel', 'aria-labelledby': `panel-tab-${value}` } : {};
+}
+
+/** Arrow keys move between the tabs (the ARIA tabs pattern). */
+function onPanelTabKeydown(event) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) {
+        return;
+    }
+    const index = PANELS.findIndex((tab) => tab.value === panel.value);
+    panel.value = PANELS[(index + step + PANELS.length) % PANELS.length].value;
+    nextTick(() => document.getElementById(`panel-tab-${panel.value}`)?.focus());
+}
+
 function openCatalog(at) {
     insertAt.value = at;
     leftTab.value = 'add';
@@ -414,6 +514,9 @@ function add(definition) {
     editor.addBlock(definition, insertAt.value);
     insertAt.value = null;
     leftTab.value = 'structure';
+    if (narrow.value) {
+        panel.value = 'content';
+    }
 }
 
 function fieldError(handle) {
@@ -441,7 +544,7 @@ let renderRun = 0;
 watch(
     () => page.value && JSON.stringify(page.value.blocks),
     (value) => {
-        if (!value) {
+        if (!value || !canEdit.value) {
             return;
         }
         clearTimeout(renderTimer);
@@ -732,11 +835,12 @@ async function open(id) {
     validation.value = null;
     rendering.value = false;
     renderError.value = null;
-    html.value = '';
+    html.value = null;
     localDraft.value = null;
     savedAt.value = null;
     insertAt.value = null;
     leftTab.value = 'structure';
+    panel.value = 'structure';
     showRevisions.value = false;
     scheduling.value = false;
     try {
@@ -751,7 +855,10 @@ async function open(id) {
         if (stored && (!loaded.updated_at || stored.at > loaded.updated_at)) {
             localDraft.value = stored;
         }
-        render();
+        // Drawing a draft is for those who edit (the server refuses the others).
+        if (canEdit.value) {
+            render();
+        }
     } catch (error) {
         if (id === pageId.value) {
             loadError.value = error.status === 404 ? 'Esta página não existe.' : error.message;
@@ -762,12 +869,14 @@ async function open(id) {
 watch(pageId, (id) => id && open(id), { immediate: true });
 
 onMounted(() => {
+    narrowQuery.addEventListener('change', onNarrow);
     window.addEventListener('keydown', onKeydown);
     window.addEventListener('beforeunload', onBeforeUnload);
     clock = setInterval(() => (now.value = new Date()), CLOCK_MS);
 });
 
 onBeforeUnmount(() => {
+    narrowQuery.removeEventListener('change', onNarrow);
     window.removeEventListener('keydown', onKeydown);
     window.removeEventListener('beforeunload', onBeforeUnload);
     clearTimeout(renderTimer);
