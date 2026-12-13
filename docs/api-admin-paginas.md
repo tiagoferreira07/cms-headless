@@ -198,6 +198,44 @@ Base: `/api/admin/sites/{site}/submissions`
 - `unread_count` conta todas as mensagens por ler do site, seja qual for o filtro (para o número ao lado de "Mensagens").
 - Marcar outra vez como lida mantém a hora em que foi lida pela primeira vez.
 
+## A minha conta e recuperar a palavra-passe
+
+### `PATCH /api/admin/me` (qualquer utilizador com sessão)
+
+```json
+{ "name": "Ana Silva", "email": "ana@exemplo.pt", "current_password": "…", "password": "…", "password_confirmation": "…" }
+→ 200 { "user": { "id": 1, "name": "Ana Silva", "email": "ana@exemplo.pt", "is_super_admin": false, "sites": [ … ] } }
+```
+
+- Todos os campos são opcionais; muda só o que vier. Devolve `{ user }` no formato de `GET /me`.
+- `current_password` é obrigatório para mudar o email (um email diferente do atual) ou a palavra-passe. Errado: 422 em `current_password`.
+- Palavra-passe nova: 12 ou mais caracteres, com letras e números, e `password_confirmation` igual. Erros 422 em `password`.
+- Email já usado por outra conta: 422 em `email`.
+- Uma palavra-passe nova termina as outras sessões (as do painel e os tokens). A sessão que a mudou continua aberta; um pedido com token mantém esse token.
+- Histórico: `user.updated` com `{ "fields": ["name", "email"] }` e `user.password_changed`, nunca os valores.
+
+### `POST /api/admin/forgot-password` (sem sessão)
+
+```json
+{ "email": "ana@exemplo.pt" } → 200 { "message": "Se este email tiver uma conta, vai receber um link para escolher uma palavra-passe nova." }
+```
+
+- A resposta é sempre a mesma, exista ou não uma conta com esse email. O email sai pela fila (precisa do worker); no máximo um link por conta a cada minuto.
+- O link é `{APP_URL}/admin/redefinir-palavra-passe?token=…&email=…` (ecrã do painel, sem sessão), feito sempre com o `APP_URL`, nunca com o endereço do pedido. É válido durante 60 minutos e só uma vez.
+- Limite: 5 pedidos por minuto por email e IP, como o login (contados à parte do login). Depois, 429.
+
+### `POST /api/admin/reset-password` (sem sessão)
+
+```json
+{ "token": "…", "email": "ana@exemplo.pt", "password": "…", "password_confirmation": "…" }
+→ 200 { "message": "A palavra-passe foi mudada. Já pode entrar com a nova." }
+```
+
+- Token errado, já usado, expirado ou de outro email: 422 em `email` ("Este link para redefinir a palavra-passe já não é válido. Peça um novo.").
+- Palavra-passe com as regras de cima: 422 em `password`.
+- Termina todas as sessões e apaga todos os tokens da conta. Histórico: `auth.password_reset`.
+- O mesmo limite de 5 por minuto.
+
 ## Histórico de atividade
 
 `GET /api/admin/sites/{site}/activity?subject_type=page&subject_id=<id>&user_id=&per_page=25` (viewer), paginado, mais recente primeiro:
@@ -217,7 +255,9 @@ Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin
 | `auth.login` | `user` (quem entrou) | quem entrou | `{ "via": "session" }` ou `{ "via": "token" }` |
 | `auth.failed` | nenhum | nenhum | `{ "email": "…" }` (o email tentado) |
 | `user.created` | `user` | o super admin | `{ "is_super_admin": false }` |
-| `user.updated` | `user` | o super admin | `{ "fields": ["name", "password"] }` (só os nomes) |
+| `user.updated` | `user` | o super admin, ou o próprio em "A minha conta" | `{ "fields": ["name", "password"] }` (só os nomes) |
+| `user.password_changed` | `user` | o próprio (em "A minha conta") | `{}` |
+| `auth.password_reset` | `user` | o próprio (pelo link do email) | `{}` |
 | `user.deleted` | `user` | o super admin | `{}` |
 | `member.added` | `user` (o membro) | quem o juntou | `{ "role": "editor" }` |
 | `member.role_changed` | `user` | quem mudou | `{ "from": "editor", "to": "viewer" }` |

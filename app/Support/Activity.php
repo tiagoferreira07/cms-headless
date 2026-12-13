@@ -25,8 +25,8 @@ final class Activity
 {
     /** Shown only to members who manage the site (owners and super admins). */
     public const SECURITY_ACTIONS = [
-        'auth.login', 'auth.failed',
-        'user.created', 'user.updated', 'user.deleted',
+        'auth.login', 'auth.failed', 'auth.password_reset',
+        'user.created', 'user.updated', 'user.password_changed', 'user.deleted',
         'member.added', 'member.role_changed', 'member.removed',
         'api_key.created', 'api_key.revoked',
         'webhook.created', 'webhook.updated', 'webhook.deleted', 'webhook.secret_rotated',

@@ -25,5 +25,9 @@ class AppServiceProvider extends ServiceProvider
         // Admin login: per email and IP, against password guessing.
         RateLimiter::for('admin-login', fn (Request $request) => Limit::perMinute(config('cms.admin.login_attempts_per_minute'))
             ->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()));
+
+        // "Forgot password" and "reset password": the same limit as the login, counted apart from it.
+        RateLimiter::for('admin-password', fn (Request $request) => Limit::perMinute(config('cms.admin.login_attempts_per_minute'))
+            ->by(mb_strtolower(is_string($email = $request->input('email')) ? $email : '').'|'.$request->ip()));
     }
 }

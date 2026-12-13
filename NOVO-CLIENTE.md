@@ -143,7 +143,7 @@ MAIL_FROM_NAME="Padaria Central"
 - [ ] `LOG_LEVEL=warning`: o registo em `storage/logs` guarda só avisos e erros, e não enche o disco.
 - [ ] `SESSION_SECURE_COOKIE=true`: o cookie da sessão do painel só viaja por HTTPS.
 - [ ] `CMS_WEBHOOKS_ALLOW_PRIVATE=false`: os webhooks só chamam endereços públicos com `https://`.
-- [ ] `MAIL_*`: o servidor de email que envia as mensagens do formulário de contacto. Com o `MAIL_MAILER=log` do `.env.example`, os emails só ficam escritos em `storage/logs` e ninguém os recebe. No painel, em **Definições → Contactos**, o campo **Email** é o endereço que recebe as mensagens do site.
+- [ ] `MAIL_*`: o servidor de email que envia as mensagens do formulário de contacto e os links para redefinir a palavra-passe. Com o `MAIL_MAILER=log` do `.env.example`, os emails só ficam escritos em `storage/logs` e ninguém os recebe. No painel, em **Definições → Contactos**, o campo **Email** é o endereço que recebe as mensagens do site.
 - [ ] No PostgreSQL, a base de dados e o utilizador são só deste cliente, com uma palavra-passe longa e aleatória.
 - [ ] Depois do passo 7.3, que gera a `APP_KEY`, guarda uma cópia do `.env` num gestor de palavras-passe. Sem a `APP_KEY`, os segredos dos webhooks guardados na base de dados deixam de se poder ler.
 - [ ] Só tu e o PHP podem ler o `.env`: `sudo chown "$USER":www-data .env && chmod 640 .env` (com `www-data`, o utilizador que corre o PHP).
@@ -188,7 +188,7 @@ php artisan view:cache
 
 ### 7.4 Worker da fila e agendador sempre a correr
 
-Os webhooks e os emails (mensagens do formulário de contacto) são enviados por um worker da fila, e a publicação agendada precisa do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada precisa do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
 
 - [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
 

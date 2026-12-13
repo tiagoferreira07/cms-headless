@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPassword;
 use App\Support\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -48,5 +50,29 @@ class User extends Authenticatable
         $role = $this->roleIn($site);
 
         return $role !== null && Role::allows($role, $ability);
+    }
+
+    /**
+     * Signs the user out of their other devices after a password change: deletes their API tokens and,
+     * with the database session driver, their other sessions. Sessions kept in other stores (file, redis)
+     * end on their next request, because Sanctum's AuthenticateSession sees that the password changed.
+     */
+    public function endOtherSessions(?string $keepSessionId = null, ?int $keepTokenId = null): void
+    {
+        $this->tokens()->when($keepTokenId, fn ($query, int $id) => $query->whereKeyNot($id))->delete();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table', 'sessions'))
+                ->where('user_id', $this->getKey())
+                ->when($keepSessionId, fn ($query, string $id) => $query->where('id', '!=', $id))
+                ->delete();
+        }
+    }
+
+    /** The link points to the panel's own screen; see App\Notifications\ResetPassword. */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPassword($token));
     }
 }

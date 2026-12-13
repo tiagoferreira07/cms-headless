@@ -24,9 +24,12 @@ Route::prefix('v1')->middleware([AuthenticateApiKey::class, 'throttle:public-api
 */
 Route::prefix('admin')->group(function () {
     Route::post('login', [Admin\AuthController::class, 'login'])->middleware('throttle:admin-login');
+    Route::post('forgot-password', [Admin\PasswordResetController::class, 'forgot'])->middleware('throttle:admin-password');
+    Route::post('reset-password', [Admin\PasswordResetController::class, 'reset'])->middleware('throttle:admin-password');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [Admin\AuthController::class, 'me']);
+        Route::patch('me', [Admin\AuthController::class, 'update']);
         Route::get('blocks', [Admin\BlockController::class, 'index']);
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 

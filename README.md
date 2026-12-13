@@ -176,7 +176,8 @@ const { data, meta } = await res.json();
 É a API que o painel usa. Começa com `POST /api/admin/login` (`email`, `password`), que devolve um token Sanctum válido por 7 dias. Os pedidos seguintes levam `Authorization: Bearer <token>`.
 
 ```
-GET  me · POST logout
+GET  me · PATCH me (a minha conta) · POST logout
+POST forgot-password · reset-password              (sem sessão: link por email para mudar a palavra-passe)
      users                                          (super admin)
      sites, sites/{site}                            (ver e mudar o nome; não se criam sites)
      sites/{site}/members[/{user}]                  (owner)
@@ -246,6 +247,7 @@ const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, so
 
 - Palavras-passe com hash bcrypt. Mínimo de 12 caracteres, com letras e números.
 - Login limitado a 5 tentativas por minuto (por email e IP). Os tokens expiram. Mudar a palavra-passe termina todas as sessões.
+- Cada utilizador muda o seu nome, email e palavra-passe em "A minha conta" (o email e a palavra-passe pedem a palavra-passe atual). Quem a esqueceu pede um link por email, válido 60 minutos; a resposta nunca diz se o email tem conta.
 - Chaves de API guardadas só como hash SHA-256. Podem ser revogadas e ter data de expiração. Limite de 120 pedidos por minuto por chave.
 - Isolamento entre sites: a API pública obtém o site **a partir da chave**, nunca do URL. No painel, as rotas encadeadas (`scopeBindings`) impedem chegar a recursos de outro site através de um site teu. Quem não é membro de um site recebe 404.
 - O `richtext` e o texto dentro dos `blocks` são limpos com o Symfony HtmlSanitizer, que remove scripts, handlers `on*` e links `javascript:`.
