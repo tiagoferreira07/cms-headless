@@ -22,6 +22,7 @@ const routes = [
     { path: '/admin/s/:siteId/settings', name: 'settings', component: () => import('./views/SettingsView.vue') },
     { path: '/admin/s/:siteId/media', name: 'media', component: () => import('./views/MediaView.vue') },
     { path: '/admin/s/:siteId/messages', name: 'messages', component: () => import('./views/MessagesView.vue') },
+    { path: '/admin/s/:siteId/trash', name: 'trash', component: () => import('./views/TrashView.vue') },
     { path: '/admin/s/:siteId/api-keys', name: 'api-keys', component: () => import('./views/ApiKeysView.vue') },
     { path: '/admin/s/:siteId/webhooks', name: 'webhooks', component: () => import('./views/WebhooksView.vue') },
     { path: '/admin/s/:siteId/members', name: 'members', component: () => import('./views/MembersView.vue') },
