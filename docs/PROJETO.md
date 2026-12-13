@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 12 no `main` e a API do caixote, F12, no PR 13). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 12 no `main` e o caixote, F12, no PR 13). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -58,7 +58,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | Arquiteto | `arquiteto` | Mantém `docs/ARQUITETURA.md` e revê os contratos entre áreas | Plano feito |
 | Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
 | Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12; API do caixote (F12) no PR 13 |
-| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito |
+| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito; ecrã Caixote (F12) no PR 13 |
 | Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
 | Front-end | `frontend` | F1–F2 | Site mobile-first feito no PR 11 com o aspeto neutro; F1–F2 (design) esperam pelo protótipo da fase 4 |
@@ -79,7 +79,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [10](https://github.com/tiagoferreira07/cms-headless/pull/10) | Funcionalidades, mapa de ficheiros, auditoria e plano; PostgreSQL por omissão em todo o lado | No `main` (`dd79294`) |
 | [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | No `main` (`e4c390e`) |
 | [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | No `main` (`cff6dbd`) |
-| [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12, parte do servidor: API do caixote (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | Aberto |
+| [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | Aberto |
 
 **Ramo antigo que importa**
 
@@ -87,11 +87,10 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 13 (API do caixote) falta:
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 13 (caixote) falta:
 
-1. Ecrã Caixote no painel (F12), com o contrato de [`api-admin-paginas.md`](api-admin-paginas.md#caixote), e as frases das ações novas do histórico (`*.restored`, `*.purged`) em `resources/js/admin/activity.js`.
-2. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
-3. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
+1. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
+2. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
 
 ## Notas por resolver
 
