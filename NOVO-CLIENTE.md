@@ -61,7 +61,7 @@ Muda também o nome da app no `.env`:
 APP_NAME="Padaria Central"
 ```
 
-Com Docker, usa `./docker/setup.sh` (e muda também o `DB_PASSWORD`). Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
+Com Docker, usa `./docker/setup.sh`: escreve no `.env` uma palavra-passe aleatória para a base de dados do contentor. Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
 
 ## 4. Adaptar o conteúdo
 

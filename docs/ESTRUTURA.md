@@ -45,7 +45,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `routes/api.php` | Rotas da API pública (`/api/v1`) e da API do painel (`/api/admin`). |
 | `routes/console.php` | Tarefas agendadas (`cms:publish-scheduled` a cada minuto). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
-| `tests/Feature/` | 161 testes PHPUnit, um ficheiro por área. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, coleções e registos. |
+| `tests/Feature/` | 161 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, coleções e registos. |
 | `.github/workflows/ci.yml` | CI: testes em SQLite e PostgreSQL 17, Pint e testes do SDK em cada PR. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |

@@ -17,13 +17,13 @@ Para não se mexer no que funciona:
 - Webhooks só para HTTPS e endereços públicos, sem seguir redirecionamentos.
 - Pré-visualização com link assinado de 30 minutos, só para uma página.
 - `cms:novo-cliente` cria uma base de dados e um utilizador PostgreSQL por cliente, com palavra-passe aleatória e `APP_KEY` própria.
-- 161 testes, verdes em SQLite e PostgreSQL 17.
+- 161 testes, verdes no CI: 158 em SQLite e os 161 em PostgreSQL 17 (os 3 do `cms:novo-cliente` só correm em PostgreSQL).
 
 ## 1. Segurança
 
 | # | Gravidade | Problema | Onde | Correção |
 | --- | --- | --- | --- | --- |
-| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé põe num `href`. Como a pré-visualização corre no mesmo endereço do painel, o script corre com a sessão de quem abrir o editor, por exemplo o super admin, e pode criar outro super admin. | `Admin/SiteController::validated`, `views/site/default.blade.php` | Tirar `settings` (e validar `domains`) desta rota: as definições só mudam por `/settings`. No layout, aceitar só links `http` e `https`. Teste que prova a recusa. |
+| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé do site público põe num `href`. O site público está no mesmo endereço que `/admin`: se o super admin, com a sessão do painel aberta, carregar nessa ligação, o script corre com a sessão dele e pode, por exemplo, criar outro super admin. (Na pré-visualização do editor os cliques em ligações são cancelados, por isso o risco está no site.) | `Admin/SiteController::validated`, `views/site/default.blade.php` | Tirar `settings` (e validar `domains`) desta rota: as definições só mudam por `/settings`. No layout, aceitar só links `http` e `https`. Teste que prova a recusa. |
 | S2 | **Alta** | **Palavras-passe de demonstração conhecidas.** O seeder cria `admin@example.test` / `password` como super admin sempre que `APP_ENV` não é `production`. Uma demonstração posta online para um cliente com `APP_ENV=local` ou `staging` fica aberta a qualquer pessoa. `cms:novo-cliente --seed` faz o mesmo na base do cliente. | `database/seeders/DatabaseSeeder.php` | Gerar uma palavra-passe aleatória e mostrá-la no terminal (ou ler `CMS_DEMO_PASSWORD`). |
 | S3 | Média | **Sem cabeçalhos de segurança.** Não há `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` nem `Strict-Transport-Security`. Outro site pode abrir o painel dentro de um `iframe` e enganar o utilizador (clickjacking), e os ficheiros carregados não têm `nosniff`. | `bootstrap/app.php` | Um middleware com estes cabeçalhos; CSP própria para o painel. |
 | S4 | Média | **Site e painel no mesmo endereço, pré-visualização sem `sandbox`.** Qualquer script do site do cliente (estatísticas, chat, um componente mal feito) corre com a sessão do painel quando se abre o editor. | `page-builder/PreviewFrame.vue`, decisão de arquitetura do PR 6 | Agora: CSP (S3) e não pôr scripts de terceiros no layout. Em produção: painel num subdomínio próprio (ex. `admin.cliente.pt`). |
@@ -43,7 +43,7 @@ Para não se mexer no que funciona:
 | F2 | **Alta** | **Uma página publicada não se tira do ar pelo painel.** O editor só cria, grava e publica. Despublicar, apagar, repor versões, duplicar, reordenar e agendar existem na API, com testes, mas sem botões. | `views/PageEditorView.vue`, `views/PagesView.vue` | Ligar estes botões à API que já existe. |
 | F3 | Média | **O editor ainda pode fingir que grava.** Se uma leitura de teste der 404, `pagesApi.js` passa a dados falsos e "grava" sem gravar. | `page-builder/pagesApi.js`, `demoBlocks.js`, `demoRenderer.js` | D4: apagar os dados falsos. |
 | F4 | Média | **Apagar um ficheiro parte páginas e registos sem aviso.** Não se verifica se está a ser usado, e o ficheiro sai do disco logo (o registo fica no caixote, a imagem não). | `Admin/MediaController::destroy` | Mostrar onde é usado e pedir confirmação; apagar do disco só ao esvaziar o caixote. |
-| F5 | Média | **Erros em inglês num painel em português.** `APP_LOCALE=en` e não há pasta `lang/`: "These credentials do not match our records.", "The title field is required." | `config/app.php`, `.env.example` | `APP_LOCALE=pt_PT`, traduções do Laravel em `lang/pt_PT` e mensagens próprias em português. |
+| F5 | Média | **Erros em inglês num painel em português.** `APP_LOCALE=en` e não há pasta `lang/`: "The title field is required." Além disso, várias mensagens estão escritas à mão em inglês nos controladores e nas Actions (ex.: "These credentials do not match our records." em `AuthController`), e as traduções não as apanham. | `config/app.php`, `.env.example`, `app/Http/Controllers/Admin/`, `app/Actions/` | `APP_LOCALE=pt_PT`, traduções do Laravel em `lang/pt_PT` e as mensagens escritas à mão passadas para português. |
 | F6 | Média | **O CI não compila o painel.** Um erro de JavaScript só aparece no navegador; não há testes do Vue. | `.github/workflows/ci.yml` | Passo `npm ci && npm run build` no CI; testes ponta a ponta com a decisão 3. |
 | F7 | Média | **Sem cópias de segurança nem guia de servidor.** Nada explica como copiar a base de dados e `storage/app/public`, nem como manter o worker e o agendador a correr. | `NOVO-CLIENTE.md` | Guia de produção com `pg_dump` diário, cópia dos ficheiros e `supervisor` ou equivalente. |
 | F8 | Média | **Webhooks parados sem aviso.** Com `php artisan serve` não há worker da fila: os webhooks ficam em espera e nada o diz no painel. | README, `Admin/WebhookController` | `composer run dev` já arranca o worker; o ecrã Webhooks deve mostrar entregas pendentes. |
@@ -69,7 +69,7 @@ Mobile-first quer dizer desenhar primeiro para um ecrã de 390 px e acrescentar 
 | Tabelas largas | Páginas 720 px, Registos 720 px, Chaves 820 px, Utilizadores e Coleções 640 px, Membros 560 px | Desliza-se para o lado para ver uma linha. |
 | Alvos de toque pequenos | Navegação com 32 px de altura, botões do editor com 28 px | Abaixo dos 44 px recomendados; fácil carregar no sítio errado. |
 | Letra pequena | 12 a 13,5 px em quase todo o painel | Difícil de ler no telemóvel. |
-| Poucos pontos de quebra | 14 classes responsivas em todo o painel, em 7 ficheiros | O resto tem o mesmo aspeto em qualquer ecrã. |
+| Poucos pontos de quebra | 20 classes responsivas em todo o painel, em 6 ficheiros | O resto tem o mesmo aspeto em qualquer ecrã. |
 
 ### Site público
 
@@ -93,7 +93,7 @@ Mobile-first quer dizer desenhar primeiro para um ecrã de 390 px e acrescentar 
 | `README.md` e `NOVO-CLIENTE.md` | "A base de dados é SQLite", "abre no TablePlus", "confirma que tem `DB_CONNECTION=sqlite`" | Passos com PostgreSQL do Homebrew e DBeaver. |
 | `phpunit.xml` | Testes em SQLite na memória | **Fica assim, de propósito:** os testes são rápidos e nunca apagam a tua base local. O CI corre-os também em PostgreSQL 17. |
 
-Se tens um ficheiro `database/database.sqlite` antigo, é um resto do primeiro arranque e não é usado: podes apagá-lo.
+Se tens um ficheiro `database/database.sqlite` antigo, confirma primeiro com `php artisan db:show`: se aparecer `PostgreSQL`, o ficheiro é um resto do primeiro arranque, não é usado e podes apagá-lo. Se aparecer `SQLite`, o teu `.env` ainda é antigo: muda as linhas `DB_` para as do `.env.example` antes de apagar o ficheiro.
 
 ## 5. Plano de reestruturação
 
@@ -102,7 +102,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 | Fase | Passo | O que muda | Resolve |
 | --- | --- | --- | --- |
 | 0 | Documentação e base de dados (este PR) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite |
-| 1. Segurança | 1.1 | Fechar o script nas definições | S1 |
+| 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público) | S1 |
 | | 1.2 | Demonstração com palavra-passe aleatória | S2 |
 | | 1.3 | Cabeçalhos de segurança e CSP | S3, S4 (parte) |
 | | 1.4 | Webhooks com IP fixo, chaves com "read", cache privada | S6, S9, S10 |

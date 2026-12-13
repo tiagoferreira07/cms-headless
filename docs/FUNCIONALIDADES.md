@@ -4,7 +4,7 @@ Estado real a 13 de dezembro de 2026, medido no `main` (`dad62c4`): o que o cód
 
 ## Resumo em quatro frases
 
-1. O servidor (Laravel) está quase completo e bem testado: 161 testes passam em SQLite e em PostgreSQL 17 no CI.
+1. O servidor (Laravel) está quase completo e bem testado: 161 testes passam no CI em PostgreSQL 17 (158 também em SQLite).
 2. O painel (`/admin`) ainda não mostra tudo o que o servidor sabe fazer. Nas páginas, por exemplo, só se cria, edita e publica: não se despublica, não se apaga e não se repõe uma versão antiga.
 3. Há dois sites públicos ao mesmo tempo: o de demonstração antigo (uma só página feita a partir de coleções) e o novo, montado com componentes. Enquanto não houver uma página inicial publicada, `/` mostra o antigo, e a demonstração ainda não cria páginas.
 4. Nem o painel nem o site estão pensados primeiro para telemóvel.
@@ -43,7 +43,7 @@ Estado real a 13 de dezembro de 2026, medido no `main` (`dad62c4`): o que o cód
 | Gravar e publicar | ✅ | Cada gravação cria uma versão (guarda as últimas 50). |
 | Despublicar ou arquivar | 🔌 | A API aceita `status: draft/archived`; o editor só tem "Publicar". |
 | Apagar página | 🔌 | A API manda para o caixote; o painel não tem botão. |
-| Versões e repor uma versão antiga | 🔌 | Existe nos registos das coleções, não nas páginas. |
+| Versões e repor uma versão antiga | 🔌 | A API guarda e repõe as versões das páginas; o painel só mostra versões nos registos das coleções. |
 | Duplicar página, reordenar páginas | 🔌 | |
 | Agendar publicação | 🔌 | A API aceita `published_at` no futuro; o editor não tem campo de data. |
 | Imagem de partilha (SEO) por página | 🔌 | Título e descrição para pesquisa estão no editor; a imagem não. |

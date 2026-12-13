@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if ! command -v docker >/dev/null 2>&1; then
-    echo "O Docker não está instalado. Instala o Docker Desktop, ou arranca sem Docker: composer run setup && php artisan serve" >&2
+    echo "O Docker não está instalado. Instala o Docker Desktop, ou arranca sem Docker com o PostgreSQL do Homebrew (passos no README, em \"Sem Docker\")." >&2
     exit 1
 fi
 
@@ -18,9 +18,11 @@ fi
 
 # Docker runs its own PostgreSQL ("db" container) and serves on port 8080: switch .env from the
 # no-Docker defaults (PostgreSQL on 127.0.0.1, port 8000). An older .env with SQLite is switched too.
+# The database password is random; the "db" container is created with it on its first start.
 if grep -qE '^DB_HOST=(127\.0\.0\.1|localhost)$|^DB_CONNECTION=sqlite' .env; then
     sed -i.bak -E '/^#? ?DB_(CONNECTION|HOST|PORT|DATABASE|USERNAME|PASSWORD)=/d; s|^APP_URL=http://localhost:8000|APP_URL=http://localhost:8080|' .env && rm -f .env.bak
-    printf 'DB_CONNECTION=pgsql\nDB_HOST=db\nDB_PORT=5432\nDB_DATABASE=cms\nDB_USERNAME=cms\nDB_PASSWORD=change-me\n' >> .env
+    [ -n "$(tail -c 1 .env)" ] && echo >> .env
+    printf 'DB_CONNECTION=pgsql\nDB_HOST=db\nDB_PORT=5432\nDB_DATABASE=cms\nDB_USERNAME=cms\nDB_PASSWORD=%s\n' "$(openssl rand -hex 16)" >> .env
     echo "O .env passou a usar o PostgreSQL do Docker e a porta 8080"
 fi
 
@@ -56,6 +58,6 @@ cat <<MSG
 Pronto.
   Site de demonstração:  ${app_url}
   Painel:                ${app_url}/admin   (admin@example.test / password)
-  Base de dados (Adminer): http://localhost:8081
+  Base de dados (Adminer): http://localhost:8081   (utilizador cms, palavra-passe em DB_PASSWORD no .env)
   Emails de teste:       http://localhost:8025
 MSG

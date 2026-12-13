@@ -65,7 +65,7 @@ O script cria o `.env`, gera a chave da app, arranca os contentores, instala as 
 |---|---|
 | Site de demonstração | http://localhost:8080 |
 | Painel | http://localhost:8080/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
-| Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe `change-me`, base de dados `cms` |
+| Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe em `DB_PASSWORD` no `.env`, base de dados `cms` |
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
 
