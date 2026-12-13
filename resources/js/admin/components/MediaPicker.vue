@@ -12,12 +12,12 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : 'Escolher da Media' }}</button>
+            <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : multiple ? 'Escolher ficheiros' : 'Escolher ficheiro' }}</button>
         </div>
 
         <dialog ref="dialog" class="m-auto w-[min(900px,calc(100vw-32px))] rounded-ui border border-line bg-surface p-0 text-ink backdrop:bg-black/40" @close="open = false">
             <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-                <h2 class="font-semibold">Media</h2>
+                <h2 class="font-semibold">Ficheiros</h2>
                 <div class="flex items-center gap-2">
                     <label class="btn cursor-pointer">
                         {{ uploading ? 'A enviar…' : 'Enviar ficheiro' }}
@@ -28,27 +28,42 @@
             </div>
             <p v-if="uploadError" class="px-5 pt-3 text-sm text-danger">{{ uploadError }}</p>
             <div class="grid max-h-[60vh] grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 overflow-y-auto p-5">
-                <button
-                    v-for="item in library"
-                    :key="item.id"
-                    type="button"
-                    class="flex flex-col gap-1.5 rounded-ui border p-1.5 text-left"
-                    :class="modelIds.includes(item.id) ? 'border-accent bg-accent-soft' : 'border-line hover:border-ink'"
-                    @click="choose(item)"
-                >
-                    <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px] bg-hover object-cover" />
-                    <span v-else class="flex aspect-[4/3] w-full items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
-                    <span class="truncate font-mono text-[11px]">{{ item.filename }}</span>
-                </button>
+                <div v-for="item in library" :key="item.id" class="relative">
+                    <button
+                        type="button"
+                        class="flex w-full flex-col gap-1.5 rounded-ui border p-1.5 text-left"
+                        :class="modelIds.includes(item.id) ? 'border-accent bg-accent-soft' : 'border-line hover:border-ink'"
+                        :aria-pressed="modelIds.includes(item.id)"
+                        @click="choose(item)"
+                    >
+                        <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px] bg-hover object-cover" />
+                        <span v-else class="flex aspect-[4/3] w-full items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
+                        <span class="truncate font-mono text-[11px]">{{ item.filename }}</span>
+                    </button>
+                    <MenuButton
+                        class="absolute top-2.5 right-2.5"
+                        :label="`Ações de «${item.filename}»`"
+                        :items="libraryActions(item)"
+                        button-class="h-7 w-7 bg-surface/90 shadow-[0_0_0_1px_var(--color-line)] hover:bg-surface"
+                        :icon-size="14"
+                    />
+                </div>
                 <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">Ainda não há ficheiros. Envia o primeiro.</p>
             </div>
         </dialog>
+
+        <MediaUsageDialog v-if="usageOf" :site-id="siteId" :media="usageOf" new-tab @close="usageOf = null" />
+        <MediaDeleteDialog v-if="deleting" :site-id="siteId" :media="deleting" new-tab @close="deleting = null" @deleted="removed" />
     </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { api } from '../api';
+import { can, notify } from '../session';
+import MediaDeleteDialog from './MediaDeleteDialog.vue';
+import MediaUsageDialog from './MediaUsageDialog.vue';
+import MenuButton from './ui/MenuButton.vue';
 
 const props = defineProps({
     modelValue: { type: [String, Array], default: null },
@@ -64,6 +79,8 @@ const library = ref([]);
 const known = ref({});
 const uploading = ref(false);
 const uploadError = ref('');
+const usageOf = ref(null);
+const deleting = ref(null);
 
 const modelIds = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : props.modelValue ? [props.modelValue] : []));
 const selected = computed(() => modelIds.value.map((id) => known.value[id]).filter(Boolean));
@@ -100,6 +117,22 @@ function choose(item) {
         emit('update:modelValue', item.id);
         dialog.value.close();
     }
+}
+
+function libraryActions(item) {
+    return [
+        { label: 'Onde é usado', icon: 'layers', onSelect: () => (usageOf.value = item) },
+        ...(can(props.siteId, 'edit') ? [{ separator: true }, { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => (deleting.value = item) }] : []),
+    ];
+}
+
+/** A file deleted from the library also leaves this field, if it was chosen here. */
+function removed(item) {
+    library.value = library.value.filter((i) => i.id !== item.id);
+    if (modelIds.value.includes(item.id)) {
+        removeItem(item.id);
+    }
+    notify('Ficheiro apagado.');
 }
 
 function removeItem(id) {

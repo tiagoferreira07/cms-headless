@@ -8,6 +8,7 @@ export class ApiError extends Error {
         super(body?.message || `Erro ${status}`);
         this.status = status;
         this.errors = body?.errors || {};
+        this.body = body ?? {};
     }
 
     /** First message for a field key, e.g. "data.title". */

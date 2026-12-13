@@ -5,7 +5,7 @@
         @close="$emit('close')"
         @click.self="close"
     >
-        <form method="dialog" class="flex flex-col" @submit.prevent="$emit('submit')">
+        <form method="dialog" class="flex flex-col" @submit.prevent.stop="$emit('submit')">
             <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
                 <h2 class="text-[14px] font-semibold">{{ title }}</h2>
                 <button type="button" class="btn btn-ghost btn-icon -mr-2 text-muted" aria-label="Fechar" @click="close"><Icon name="x" /></button>
@@ -24,7 +24,11 @@
 import { onMounted, ref } from 'vue';
 import Icon from './Icon.vue';
 
-/** A centred dialog. Mount it with v-if; it opens at once and emits close. */
+/**
+ * A centred dialog. Mount it with v-if; it opens at once and emits close.
+ * Its submit stops here: a dialog opened from inside another form (a media
+ * field in Definições, for example) must not submit that form too.
+ */
 defineProps({ title: { type: String, required: true } });
 defineEmits(['close', 'submit']);
 
