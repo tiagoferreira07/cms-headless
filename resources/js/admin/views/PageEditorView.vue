@@ -37,11 +37,24 @@
                 <button type="button" class="btn btn-ghost btn-icon text-muted" :title="isDark ? 'Modo claro' : 'Modo escuro'" :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'" @click="setTheme(isDark ? 'light' : 'dark')">
                     <Icon :name="isDark ? 'sun' : 'moon'" />
                 </button>
-                <a v-if="page?.url" :href="page.url" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
-                <button type="button" class="btn" :disabled="!canEdit || busy || !editor.dirty.value" @click="save()">Gravar</button>
-                <button type="button" class="btn btn-primary" :disabled="!page || !canEdit || busy" @click="publish">{{ page?.status === 'published' ? 'Publicar alterações' : 'Publicar' }}</button>
+                <a v-if="live" :href="page.url ?? page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
+                <MenuButton v-if="page" label="Mais ações da página" :items="pageActions" />
+                <template v-if="canEdit">
+                    <button type="button" class="btn" :disabled="busy || !editor.dirty.value" @click="save()">Gravar</button>
+                    <button type="button" class="btn btn-primary" :disabled="!page || busy" @click="publish">{{ publishLabel }}</button>
+                </template>
+                <span v-else-if="page" class="pr-2 text-xs text-muted">Só leitura</span>
             </div>
         </header>
+
+        <div v-if="scheduled" class="flex shrink-0 items-center gap-3 border-b border-line bg-subtle px-4 py-2 text-[13px]" role="status">
+            <Icon name="clock" :size="15" class="text-accent" />
+            <span class="flex-1">Agendada para <span class="font-medium">{{ formatLong(page.published_at) }}</span>. Até lá, o site não mostra esta página.</span>
+            <template v-if="canEdit">
+                <button type="button" class="btn h-7" :disabled="busy" @click="openSchedule">Mudar data</button>
+                <button type="button" class="btn btn-ghost h-7" :disabled="busy" @click="unpublish">Cancelar agendamento</button>
+            </template>
+        </div>
 
         <div v-if="localDraft" class="flex shrink-0 items-center gap-3 border-b border-notice-line bg-notice px-4 py-2 text-[13px]">
             <Icon name="clock" :size="15" class="text-warn" />
@@ -72,6 +85,7 @@
                             :blocks="page.blocks"
                             :catalog="catalog"
                             :selected-id="editor.state.selectedId"
+                            :readonly="!canEdit"
                             @select="select"
                             @move="editor.moveBlock"
                             @duplicate="editor.duplicateBlock"
@@ -81,7 +95,7 @@
                             <Icon name="layers" :size="20" class="text-faint" />
                             A página ainda não tem blocos.
                         </div>
-                        <button type="button" class="btn mt-2 w-full border-dashed text-muted" :disabled="!canEdit" @click="openCatalog(null)"><Icon name="plus" :size="14" /> Adicionar bloco</button>
+                        <button v-if="canEdit" type="button" class="btn mt-2 w-full border-dashed text-muted" @click="openCatalog(null)"><Icon name="plus" :size="14" /> Adicionar bloco</button>
                     </template>
                     <div v-else class="p-2">
                         <p v-if="insertAt !== null" class="mb-3 flex items-center gap-1.5 text-xs text-muted">
@@ -96,7 +110,7 @@
                 <div class="flex h-9 shrink-0 items-center justify-between px-5 text-xs text-muted">
                     <span class="flex items-center gap-1.5">
                         <span class="size-1.5 rounded-full" :class="rendering ? 'animate-pulse bg-accent' : renderError ? 'bg-danger' : 'bg-ok'"></span>
-                        {{ rendering ? 'A atualizar…' : renderError ? renderError : 'Pré-visualização ao vivo · ainda não gravado' }}
+                        {{ rendering ? 'A atualizar…' : renderError ? renderError : editor.dirty.value ? 'Pré-visualização ao vivo · ainda não gravado' : 'Pré-visualização ao vivo' }}
                     </span>
                 </div>
                 <div class="min-h-0 flex-1 px-5 pb-5">
@@ -108,6 +122,7 @@
                         :device="device"
                         :is-first="selectedIndex === 0"
                         :is-last="selectedIndex === page.blocks.length - 1"
+                        :readonly="!canEdit"
                         @select="select"
                         @move="(delta) => editor.moveBlock(editor.state.selectedId, selectedIndex + delta)"
                         @duplicate="editor.duplicateBlock(editor.state.selectedId)"
@@ -140,11 +155,11 @@
                         />
                         <p v-if="!selectedDefinition" class="text-[13px] text-muted">Este componente já não existe no código. Pode apagá-lo ou deixá-lo escondido.</p>
                     </fieldset>
-                    <div class="flex shrink-0 items-center justify-between border-t border-line px-4 py-2.5">
+                    <div v-if="canEdit" class="flex shrink-0 items-center justify-between border-t border-line px-4 py-2.5">
                         <button type="button" class="btn btn-ghost h-7 px-2 text-muted" @click="editor.toggleHidden(selectedBlock.id)">
                             <Icon :name="selectedBlock.hidden ? 'eye' : 'eyeOff'" :size="14" /> {{ selectedBlock.hidden ? 'Mostrar' : 'Esconder' }}
                         </button>
-                        <button type="button" class="btn btn-ghost btn-danger h-7 px-2" :disabled="!canEdit" @click="editor.removeBlock(selectedBlock.id)"><Icon name="trash" :size="14" /> Apagar bloco</button>
+                        <button type="button" class="btn btn-ghost btn-danger h-7 px-2" @click="editor.removeBlock(selectedBlock.id)"><Icon name="trash" :size="14" /> Apagar bloco</button>
                     </div>
                 </template>
 
@@ -157,6 +172,7 @@
                         <label class="label">
                             Título
                             <input :value="page.title" class="input" @input="editor.setPage('title', $event.target.value)" />
+                            <ErrorText :message="validation?.field('title')" />
                         </label>
                         <label class="label">
                             Endereço
@@ -164,6 +180,7 @@
                                 <span class="truncate pl-2.5 font-mono text-xs text-muted">{{ parentPath }}/</span>
                                 <input :value="page.slug" class="min-w-0 flex-1 bg-transparent py-[7px] pr-2.5 font-mono text-[13px] outline-none" :disabled="page.path === '/'" @input="editor.setPage('slug', slugify($event.target.value, '-'))" />
                             </span>
+                            <ErrorText :message="validation?.field('slug')" />
                         </label>
                         <label class="label">
                             Página-mãe
@@ -171,6 +188,7 @@
                                 <option value="">Nenhuma (primeiro nível)</option>
                                 <option v-for="p in parentOptions" :key="p.id" :value="p.id">{{ p.path }} · {{ p.title }}</option>
                             </select>
+                            <ErrorText :message="validation?.field('parent_id')" />
                         </label>
 
                         <div class="mt-2 flex flex-col gap-4 border-t border-line pt-4">
@@ -183,11 +201,19 @@
                             <label class="label">
                                 <span class="flex justify-between">Título para pesquisa <span class="hint" :class="(page.seo.title ?? '').length > 60 ? 'text-warn' : ''">{{ (page.seo.title ?? '').length }}/60</span></span>
                                 <input :value="page.seo.title" class="input" :placeholder="page.title" @input="editor.setSeo('title', $event.target.value)" />
+                                <ErrorText :message="validation?.field('seo.title')" />
                             </label>
                             <label class="label">
                                 <span class="flex justify-between">Descrição <span class="hint" :class="(page.seo.description ?? '').length > 160 ? 'text-warn' : ''">{{ (page.seo.description ?? '').length }}/160</span></span>
                                 <textarea :value="page.seo.description" rows="3" class="input leading-normal" @input="editor.setSeo('description', $event.target.value)"></textarea>
+                                <ErrorText :message="validation?.field('seo.description')" />
                             </label>
+                            <div class="flex flex-col gap-1.5">
+                                <span class="text-[13px] font-medium">Imagem de partilha</span>
+                                <span class="hint">Aparece quando a página é partilhada nas redes sociais. Sem imagem, vale a das Definições do site.</span>
+                                <MediaPicker :model-value="page.seo.image ?? null" :site-id="siteId" accept="image" @update:model-value="editor.setSeo('image', $event)" />
+                                <ErrorText :message="validation?.field('seo.image')" />
+                            </div>
                             <label class="flex items-center gap-2 text-[13px]">
                                 <input type="checkbox" :checked="page.seo.noindex" class="size-4 accent-accent" @change="editor.setSeo('noindex', $event.target.checked)" />
                                 Esconder dos motores de busca
@@ -198,22 +224,73 @@
             </aside>
         </div>
 
-        <div v-else class="flex flex-1 items-center justify-center text-[13px] text-muted">{{ loadError || 'A abrir a página…' }}</div>
+        <div v-else class="flex flex-1 items-center justify-center text-[13px]" :class="loadError ? 'text-danger' : 'text-muted'" :role="loadError ? 'alert' : null">{{ loadError || 'A abrir a página…' }}</div>
+
+        <Modal v-if="scheduling" ref="scheduleModal" :title="scheduled ? 'Mudar a data de publicação' : 'Agendar publicação'" @close="scheduling = false" @submit="schedule">
+            <label class="label">
+                Data e hora
+                <input v-model="scheduleAt" type="datetime-local" class="input font-mono text-[13px]" :min="toLocalInput(new Date())" required />
+                <span class="hint">Na hora deste computador. A página fica no site a partir daí; até lá, só a vê aqui no painel.</span>
+            </label>
+            <p v-if="live" class="text-[13px] text-warn">A página está no site: ao agendar, sai do site até essa data.</p>
+            <p v-if="editor.dirty.value" class="text-[13px] text-muted">As alterações por gravar são gravadas ao agendar.</p>
+            <ErrorText :message="scheduleError" />
+            <template #footer>
+                <button type="button" class="btn" @click="scheduleModal?.close()">Cancelar</button>
+                <button type="submit" class="btn btn-primary" :disabled="busy || !scheduleAt">Agendar</button>
+            </template>
+        </Modal>
+
+        <Modal v-if="showRevisions" ref="revisionsModal" title="Versões da página" @close="showRevisions = false" @submit="revisionsModal?.close()">
+            <p class="-mt-1 text-[13px] text-muted">Cada gravação guarda uma versão (as últimas 50). Repor uma versão traz de volta o título, os blocos e o SEO{{ live ? ', e muda já o site' : '' }}.</p>
+            <p v-if="revisionsError" class="text-[13px] text-danger" role="alert">{{ revisionsError }}</p>
+            <p v-else-if="!revisions" class="text-[13px] text-muted">A carregar as versões…</p>
+            <ol v-else class="-mx-5 max-h-[55vh] overflow-y-auto border-t border-line">
+                <li v-for="(revision, index) in revisions" :key="revision.id" class="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-b-0">
+                    <span class="flex min-w-0 flex-1 flex-col leading-tight">
+                        <span class="text-[13px] font-medium">{{ formatDate(revision.created_at) }}</span>
+                        <span class="truncate text-xs text-muted">{{ revision.user?.name ?? 'Sistema' }} · {{ STATUS_LABELS[revision.status] ?? revision.status }} · {{ revision.title }}</span>
+                    </span>
+                    <span v-if="index === 0" class="tag">atual</span>
+                    <button v-else-if="canEdit" type="button" class="btn h-7" :disabled="busy" @click="restore(revision)">Repor</button>
+                </li>
+                <li v-if="!revisions.length" class="px-5 py-6 text-center text-[13px] text-muted">Ainda não há versões.</li>
+            </ol>
+            <template #footer>
+                <button type="button" class="btn" @click="revisionsModal?.close()">Fechar</button>
+            </template>
+        </Modal>
     </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { onBeforeRouteLeave, useRoute } from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
+import ErrorText from '../components/ErrorText.vue';
 import FieldInput from '../components/FieldInput.vue';
+import MediaPicker from '../components/MediaPicker.vue';
 import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
+import MenuButton from '../components/ui/MenuButton.vue';
+import Modal from '../components/ui/Modal.vue';
 import BlockCatalog from '../page-builder/BlockCatalog.vue';
 import { createEditor } from '../page-builder/editorState';
-import { getPage, listBlocks, listPages, renderPreview, savePage } from '../page-builder/pagesApi';
+import {
+    deletePage,
+    duplicatePage,
+    getPage,
+    isLive,
+    isScheduled,
+    listBlocks,
+    listPageRevisions,
+    listPages,
+    renderPreview,
+    restorePageRevision,
+    savePage,
+} from '../page-builder/pagesApi';
 import PreviewFrame from '../page-builder/PreviewFrame.vue';
 import StructureList from '../page-builder/StructureList.vue';
-import { can, formatDate, notify, session } from '../session';
+import { can, formatDate, notify, session, STATUS_LABELS } from '../session';
 import { slugify } from '../text';
 import { setTheme, theme } from '../theme';
 
@@ -227,16 +304,19 @@ const TABS = [
     { value: 'add', label: 'Adicionar' },
 ];
 const RENDER_DELAY_MS = 300;
+const CLOCK_MS = 30_000;
+const LONG_DATE = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'full', timeStyle: 'short' });
 const isDark = computed(() => theme.value === 'dark' || (theme.value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches));
 
 const route = useRoute();
+const router = useRouter();
 const siteId = computed(() => route.params.siteId);
 const pageId = computed(() => route.params.pageId);
 const canEdit = computed(() => can(siteId.value, 'edit'));
 const site = computed(() => session.sites.find((s) => s.id === siteId.value));
 const siteDomain = computed(() => site.value?.domains?.[0] ?? 'www.exemplo.pt');
 
-const editor = createEditor();
+const editor = createEditor({ readonly: () => !canEdit.value });
 const page = computed(() => editor.state.page);
 const catalog = ref([]);
 const allPages = ref([]);
@@ -261,6 +341,16 @@ const labels = computed(() => Object.fromEntries((page.value?.blocks ?? []).map(
 const parentOptions = computed(() => allPages.value.filter((p) => p.id !== pageId.value && p.path !== '/' && !p.path.startsWith(`${page.value?.path}/`)));
 const parentPath = computed(() => allPages.value.find((p) => p.id === page.value?.parent_id)?.path ?? '');
 
+/*
+ * Live or scheduled. The server's answer comes first: it sends "url" only
+ * while the page is on the site. "Now" is refreshed every 30 seconds, so a
+ * scheduled page turns live on screen when its time comes.
+ */
+const now = ref(new Date());
+let clock;
+const live = computed(() => !!page.value?.url || isLive(page.value, now.value));
+const scheduled = computed(() => !page.value?.url && isScheduled(page.value, now.value));
+
 const saveLabel = computed(() => {
     if (busy.value) {
         return 'A gravar…';
@@ -270,6 +360,43 @@ const saveLabel = computed(() => {
     }
     return savedAt.value ? `Gravado às ${savedAt.value}` : 'Tudo gravado';
 });
+
+const publishLabel = computed(() => {
+    if (scheduled.value) {
+        return 'Publicar agora';
+    }
+    return live.value ? 'Publicar alterações' : 'Publicar';
+});
+
+const pageActions = computed(() => {
+    const editing = canEdit.value;
+    const status = page.value?.status;
+    return [
+        ...(editing
+            ? [
+                  { label: scheduled.value ? 'Mudar a data de publicação…' : 'Agendar publicação…', icon: 'clock', disabled: busy.value, onSelect: openSchedule },
+                  ...(status === 'published' ? [{ label: scheduled.value ? 'Cancelar agendamento' : 'Despublicar', icon: 'eyeOff', disabled: busy.value, onSelect: unpublish }] : []),
+                  ...(status !== 'archived' ? [{ label: 'Arquivar', icon: 'folder', disabled: busy.value, onSelect: archive }] : []),
+                  { separator: true },
+              ]
+            : []),
+        { label: 'Versões…', icon: 'history', onSelect: openRevisions },
+        ...(editing
+            ? [
+                  { label: 'Duplicar página', icon: 'copy', disabled: busy.value, onSelect: duplicate },
+                  { separator: true },
+                  { label: 'Apagar página', icon: 'trash', danger: true, disabled: busy.value, onSelect: remove },
+              ]
+            : []),
+    ];
+});
+
+const formatLong = (value) => LONG_DATE.format(new Date(value));
+
+/** A date as the value of an <input type="datetime-local">, in this computer's time. */
+function toLocalInput(date) {
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
 function select(id) {
     editor.state.selectedId = id;
@@ -290,6 +417,20 @@ function add(definition) {
 function fieldError(handle) {
     const index = selectedIndex.value;
     return validation.value?.field(`blocks.${index}.data.${handle}`) ?? null;
+}
+
+/** Opens the block, or the page panel, where the first refused field is. Returns the block's name, if any. */
+function revealFirstError(error) {
+    const key = Object.keys(error.errors ?? {})[0];
+    const block = page.value.blocks[Number(key?.match(/^blocks\.(\d+)/)?.[1] ?? -1)];
+    if (block) {
+        select(block.id);
+        return labels.value[block.id];
+    }
+    if (key) {
+        editor.state.selectedId = null;
+    }
+    return null;
 }
 
 /* Live preview: render the draft 300 ms after the last change. */
@@ -363,26 +504,190 @@ function discardDraft() {
     localDraft.value = null;
 }
 
+/** Status, address and dates as the server stored them. Leaves the draft (title, blocks, SEO) alone. */
+function applySaved(saved) {
+    Object.assign(editor.state.page, { status: saved.status, path: saved.path, published_at: saved.published_at, url: saved.url, updated_at: saved.updated_at });
+    now.value = new Date();
+}
+
+/** Saves the draft, plus any status or date in `extra`. True when it worked. */
 async function save(extra = {}) {
     busy.value = true;
     validation.value = null;
     try {
         const saved = await savePage(siteId.value, pageId.value, { ...editor.snapshot(), ...extra });
-        Object.assign(editor.state.page, { status: saved.status, path: saved.path, published_at: saved.published_at, url: saved.url, updated_at: saved.updated_at });
+        applySaved(saved);
         editor.markSaved();
         localStorage.removeItem(draftKey.value);
         savedAt.value = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(new Date());
-        notify(extra.status === 'published' ? 'Página publicada.' : 'Página gravada.');
+        if (extra.status !== 'published') {
+            notify('Página gravada.');
+        } else {
+            notify(isScheduled(saved) ? `Publicação agendada para ${formatLong(saved.published_at)}.` : 'Página publicada.');
+        }
+        return true;
     } catch (error) {
         validation.value = error;
-        notify(error.status === 422 ? 'Há campos por corrigir.' : error.message, 'error');
+        if (error.status === 422) {
+            const block = revealFirstError(error);
+            notify(block ? `Há campos por corrigir no bloco «${block}».` : 'Há campos por corrigir.', 'error');
+        } else {
+            notify(error.message, 'error');
+        }
+        return false;
     } finally {
         busy.value = false;
     }
 }
 
 function publish() {
-    return save({ status: 'published' });
+    // With a date still to come the page would only be scheduled; an empty date tells the server "now".
+    const future = !page.value.url && page.value.published_at && new Date(page.value.published_at) > new Date();
+    return save(future ? { status: 'published', published_at: null } : { status: 'published' });
+}
+
+/**
+ * Takes the page off the site, or archives it, sending only the status: a
+ * draft with a field still to fix never keeps a page online.
+ */
+async function changeStatus(status, question, done) {
+    if (question && !window.confirm(question)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        applySaved(await savePage(siteId.value, pageId.value, { status }));
+        notify(done);
+    } catch (error) {
+        notify(error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+function unpublish() {
+    if (scheduled.value) {
+        return changeStatus('draft', null, 'Agendamento cancelado. A página voltou a rascunho.');
+    }
+    return changeStatus('draft', 'Despublicar esta página? Sai do site e volta a rascunho.', 'Página despublicada. Voltou a rascunho.');
+}
+
+function archive() {
+    const question = live.value || scheduled.value ? 'Arquivar esta página? Sai do site.' : null;
+    return changeStatus('archived', question, 'Página arquivada.');
+}
+
+/* Scheduling: published, with a date still to come. */
+const scheduling = ref(false);
+const scheduleModal = ref(null);
+const scheduleAt = ref('');
+const scheduleError = ref(null);
+
+function openSchedule() {
+    const current = page.value.published_at && new Date(page.value.published_at) > new Date() ? new Date(page.value.published_at) : null;
+    const nextHour = new Date();
+    nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
+    scheduleAt.value = toLocalInput(current ?? nextHour);
+    scheduleError.value = null;
+    scheduling.value = true;
+}
+
+async function schedule() {
+    const at = new Date(scheduleAt.value);
+    if (Number.isNaN(at.getTime()) || at <= new Date()) {
+        scheduleError.value = 'Escolha uma data e uma hora no futuro.';
+        return;
+    }
+    scheduleError.value = null;
+    if (await save({ status: 'published', published_at: at.toISOString() })) {
+        scheduleModal.value?.close();
+    } else {
+        scheduleError.value = validation.value?.field('published_at') ?? (validation.value?.status === 422 ? 'Há campos por corrigir na página.' : validation.value?.message);
+    }
+}
+
+/* Versions: every save keeps one; restoring one saves it again as the newest. */
+const showRevisions = ref(false);
+const revisionsModal = ref(null);
+const revisions = ref(null);
+const revisionsError = ref(null);
+
+async function openRevisions() {
+    revisions.value = null;
+    revisionsError.value = null;
+    showRevisions.value = true;
+    try {
+        revisions.value = await listPageRevisions(siteId.value, pageId.value);
+    } catch (error) {
+        revisionsError.value = `Não foi possível carregar as versões: ${error.message}`;
+    }
+}
+
+async function restore(revision) {
+    const lost = editor.dirty.value ? ' As alterações por gravar perdem-se.' : '';
+    const online = live.value ? ' A página está publicada: o site muda já.' : '';
+    if (!window.confirm(`Repor a versão de ${formatDate(revision.created_at)}?${lost}${online} A versão atual fica no histórico.`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        const restored = await restorePageRevision(siteId.value, pageId.value, revision.id);
+        // Keep the open preview link, so the iframe does not reload.
+        editor.load({ ...restored, preview_url: page.value.preview_url });
+        localStorage.removeItem(draftKey.value);
+        localDraft.value = null;
+        validation.value = null;
+        revisionsModal.value?.close();
+        notify('Versão reposta.');
+        render();
+    } catch (error) {
+        notify(error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+/* Duplicate and delete leave this page: the "unsaved changes" question was already asked, or does not apply. */
+let leaving = false;
+
+async function duplicate() {
+    if (editor.dirty.value && !window.confirm('Há alterações por gravar. A cópia leva só o que está gravado; as alterações ficam guardadas neste navegador. Continuar?')) {
+        return;
+    }
+    busy.value = true;
+    try {
+        const copy = await duplicatePage(siteId.value, pageId.value);
+        notify('Página duplicada. A cópia está em rascunho.');
+        leaving = true;
+        await router.push({ name: 'page.edit', params: { siteId: siteId.value, pageId: copy.id } });
+    } catch (error) {
+        notify(error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+async function remove() {
+    if (allPages.value.some((p) => p.parent_id === pageId.value)) {
+        notify('Esta página tem sub-páginas. Mova-as ou apague-as primeiro.', 'error');
+        return;
+    }
+    const online = live.value ? ' Sai do site de imediato.' : '';
+    if (!window.confirm(`Apagar a página «${page.value.title}»?${online}`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        await deletePage(siteId.value, pageId.value);
+        localStorage.removeItem(draftKey.value);
+        notify('Página apagada.');
+        leaving = true;
+        await router.push({ name: 'pages', params: { siteId: siteId.value } });
+    } catch (error) {
+        notify(error.field('page') || error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
 }
 
 function onKeydown(event) {
@@ -407,29 +712,63 @@ function onBeforeUnload(event) {
     }
 }
 
-onBeforeRouteLeave(() => !editor.dirty.value || window.confirm('Há alterações por gravar. Sair mesmo assim?'));
+function confirmLeave() {
+    return leaving || !editor.dirty.value || window.confirm('Há alterações por gravar. Sair mesmo assim?');
+}
 
-onMounted(async () => {
-    window.addEventListener('keydown', onKeydown);
-    window.addEventListener('beforeunload', onBeforeUnload);
+onBeforeRouteLeave(confirmLeave);
+onBeforeRouteUpdate(confirmLeave);
+
+/** Loads the page in the route. Runs again when the route moves to another page (a new copy, for example). */
+async function open(id) {
+    clearTimeout(renderTimer);
+    renderRun++;
+    leaving = false;
+    editor.state.page = null;
+    Object.assign(editor.state, { past: [], future: [], selectedId: null });
+    loadError.value = null;
+    validation.value = null;
+    rendering.value = false;
+    renderError.value = null;
+    html.value = '';
+    localDraft.value = null;
+    savedAt.value = null;
+    insertAt.value = null;
+    leftTab.value = 'structure';
+    showRevisions.value = false;
+    scheduling.value = false;
     try {
-        const [blocks, pages, loaded] = await Promise.all([listBlocks(), listPages(siteId.value), getPage(siteId.value, pageId.value)]);
+        const [blocks, pages, loaded] = await Promise.all([catalog.value.length ? catalog.value : listBlocks(), listPages(siteId.value), getPage(siteId.value, id)]);
+        if (id !== pageId.value) {
+            return;
+        }
         catalog.value = blocks;
         allPages.value = pages;
         editor.load(loaded);
-        const stored = JSON.parse(localStorage.getItem(draftKey.value) ?? 'null');
+        const stored = canEdit.value ? JSON.parse(localStorage.getItem(draftKey.value) ?? 'null') : null;
         if (stored && (!loaded.updated_at || stored.at > loaded.updated_at)) {
             localDraft.value = stored;
         }
         render();
     } catch (error) {
-        loadError.value = error.status === 404 ? 'Esta página não existe.' : error.message;
+        if (id === pageId.value) {
+            loadError.value = error.status === 404 ? 'Esta página não existe.' : error.message;
+        }
     }
+}
+
+watch(pageId, (id) => id && open(id), { immediate: true });
+
+onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    clock = setInterval(() => (now.value = new Date()), CLOCK_MS);
 });
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
     window.removeEventListener('beforeunload', onBeforeUnload);
     clearTimeout(renderTimer);
+    clearInterval(clock);
 });
 </script>

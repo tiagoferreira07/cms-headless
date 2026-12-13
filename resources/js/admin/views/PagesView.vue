@@ -35,6 +35,7 @@
                         <th class="th">Endereço</th>
                         <th class="th w-36">Estado</th>
                         <th class="th w-44">Alterada</th>
+                        <th v-if="canEdit" class="th w-px"><span class="sr-only">Ações</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -56,12 +57,41 @@
                         <td class="td font-mono text-xs text-muted">{{ row.page.path }}</td>
                         <td class="td"><StatusDot :entry="row.page" /></td>
                         <td class="td text-[13px] text-muted">{{ formatDate(row.page.updated_at) }}</td>
+                        <td v-if="canEdit" class="td pr-2 pl-0" @click.stop>
+                            <span class="flex items-center justify-end">
+                                <template v-if="!status">
+                                    <button
+                                        type="button"
+                                        class="btn btn-ghost btn-icon h-7 w-7 text-muted"
+                                        :data-move="`${row.page.id}:up`"
+                                        title="Subir"
+                                        :aria-label="`Subir «${row.page.title}»`"
+                                        :disabled="busy || !canMove(row.page, -1)"
+                                        @click="move(row.page, -1)"
+                                    >
+                                        <Icon name="arrowUp" :size="14" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-ghost btn-icon h-7 w-7 text-muted"
+                                        :data-move="`${row.page.id}:down`"
+                                        title="Descer"
+                                        :aria-label="`Descer «${row.page.title}»`"
+                                        :disabled="busy || !canMove(row.page, 1)"
+                                        @click="move(row.page, 1)"
+                                    >
+                                        <Icon name="arrowDown" :size="14" />
+                                    </button>
+                                </template>
+                                <MenuButton :label="`Ações de «${row.page.title}»`" :items="rowActions(row.page)" button-class="h-7 w-7" :icon-size="14" />
+                            </span>
+                        </td>
                     </tr>
                     <tr v-if="loadError">
-                        <td colspan="4" class="td h-32 text-center text-danger" role="alert">Não foi possível carregar as páginas: {{ loadError }}</td>
+                        <td :colspan="columns" class="td h-32 text-center text-danger" role="alert">Não foi possível carregar as páginas: {{ loadError }}</td>
                     </tr>
                     <tr v-else-if="!loading && !rows.length">
-                        <td colspan="4" class="td h-32 text-center text-muted">{{ status ? 'Nenhuma página com este estado.' : 'Ainda não há páginas.' }}</td>
+                        <td :colspan="columns" class="td h-32 text-center text-muted">{{ status ? 'Nenhuma página com este estado.' : 'Ainda não há páginas.' }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -90,27 +120,30 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppShell from '../components/AppShell.vue';
 import ErrorText from '../components/ErrorText.vue';
 import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
+import MenuButton from '../components/ui/MenuButton.vue';
 import Modal from '../components/ui/Modal.vue';
-import { createPage, listPages } from '../page-builder/pagesApi';
-import { can, formatDate } from '../session';
+import { createPage, deletePage, duplicatePage, isLive, listPages, reorderPages } from '../page-builder/pagesApi';
+import { can, formatDate, notify } from '../session';
 import { slugify } from '../text';
 
 const FILTERS = [
     { value: '', label: 'Todas' },
     { value: 'published', label: 'Publicadas' },
     { value: 'draft', label: 'Rascunhos' },
+    { value: 'archived', label: 'Arquivadas' },
 ];
 
 const route = useRoute();
 const router = useRouter();
 const siteId = computed(() => route.params.siteId);
 const canEdit = computed(() => can(siteId.value, 'edit'));
+const columns = computed(() => (canEdit.value ? 5 : 4));
 
 const pages = ref([]);
 const loading = ref(false);
@@ -153,6 +186,91 @@ const rows = computed(() => {
 
 function open(page) {
     router.push({ name: 'page.edit', params: { siteId: siteId.value, pageId: page.id } });
+}
+
+function rowActions(page) {
+    return [
+        { label: 'Abrir', icon: 'pages', onSelect: () => open(page) },
+        ...(isLive(page) ? [{ label: 'Ver no site', icon: 'external', onSelect: () => window.open(page.path, '_blank', 'noopener') }] : []),
+        { label: 'Duplicar', icon: 'copy', disabled: busy.value, onSelect: () => duplicate(page) },
+        { separator: true },
+        { label: 'Apagar', icon: 'trash', danger: true, disabled: busy.value, onSelect: () => remove(page) },
+    ];
+}
+
+/** Pages under the same parent, in the order the list shows them. */
+function siblingsOf(page) {
+    return pages.value.filter((p) => p.parent_id === page.parent_id).sort((a, b) => a.sort_order - b.sort_order);
+}
+
+function canMove(page, delta) {
+    const siblings = siblingsOf(page);
+    const to = siblings.indexOf(page) + delta;
+    return to >= 0 && to < siblings.length;
+}
+
+/** Swaps the page with the sibling above or below it, and numbers the siblings 0, 1, 2… */
+async function move(page, delta) {
+    const siblings = siblingsOf(page);
+    const from = siblings.indexOf(page);
+    const to = from + delta;
+    if (to < 0 || to >= siblings.length) {
+        return;
+    }
+    [siblings[from], siblings[to]] = [siblings[to], siblings[from]];
+    const items = siblings
+        .map((p, index) => ({ id: p.id, parent_id: p.parent_id, sort_order: index, changed: p.sort_order !== index }))
+        .filter((item) => item.changed)
+        .map(({ changed, ...item }) => item);
+
+    busy.value = true;
+    try {
+        pages.value = await reorderPages(siteId.value, items);
+    } catch (e) {
+        notify(e.field('items') || e.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+
+    // Keep the keyboard on the page that moved, even when its arrow is now disabled at the end of the list.
+    await nextTick();
+    const same = document.querySelector(`[data-move="${page.id}:${delta < 0 ? 'up' : 'down'}"]`);
+    const other = document.querySelector(`[data-move="${page.id}:${delta < 0 ? 'down' : 'up'}"]`);
+    (same && !same.disabled ? same : other)?.focus();
+}
+
+async function duplicate(page) {
+    busy.value = true;
+    try {
+        const copy = await duplicatePage(siteId.value, page.id);
+        notify('Página duplicada. Está em rascunho.');
+        open(copy);
+    } catch (e) {
+        notify(e.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+async function remove(page) {
+    if (pages.value.some((p) => p.parent_id === page.id)) {
+        notify(`«${page.title}» tem sub-páginas. Mova-as ou apague-as primeiro.`, 'error');
+        return;
+    }
+    const live = isLive(page) ? ' Sai do site de imediato.' : '';
+    if (!window.confirm(`Apagar a página «${page.title}»?${live}`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        await deletePage(siteId.value, page.id);
+        pages.value = pages.value.filter((p) => p.id !== page.id);
+        notify('Página apagada.');
+    } catch (e) {
+        notify(e.field('page') || e.message, 'error');
+    } finally {
+        busy.value = false;
+    }
 }
 
 async function create() {

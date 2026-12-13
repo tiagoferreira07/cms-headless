@@ -3,7 +3,7 @@
         <li
             v-for="(block, index) in blocks"
             :key="block.id"
-            draggable="true"
+            :draggable="!readonly"
             class="group relative"
             @dragstart="onDragStart($event, block.id)"
             @dragover.prevent="onDragOver($event, index)"
@@ -21,16 +21,16 @@
                 ]"
                 @click="$emit('select', block.id)"
                 @keydown.enter.prevent="$emit('select', block.id)"
-                @keydown.alt.up.prevent="$emit('move', block.id, index - 1)"
-                @keydown.alt.down.prevent="$emit('move', block.id, index + 1)"
+                @keydown.alt.up.prevent="!readonly && $emit('move', block.id, index - 1)"
+                @keydown.alt.down.prevent="!readonly && $emit('move', block.id, index + 1)"
             >
-                <span class="flex w-4 cursor-grab justify-center text-faint group-hover:text-muted" title="Arrastar para ordenar"><Icon name="grip" :size="14" /></span>
+                <span v-if="!readonly" class="flex w-4 cursor-grab justify-center text-faint group-hover:text-muted" title="Arrastar para ordenar"><Icon name="grip" :size="14" /></span>
                 <span class="w-4 font-mono text-[11px] text-faint">{{ index + 1 }}</span>
                 <span class="flex min-w-0 flex-1 flex-col leading-tight" :class="block.hidden ? 'opacity-45' : ''">
                     <span class="truncate font-medium">{{ definition(block)?.name ?? block.type }}</span>
                     <span class="truncate text-xs text-muted">{{ summary(block) }}</span>
                 </span>
-                <span class="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" :class="block.hidden ? 'opacity-100' : ''">
+                <span v-if="!readonly" class="flex opacity-0 group-focus-within:opacity-100 group-hover:opacity-100" :class="block.hidden ? 'opacity-100' : ''">
                     <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" :title="block.hidden ? 'Mostrar' : 'Esconder'" :aria-label="block.hidden ? 'Mostrar bloco' : 'Esconder bloco'" @click.stop="$emit('toggle-hidden', block.id)">
                         <Icon :name="block.hidden ? 'eyeOff' : 'eye'" :size="14" />
                     </button>
@@ -50,6 +50,7 @@ const props = defineProps({
     blocks: { type: Array, required: true },
     catalog: { type: Array, required: true },
     selectedId: { type: String, default: null },
+    readonly: { type: Boolean, default: false },
 });
 const emit = defineEmits(['select', 'move', 'duplicate', 'toggle-hidden']);
 

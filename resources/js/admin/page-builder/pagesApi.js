@@ -29,6 +29,44 @@ export function createPage(siteId, payload) {
     return api(`/sites/${siteId}/pages`, { method: 'POST', body: payload });
 }
 
+/** Moves the page to the bin. The API answers 422 (key "page") when it has sub-pages. */
+export function deletePage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}`, { method: 'DELETE' });
+}
+
+/** A draft copy, "Título (cópia)" at "…-copia". Returns the new page. */
+export function duplicatePage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/duplicate`, { method: 'POST' });
+}
+
+/**
+ * Moves pages in the tree. items: [{ id, parent_id, sort_order }], only the
+ * pages that changed. Returns the whole list again, in the new order.
+ */
+export async function reorderPages(siteId, items) {
+    return unwrap(await api(`/sites/${siteId}/pages/reorder`, { method: 'POST', body: { items } }));
+}
+
+/** The page's saved versions, newest first (up to 50), each with its author in "user". */
+export function listPageRevisions(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/revisions`);
+}
+
+/** Puts back a version's title, blocks and SEO. Saving creates a new version; returns the page. */
+export function restorePageRevision(siteId, pageId, revisionId) {
+    return api(`/sites/${siteId}/pages/${pageId}/revisions/${revisionId}/restore`, { method: 'POST' });
+}
+
+/** True when the page is published and its date has arrived. */
+export function isLive(page, now = new Date()) {
+    return page?.status === 'published' && !!page.published_at && new Date(page.published_at) <= now;
+}
+
+/** True when the page is published with a date still to come. */
+export function isScheduled(page, now = new Date()) {
+    return page?.status === 'published' && !!page.published_at && new Date(page.published_at) > now;
+}
+
 /**
  * The HTML of a draft's blocks, drawn by the server with the public site's
  * views. Each block's root element carries data-block-id.

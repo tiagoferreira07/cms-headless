@@ -31,7 +31,7 @@
             </div>
         </div>
 
-        <div v-if="selectedBox" class="absolute" :style="viewportStyle" style="pointer-events: none">
+        <div v-if="selectedBox && !readonly" class="absolute" :style="viewportStyle" style="pointer-events: none">
             <div class="pointer-events-auto absolute right-2 flex rounded-ui border border-line bg-surface p-0.5 shadow-pop" :style="toolbarStyle">
                 <button type="button" class="btn btn-ghost btn-icon h-7 w-7" title="Subir" aria-label="Subir bloco" :disabled="isFirst" @click="$emit('move', -1)"><Icon name="arrowUp" :size="14" /></button>
                 <button type="button" class="btn btn-ghost btn-icon h-7 w-7" title="Descer" aria-label="Descer bloco" :disabled="isLast" @click="$emit('move', 1)"><Icon name="arrowDown" :size="14" /></button>
@@ -73,6 +73,7 @@ const props = defineProps({
     device: { type: String, default: 'desktop' },
     isFirst: { type: Boolean, default: false },
     isLast: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
 });
 const emit = defineEmits(['select', 'move', 'duplicate', 'remove', 'insert', 'retry']);
 
