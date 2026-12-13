@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ config('app.name') }} · Painel</title>
-    <script>
+    {{-- The nonce lets this script run under the panel's Content-Security-Policy (App\Http\Middleware\SecurityHeaders). --}}
+    <script nonce="{{ Vite::cspNonce() }}">
         {{-- Set the theme before the panel loads, so a dark page never flashes white. --}}
         (function () {
             var theme = localStorage.getItem('cms:theme') || 'system';
