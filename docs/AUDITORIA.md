@@ -23,7 +23,7 @@ Para não se mexer no que funciona:
 
 | # | Gravidade | Problema | Onde | Correção |
 | --- | --- | --- | --- | --- |
-| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé do site público põe num `href`. O site público está no mesmo endereço que `/admin`: se o super admin, com a sessão do painel aberta, carregar nessa ligação, o script corre com a sessão dele e pode, por exemplo, criar outro super admin. (Na pré-visualização do editor os cliques em ligações são cancelados, por isso o risco está no site.) | `Admin/SiteController::validated`, `views/site/default.blade.php` | Tirar `settings` (e validar `domains`) desta rota: as definições só mudam por `/settings`. No layout, aceitar só links `http` e `https`. Teste que prova a recusa. |
+| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé do site público põe num `href`. O site público está no mesmo endereço que `/admin`: se o super admin, com a sessão do painel aberta, carregar nessa ligação, o script corre com a sessão dele e pode, por exemplo, criar outro super admin. (Na pré-visualização do editor os cliques em ligações são cancelados, por isso o risco está no site.) | `Admin/SiteController::validated`, `views/site/default.blade.php` | **Corrigido no passo 1.1:** a rota recusa `settings` (as definições só mudam por `/settings`) e valida `domains`; os links das definições que não sejam `http` ou `https` nunca chegam ao site nem à API. |
 | S2 | **Alta** | **Palavras-passe de demonstração conhecidas.** O seeder cria `admin@example.test` / `password` como super admin sempre que `APP_ENV` não é `production`. Uma demonstração posta online para um cliente com `APP_ENV=local` ou `staging` fica aberta a qualquer pessoa. `cms:novo-cliente --seed` faz o mesmo na base do cliente. | `database/seeders/DatabaseSeeder.php` | Gerar uma palavra-passe aleatória e mostrá-la no terminal (ou ler `CMS_DEMO_PASSWORD`). |
 | S3 | Média | **Sem cabeçalhos de segurança.** Não há `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` nem `Strict-Transport-Security`. Outro site pode abrir o painel dentro de um `iframe` e enganar o utilizador (clickjacking), e os ficheiros carregados não têm `nosniff`. | `bootstrap/app.php` | Um middleware com estes cabeçalhos; CSP própria para o painel. |
 | S4 | Média | **Site e painel no mesmo endereço, pré-visualização sem `sandbox`.** Qualquer script do site do cliente (estatísticas, chat, um componente mal feito) corre com a sessão do painel quando se abre o editor. | `page-builder/PreviewFrame.vue`, decisão de arquitetura do PR 6 | Agora: CSP (S3) e não pôr scripts de terceiros no layout. Em produção: painel num subdomínio próprio (ex. `admin.cliente.pt`). |
@@ -93,16 +93,18 @@ Mobile-first quer dizer desenhar primeiro para um ecrã de 390 px e acrescentar 
 | `README.md` e `NOVO-CLIENTE.md` | "A base de dados é SQLite", "abre no TablePlus", "confirma que tem `DB_CONNECTION=sqlite`" | Passos com PostgreSQL do Homebrew e DBeaver. |
 | `phpunit.xml` | Testes em SQLite na memória | **Fica assim, de propósito:** os testes são rápidos e nunca apagam a tua base local. O CI corre-os também em PostgreSQL 17. |
 
-Se tens um ficheiro `database/database.sqlite` antigo, confirma primeiro com `php artisan db:show`: se aparecer `PostgreSQL`, o ficheiro é um resto do primeiro arranque, não é usado e podes apagá-lo. Se aparecer `SQLite`, o teu `.env` ainda é antigo: muda as linhas `DB_` para as do `.env.example` antes de apagar o ficheiro.
+Se tens um ficheiro `database/database.sqlite` antigo, confirma primeiro com `php artisan db:show`: se aparecer `PostgreSQL`, o ficheiro é um resto do primeiro arranque, não é usado e podes apagá-lo. Se aparecer `SQLite`, o teu `.env` ainda é antigo: segue os passos "Sem Docker" do README (criar a base PostgreSQL, mudar as linhas `DB_` para as do `.env.example` e correr as migrações) antes de apagar o ficheiro.
 
 ## 5. Plano de reestruturação
+
+**Objetivo (Tiago, 13/12):** um CMS sem bugs e previsível, para que, a partir da maquete de um cliente, um agente consiga desenvolver o site sem surpresas. Por isso o plano acaba com um guia para agentes e com testes dos fluxos principais.
 
 Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de código antes de pedir o merge.
 
 | Fase | Passo | O que muda | Resolve |
 | --- | --- | --- | --- |
 | 0 | Documentação e base de dados (este PR) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite |
-| 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público) | S1 |
+| 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público). Feito. | S1 |
 | | 1.2 | Demonstração com palavra-passe aleatória | S2 |
 | | 1.3 | Cabeçalhos de segurança e CSP | S3, S4 (parte) |
 | | 1.4 | Webhooks com IP fixo, chaves com "read", cache privada | S6, S9, S10 |
@@ -117,6 +119,9 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 | | 2.7 | "A minha conta" (mudar a palavra-passe) e recuperação por email | S7 (parte) |
 | | 2.8 | API Resources e uma só regra para validar e autorizar | S5, F14 |
 | | 2.9 | DB3: demonstração com páginas; retirar o site antigo e as coleções repetidas | F13 |
+| | 2.10 | B10: sitemap e robots a partir das páginas publicadas | Funcionalidade em falta |
+| | 2.11 | Testes de cada componente (valida e desenha com os dados de exemplo) e dos fluxos principais do painel na API | Previsibilidade |
+| | 2.12 | Guia para agentes: como passar a maquete de um cliente para o site (layout, tokens de cor e letra, componente novo com a sua view e o seu teste, lista de verificação mobile-first) | Objetivo do Tiago |
 | 3. Mobile-first | 3.1 | Painel: menu em gaveta, tabelas que viram cartões, alvos de 44 px, editor em separadores abaixo de 1024 px, ordenar por toque | Secção 3 |
 | | 3.2 | Site: layout a partir do telemóvel, botão de menu, submenus | Secção 3 |
 | | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Precisa da decisão 3 |

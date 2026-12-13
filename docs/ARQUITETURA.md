@@ -210,7 +210,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 
 **DB5 (Base de dados, etapa 1, depende de PR 3; feito no PR 7):** comando `php artisan cms:novo-cliente {nome}` que cria a base de dados e o utilizador PostgreSQL com o nome do cliente, com uma palavra-passe gerada, escreve o `.env`, define `APP_KEY` e corre as migrações e os seeders. Recusa-se a continuar se a base de dados já existir. O guia NOVO-CLIENTE.md passa a usar PostgreSQL e DBeaver em vez de SQLite e TablePlus, e o teste T2 cobre o comando.
 
-**Gestor de projeto**: abre uma conversa por tarefa e não deixa começar uma tarefa antes de as dependências estarem fundidas. Desde 13 de dezembro de 2026 a ordem é a do plano de reestruturação em [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação) (segurança, fiabilidade, mobile-first, design); as tarefas por fazer desta tabela entram na fase 2 desse plano. **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
+**Gestor de projeto**: abre uma conversa por tarefa e não deixa começar uma tarefa antes de as dependências estarem fundidas. Desde 13 de dezembro de 2026 a ordem é a do plano de reestruturação em [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação) (segurança, fiabilidade, mobile-first, design); as tarefas por fazer desta tabela entram nesse plano: D4 no passo 2.1, B9 no 2.3, DB3 no 2.9, B10 no 2.10, T3 no 3.3 e F1–F2 na fase 4. **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
 
 ## Decisões para o Tiago
 

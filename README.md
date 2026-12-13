@@ -73,6 +73,8 @@ O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (
 
 Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
 
+O PostgreSQL do contentor só lê a palavra-passe (`DB_PASSWORD`) quando o volume é criado. Se recriares o `.env` e o `migrate` falhar com "password authentication failed", apaga o volume com `docker compose down -v` (perdes os dados do Docker) e corre outra vez `./docker/setup.sh`.
+
 ### Painel de administração
 
 O painel é uma app Vue 3 em `/admin` (ex.: http://localhost:8000/admin). Precisa de Node 20 ou mais recente para compilar:
