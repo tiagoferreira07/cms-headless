@@ -93,7 +93,8 @@ class ContactFormController extends Controller
         $previous = parse_url(url()->previous());
         $sameSite = ($previous['host'] ?? null) === $request->getHost();
 
-        return url($sameSite ? ($previous['path'] ?? '/') : '/').'#'.self::FORM;
+        // "/" plus the path without its leading slashes: "//outro.example" never becomes another host.
+        return url($sameSite ? '/'.ltrim($previous['path'] ?? '', '/') : '/').'#'.self::FORM;
     }
 
     /**

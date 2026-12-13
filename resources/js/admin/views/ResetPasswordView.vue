@@ -39,15 +39,20 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { api, errorMessage } from '../api';
 import GuestCard from '../components/GuestCard.vue';
 import { passwordProblem } from '../text';
 
 /** Opened from the link in the email: /admin/redefinir-palavra-passe?token=…&email=… */
 const route = useRoute();
+const router = useRouter();
 const token = typeof route.query.token === 'string' ? route.query.token : '';
 const email = typeof route.query.email === 'string' ? route.query.email : '';
+// The token is kept only in this screen: it leaves the address bar and the browser history.
+if (token !== '') {
+    router.replace({ path: route.path });
+}
 const complete = computed(() => token !== '' && email !== '');
 
 const password = ref('');

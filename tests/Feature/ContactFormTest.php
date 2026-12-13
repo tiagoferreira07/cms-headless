@@ -188,6 +188,8 @@ class ContactFormTest extends TestCase
     {
         Notification::fake();
 
+        $this->from(url('/').'//outro.example/pagina')->post(self::URL, self::MESSAGE)->assertRedirect(url('/outro.example/pagina').'#contacto');
+
         $this->from('https://outro.example/pagina')->post(self::URL, self::MESSAGE)->assertRedirect(url('/').'#contacto');
     }
 

@@ -29,7 +29,8 @@ Route::prefix('admin')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [Admin\AuthController::class, 'me']);
-        Route::patch('me', [Admin\AuthController::class, 'update']);
+        // Ten tries a minute per user: a session left open cannot be used to guess the current password.
+        Route::patch('me', [Admin\AuthController::class, 'update'])->middleware('throttle:10,1');
         Route::get('blocks', [Admin\BlockController::class, 'index']);
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 

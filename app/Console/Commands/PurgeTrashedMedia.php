@@ -31,19 +31,25 @@ class PurgeTrashedMedia extends Command
         }
 
         $count = 0;
+        $kept = 0;
         Media::onlyTrashed()
             ->where('deleted_at', '<', now()->subDays($days))
-            ->chunkById(100, function ($media) use (&$count, $usage) {
+            ->chunkById(100, function ($media) use (&$count, &$kept, $usage) {
                 foreach ($media as $file) {
                     Storage::disk($file->disk)->delete($file->path);
                     if ($file->site === null || $usage->of($file->site, $file) === []) {
                         $file->forceDelete();
+                        $count++;
+                    } else {
+                        $kept++;
                     }
-                    $count++;
                 }
             });
 
         $this->info("Apagados {$count} ficheiros do caixote.");
+        if ($kept > 0) {
+            $this->line("{$kept} continuam nomeados numa página, num registo ou nas Definições: saíram do disco e ficam no caixote até deixarem de ser usados.");
+        }
 
         return self::SUCCESS;
     }

@@ -28,7 +28,7 @@ class SitemapController extends Controller
         foreach ($pages as $page) {
             // A scheduled page changes for visitors when it goes live, which can be after its last save.
             $lastModified = collect([$page->updated_at, $page->published_at])->filter()->max();
-            $xml .= '  <url><loc>'.self::xml(url($page->path)).'</loc>'
+            $xml .= '  <url><loc>'.self::xml(self::absolute($page->path)).'</loc>'
                 .($lastModified ? '<lastmod>'.$lastModified->toAtomString().'</lastmod>' : '')
                 .'</url>'."\n";
         }
@@ -40,10 +40,19 @@ class SitemapController extends Controller
     public function robots(): Response
     {
         $lines = app()->isProduction()
-            ? ['User-agent: *', 'Disallow: /admin/', 'Disallow: /api/', 'Disallow: /preview/', '', 'Sitemap: '.url('/sitemap.xml')]
+            ? ['User-agent: *', 'Disallow: /admin/', 'Disallow: /api/', 'Disallow: /preview/', '', 'Sitemap: '.self::absolute('/sitemap.xml')]
             : ['User-agent: *', 'Disallow: /'];
 
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    /** An address on APP_URL, never on the Host the request was sent with. */
+    private static function absolute(string $path): string
+    {
+        $path = '/'.ltrim($path, '/');
+
+        // Like url(): the home page has no trailing slash.
+        return rtrim((string) config('app.url'), '/').($path === '/' ? '' : $path);
     }
 
     private static function xml(string $value): string

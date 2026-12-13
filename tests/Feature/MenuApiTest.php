@@ -86,6 +86,33 @@ class MenuApiTest extends TestCase
         $this->assertNull($saved['Orçamento']->parent_id);
     }
 
+    public function test_a_loop_through_items_of_deleted_pages_is_refused_instead_of_hanging(): void
+    {
+        $deleted = Page::factory()->for($this->site)->create();
+        $deleted->delete();
+        $menu = Menu::factory()->for($this->site)->create();
+
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'a', 'parent_id' => 'a', 'label' => 'A', 'type' => 'page', 'page_id' => $deleted->id],
+            ['id' => 'c', 'parent_id' => 'a', 'label' => 'C', 'type' => 'url', 'url' => '/c'],
+        ]])->assertJsonValidationErrors('items.0.parent_id');
+
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => 'a', 'parent_id' => 'b', 'label' => 'A', 'type' => 'page', 'page_id' => $deleted->id],
+            ['id' => 'b', 'parent_id' => 'a', 'label' => 'B', 'type' => 'page', 'page_id' => $deleted->id],
+            ['id' => 'c', 'parent_id' => 'b', 'label' => 'C', 'type' => 'url', 'url' => '/c'],
+        ]])->assertJsonValidationErrors('items.0.parent_id');
+    }
+
+    public function test_item_values_that_are_not_text_get_422_not_500(): void
+    {
+        $menu = Menu::factory()->for($this->site)->create();
+
+        $this->putJson($this->url("/{$menu->id}"), ['items' => [
+            ['id' => ['x'], 'parent_id' => ['y'], 'label' => 'A', 'type' => ['page'], 'page_id' => ['z']],
+        ]])->assertJsonValidationErrors(['items.0.id', 'items.0.parent_id', 'items.0.type']);
+    }
+
     public function test_handles_are_unique_per_site_and_viewers_cannot_change_menus(): void
     {
         Menu::factory()->for($this->site)->create(['handle' => 'topo']);

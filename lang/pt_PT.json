@@ -16,5 +16,6 @@
     "Payment Required": "Pagamento necessário",
     "Too Many Requests": "Demasiados pedidos",
     "Server Error": "Erro no servidor",
-    "Service Unavailable": "Site em manutenção"
+    "Service Unavailable": "Site em manutenção",
+    "The POST data is too large.": "O pedido é demasiado grande para o servidor. Se está a carregar um ficheiro, escolha um mais pequeno."
 }

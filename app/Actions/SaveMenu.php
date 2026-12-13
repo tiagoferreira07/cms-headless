@@ -32,34 +32,37 @@ final class SaveMenu
      */
     public function __invoke(Site $site, ?Menu $menu, array $input): Menu
     {
-        $inSite = fn (string $table) => Rule::exists($table, 'id')->where('site_id', $site->id)->whereNull('deleted_at');
-        if (is_array($input['items'] ?? null)) {
-            $input['items'] = $this->withoutDeadLinks($site, $input['items']);
-        }
+        // Items that link to a page or an entry in the trash still validate (the editor sends back what it read
+        // after a page was deleted), and are left out once the tree is checked: see withoutDeadLinks.
+        $deleted = $this->deletedTargets($site, is_array($input['items'] ?? null) ? $input['items'] : []);
+        $inSite = fn (string $table, array $trashed) => Rule::exists($table, 'id')->where('site_id', $site->id)
+            ->where(fn ($query) => $query->whereNull('deleted_at')->orWhereIn('id', $trashed));
 
         $valid = Validator::make($input, [
             'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*\z/',
                 Rule::unique('menus', 'handle')->where('site_id', $site->id)->ignore($menu?->id)],
             'name' => [$menu ? 'sometimes' : 'required', 'string', 'max:255'],
             'items' => ['sometimes', 'array', 'list', 'max:500'],
-            'items.*.id' => ['required', 'distinct'],
-            'items.*.parent_id' => ['present', 'nullable'],
+            // Text or a number (the editor sends "new-…" for new items): never a list or an object.
+            'items.*.id' => ['required', 'distinct', 'regex:/^[A-Za-z0-9_-]{1,64}\z/'],
+            'items.*.parent_id' => ['present', 'nullable', 'regex:/^[A-Za-z0-9_-]{1,64}\z/'],
             'items.*.label' => ['required', 'string', 'max:255'],
             'items.*.type' => ['required', Rule::in(MenuItem::TYPES)],
-            'items.*.page_id' => ['nullable', 'required_if:items.*.type,page', 'uuid', $inSite('pages')],
-            'items.*.entry_id' => ['nullable', 'required_if:items.*.type,entry', 'uuid', $inSite('entries')],
+            'items.*.page_id' => ['nullable', 'required_if:items.*.type,page', 'uuid', $inSite('pages', $deleted['page'])],
+            'items.*.entry_id' => ['nullable', 'required_if:items.*.type,entry', 'uuid', $inSite('entries', $deleted['entry'])],
             'items.*.open_in_new_tab' => ['sometimes', 'boolean'],
             'items.*.sort_order' => ['sometimes', 'integer', 'min:0'],
         ] + FieldTypes::valueRules(new Field(['handle' => 'url', 'label' => 'URL', 'type' => 'link']), new ContentCollection, 'items.*.'))->after(function ($validator) use ($input) {
             foreach ($input['items'] ?? [] as $i => $item) {
                 if (($item['type'] ?? null) === 'url' && empty($item['url'])) {
-                    $validator->errors()->add("items.$i.url", 'A link of type url needs a URL.');
+                    $validator->errors()->add("items.$i.url", 'Indique o endereço desta ligação.');
                 }
             }
         })->validate();
 
         if (isset($valid['items'])) {
             $this->checkTree($valid['items']);
+            $valid['items'] = $this->withoutDeadLinks($valid['items'], $deleted);
         }
 
         return DB::transaction(function () use ($site, $menu, $valid) {
@@ -75,57 +78,72 @@ final class SaveMenu
     }
 
     /**
-     * Items that link to a page or an entry that was deleted are left out, and their children move up to
-     * the removed item's place. The editor can then save a menu again after a page in it was deleted.
+     * The ids of the pages and entries in the site's trash that the items link to.
      *
      * @param  array<int, mixed>  $items
-     * @return array<int, mixed>
+     * @return array{page: list<string>, entry: list<string>}
      */
-    private function withoutDeadLinks(Site $site, array $items): array
+    private function deletedTargets(Site $site, array $items): array
     {
         $targets = ['page' => [], 'entry' => []];
         foreach ($items as $item) {
-            $type = is_array($item) ? ($item['type'] ?? null) : null;
-            $id = is_array($item) ? ($item[$type.'_id'] ?? null) : null;
-            if (isset($targets[$type]) && is_string($id) && Str::isUuid($id)) {
+            [$type, $id] = self::linkOf($item);
+            if ($type !== null && Str::isUuid($id)) {
                 $targets[$type][] = $id;
             }
         }
-        if ($targets['page'] === [] && $targets['entry'] === []) {
-            return $items;
-        }
 
-        // Only items whose page or entry is in the trash go; an id of another site, or that never
-        // existed, stays in and validation answers it with an error.
-        $deleted = [
-            'page' => Page::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['page'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
-            'entry' => Entry::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['entry'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
+        return [
+            'page' => $targets['page'] === [] ? [] : Page::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['page'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
+            'entry' => $targets['entry'] === [] ? [] : Entry::onlyTrashed()->where('site_id', $site->id)->whereIn('id', $targets['entry'])->pluck('id')->map(fn ($id) => (string) $id)->all(),
         ];
+    }
 
+    /**
+     * The checked tree without the items that link to a deleted page or entry; their children move up to the
+     * removed item's place. The editor can then save a menu again after a page in it was deleted.
+     * checkTree has already refused loops, so climbing the parents always ends.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @param  array{page: list<string>, entry: list<string>}  $deleted
+     * @return list<array<string, mixed>>
+     */
+    private function withoutDeadLinks(array $items, array $deleted): array
+    {
         $removed = [];
         foreach ($items as $i => $item) {
-            $type = is_array($item) ? ($item['type'] ?? null) : null;
-            $id = isset($targets[$type]) ? ($item[$type.'_id'] ?? null) : null;
-            if (is_string($id) && in_array($id, $deleted[$type], true)) {
-                $removed[(string) ($item['id'] ?? '')] = $item['parent_id'] ?? null;
+            [$type, $id] = self::linkOf($item);
+            if ($type !== null && in_array($id, $deleted[$type], true)) {
+                $removed[(string) $item['id']] = $item['parent_id'];
                 unset($items[$i]);
             }
         }
-        if ($removed === []) {
-            return $items;
-        }
 
         foreach ($items as $i => $item) {
-            $parent = is_array($item) ? ($item['parent_id'] ?? null) : null;
+            $parent = $item['parent_id'];
             while ($parent !== null && array_key_exists((string) $parent, $removed)) {
                 $parent = $removed[(string) $parent];
             }
-            if (is_array($item) && array_key_exists('parent_id', $item)) {
-                $items[$i]['parent_id'] = $parent;
-            }
+            $items[$i]['parent_id'] = $parent;
         }
 
         return array_values($items);
+    }
+
+    /**
+     * The kind ("page" or "entry") and the id an item links to, or [null, ''] for any other item,
+     * including one whose values are not text (validation answers those).
+     *
+     * @return array{0: 'page'|'entry'|null, 1: string}
+     */
+    private static function linkOf(mixed $item): array
+    {
+        $type = is_array($item) ? ($item['type'] ?? null) : null;
+        if (! in_array($type, ['page', 'entry'], true) || ! is_string($item[$type.'_id'] ?? null)) {
+            return [null, ''];
+        }
+
+        return [$type, $item[$type.'_id']];
     }
 
     /** @param  list<array<string, mixed>>  $items */

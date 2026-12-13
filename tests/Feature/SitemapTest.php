@@ -56,6 +56,18 @@ class SitemapTest extends TestCase
         $this->assertSame([url('/natal') => '2026-12-10T09:00:00+00:00'], $this->sitemap());
     }
 
+    public function test_addresses_come_from_app_url_and_never_from_the_host_header(): void
+    {
+        config(['app.url' => 'https://oficina.pt']);
+        Page::factory()->for($this->makeSite())->published()->create(['slug' => 'servicos', 'path' => '/servicos']);
+        $this->app['env'] = 'production';
+
+        $this->get('http://evil.example/sitemap.xml')->assertOk()
+            ->assertSee('<loc>https://oficina.pt/servicos</loc>', false)->assertDontSee('evil.example');
+        $this->get('http://evil.example/robots.txt')->assertOk()
+            ->assertSee('Sitemap: https://oficina.pt/sitemap.xml')->assertDontSee('evil.example');
+    }
+
     public function test_the_sitemap_is_empty_before_the_site_exists(): void
     {
         $this->assertSame(0, Site::count());
