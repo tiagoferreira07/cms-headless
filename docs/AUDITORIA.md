@@ -13,7 +13,7 @@ As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam com
 | S5 | Resolvido no passo 2.8 (PR 12): as respostas do painel saem por API Resources (`app/Http/Resources`), cada um com a lista explícita de campos, e o formato que o painel recebe não mudou. Uma coluna nova numa tabela já não sai sozinha (o `AdminResponsesTest` prova-o). Saíram também o `site` e a `collection` inteiros que algumas respostas de gravar traziam por arrasto. |
 | S7 | Em parte: "A minha conta" e recuperação por email feitas; 2FA espera pela decisão 3. |
 | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F13 | Resolvidos. No F11 ficou a regra da API: editores e owners mudam menus; Definições só para quem gere (também na API). |
-| F12 | Servidor feito (PR 13): um registo no caixote já não ocupa o endereço (índice único parcial, como nas páginas), e a API do painel vê, repõe e apaga de vez páginas, registos e ficheiros (`/api/admin/sites/{site}/trash`, contrato em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)). Falta o ecrã Caixote no painel, a seguir. |
+| F12 | Resolvido (PR 13): um registo no caixote já não ocupa o endereço (índice único parcial, como nas páginas); a API do painel vê, repõe e apaga de vez páginas, registos e ficheiros (`/api/admin/sites/{site}/trash`, contrato em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)); e o ecrã Caixote (`TrashView`) mostra-os com filtros por tipo, "Repor" para editores e owners e "Apagar de vez" com confirmação para quem gere, em cartões no telemóvel. As confirmações de apagar dizem que fica no Caixote, e o histórico tem frases para repor e apagar de vez. |
 | F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entraram no passo 2.8 (PR 12). `ARQUITETURA.md` foi atualizado. |
 | Mobile-first | Painel e site refeitos a partir de 390 px (passos 3.1 e 3.2). Falta o B11 (imagens em vários tamanhos). |
 
@@ -131,7 +131,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 |  | 2.2 | Páginas completas no painel: despublicar, apagar, versões, agendar, duplicar | F2 | Feito (PR 11) |
 |  | 2.3 | B9: formulário de contacto e ecrã Mensagens | F1 | Feito (PR 11) |
 |  | 2.4 | Português nas mensagens do servidor | F5 | Feito (PR 11) |
-|  | 2.5 | Ficheiros: avisar quando estão em uso, caixote | F4, F12 (parte) | Feito (PR 11); API do caixote para páginas, registos e ficheiros no PR 13; falta o ecrã |
+|  | 2.5 | Ficheiros: avisar quando estão em uso, caixote | F4, F12 (parte) | Feito (PR 11); caixote para páginas, registos e ficheiros, API e ecrã, no PR 13 |
 |  | 2.6 | CI compila o painel | F6 | Feito (PR 11) |
 |  | 2.7 | "A minha conta" (mudar a palavra-passe) e recuperação por email | S7 (parte) | Feito (PR 11) |
 |  | 2.8 | API Resources nas respostas do painel; para validar e autorizar fica a regra do F14 (`authorizeSite`) | S5, F14 | Feito (PR 12) |

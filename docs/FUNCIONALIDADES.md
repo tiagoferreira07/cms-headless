@@ -60,7 +60,7 @@ Estado real a 13 de dezembro de 2026, depois do PR 11: o que o código faz, o qu
 | Campo "componentes" nas coleções | 🟡 | Ainda não usa os mesmos 10 componentes das páginas. |
 | Ficheiros: carregar, texto alternativo, escolher | ✅ | Imagens, PDF e vídeo até 10 MB. SVG recusado de propósito. |
 | Saber onde um ficheiro é usado antes de o apagar | ✅ | "Onde é usado" na ficha do ficheiro. Apagar um ficheiro em uso mostra as páginas, registos e Definições que o usam e pede confirmação. |
-| Caixote: ver, repor e apagar de vez páginas, registos e ficheiros | 🔌 | Só na API por agora (`/api/admin/sites/{site}/trash`, em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)); o ecrã Caixote vem a seguir. Ver e repor: editores e owners; apagar de vez: só quem gere. Ao repor, um endereço entretanto ocupado passa ao primeiro livre (`-2`). Páginas e registos ficam no caixote até alguém decidir; um ficheiro sai do disco ao fim de 30 dias (`cms:media-purge`). |
+| Caixote: ver, repor e apagar de vez páginas, registos e ficheiros | ✅ | Ecrã Caixote no grupo Conteúdo (API em `/api/admin/sites/{site}/trash`, [`api-admin-paginas.md`](api-admin-paginas.md#caixote)). Ver e repor: editores e owners; apagar de vez: só quem gere, com confirmação. Ao repor, um endereço entretanto ocupado passa ao primeiro livre (`-2`) e o painel diz qual ficou. Uma subpágina só se repõe depois da mãe. Páginas e registos ficam no caixote até alguém decidir; um ficheiro sai do disco ao fim de 30 dias (`cms:media-purge`). No telemóvel, cartões em vez de tabela. |
 | Conteúdo que aponta para coisas apagadas | ✅ | Depois de apagar um ficheiro, uma página ou um registo, o conteúdo que os usava volta a gravar-se sem eles. |
 | Imagens em vários tamanhos, disco S3 | ❌ | B11, parado a pedido do Tiago. |
 
@@ -105,6 +105,7 @@ O painel está em `/admin` (em casa: http://localhost:8000/admin). Com os dados 
 | --- | --- | --- |
 | (topo) | Início | Todos |
 | Conteúdo | Páginas, uma entrada por coleção (Trabalhos, Equipa, Notícias…), Ficheiros, Mensagens | Todos |
+| Conteúdo | Caixote | Editor e owner |
 | Site | Menus | Editor e owner |
 | Site | Definições | Owner |
 | Programadores | Coleções, Chaves de API, Webhooks | Owner |
@@ -112,7 +113,7 @@ O painel está em `/admin` (em casa: http://localhost:8000/admin). Com os dados 
 
 O viewer só lê. O editor cria e muda conteúdo, ficheiros e menus. O owner muda também as Definições, a estrutura do site, os acessos e as integrações. O super admin (tu) é owner em tudo e gere as contas. O teu nome, no fundo da barra lateral, abre **A minha conta**.
 
-**3. Início.** Atalhos (nova página, coleções, ficheiros, mensagens por ler) e a atividade recente: quem publicou, mudou ou apagou o quê, com ligação para abrir.
+**3. Início.** Atalhos (nova página, coleções, ficheiros, mensagens por ler) e a atividade recente: quem publicou, mudou, apagou ou repôs o quê, com ligação para abrir.
 
 **4. Páginas.** A lista mostra as páginas em árvore, com estado e endereço. "Nova página" pede título, endereço e página-mãe, e abre o editor. Cada linha tem as ações (abrir, duplicar, subir, descer, apagar).
 
@@ -120,16 +121,18 @@ O viewer só lê. O editor cria e muda conteúdo, ficheiros e menus. O owner mud
 
 **6. Coleções e registos.** Cada coleção aparece na barra lateral. Abres a lista, filtras por estado ou pesquisas, e "Novo registo" abre o formulário com os campos da coleção. Cada registo tem estado (rascunho, publicado, arquivado), data de publicação (que pode ser no futuro) e um histórico de versões com "Repor".
 
-**7. Ficheiros.** Carregas imagens, PDF ou vídeos, escreves o texto alternativo e escolhes os ficheiros a partir dos campos de imagem. "Onde é usado" mostra as páginas, registos e Definições que usam o ficheiro. Se apagares um ficheiro em uso, o painel mostra onde e pergunta se queres apagar mesmo assim: deixa de aparecer nesses sítios e fica 30 dias no caixote.
+**7. Ficheiros.** Carregas imagens, PDF ou vídeos, escreves o texto alternativo e escolhes os ficheiros a partir dos campos de imagem. "Onde é usado" mostra as páginas, registos e Definições que usam o ficheiro. Se apagares um ficheiro em uso, o painel mostra onde e pergunta se queres apagar mesmo assim: deixa de aparecer nesses sítios e fica 30 dias no Caixote (passo 9).
 
 **8. Mensagens.** O que os visitantes escrevem no formulário de contacto, com o número por ler na barra lateral. Abrir marca como lida; podes marcar como por ler ou apagar. O email de aviso vai para o endereço das Definições.
 
-**9. Menus** (editor e owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas ou a URLs, ordenas com as setas, crias submenus e gravas o menu inteiro de uma vez.
+**9. Caixote** (editor e owner). O que se apaga no painel (páginas, registos e ficheiros) vai para aqui e sai do site. Filtras por tipo; cada linha diz onde estava e há quanto tempo foi apagado, e nos ficheiros o dia em que saem de vez (30 dias depois). "Repor" põe tudo como estava; se o endereço entretanto foi usado por outra página ou registo, fica com o primeiro livre (`/sobre-2`) e o painel diz-te qual. Uma subpágina cuja mãe também está no caixote só volta depois dela. "Apagar de vez" (owner) pede confirmação e não se pode desfazer. Páginas e registos ficam no caixote até alguém decidir.
 
-**10. Definições** (owner). Identidade (logótipo, ícone, cores, frase), contactos, horário, mapa, redes sociais e SEO por omissão. Aparecem no rodapé, no `<head>` e nas cores do site.
+**10. Menus** (editor e owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas ou a URLs, ordenas com as setas, crias submenus e gravas o menu inteiro de uma vez.
 
-**11. Programadores** (owner). Em **Coleções** crias tipos de conteúdo e os seus campos sem programar. Em **Chaves de API** crias a chave que um front-end externo usa. Em **Webhooks** dizes a que endereço avisar quando o conteúdo muda e vês as últimas entregas; um aviso aparece se houver entregas à espera.
+**11. Definições** (owner). Identidade (logótipo, ícone, cores, frase), contactos, horário, mapa, redes sociais e SEO por omissão. Aparecem no rodapé, no `<head>` e nas cores do site.
 
-**12. Equipa.** Em **Utilizadores** (super admin) crias contas. Em **Membros** (owner) dás a cada conta um papel no site.
+**12. Programadores** (owner). Em **Coleções** crias tipos de conteúdo e os seus campos sem programar. Em **Chaves de API** crias a chave que um front-end externo usa. Em **Webhooks** dizes a que endereço avisar quando o conteúdo muda e vês as últimas entregas; um aviso aparece se houver entregas à espera.
 
-**13. Tema.** No fundo da barra lateral escolhes claro, automático ou escuro.
+**13. Equipa.** Em **Utilizadores** (super admin) crias contas. Em **Membros** (owner) dás a cada conta um papel no site.
+
+**14. Tema.** No fundo da barra lateral escolhes claro, automático ou escuro.
