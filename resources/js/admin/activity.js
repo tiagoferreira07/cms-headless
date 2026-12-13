@@ -127,7 +127,7 @@ export function activityTarget(item, context) {
             }
             return context.can('manage') ? { name: 'collection.edit', params: { ...site, collectionId: id } } : { name: 'entries', params: { ...site, collectionId: id } };
         case 'menu':
-            return context.can('manage') ? { name: 'menus', params: site } : null;
+            return context.can('edit') ? { name: 'menus', params: site } : null;
         case 'media':
             return { name: 'media', params: site };
         case 'site':

@@ -40,12 +40,13 @@
                 </RouterLink>
             </nav>
 
-            <nav v-if="siteId && can(siteId, 'manage')" aria-label="Site" class="flex flex-col gap-px">
+            <!-- Menus are content (editors and owners); the site's settings stay with those who manage it. -->
+            <nav v-if="siteId && can(siteId, 'edit')" aria-label="Site" class="flex flex-col gap-px">
                 <span class="eyebrow px-2 pb-1.5">Site</span>
                 <RouterLink :to="{ name: 'menus', params: { siteId } }" :class="navClass(route.name === 'menus')">
                     <Icon name="menu" /><span class="flex-1 truncate">Menus</span>
                 </RouterLink>
-                <RouterLink :to="{ name: 'settings', params: { siteId } }" :class="navClass(route.name === 'settings')">
+                <RouterLink v-if="can(siteId, 'manage')" :to="{ name: 'settings', params: { siteId } }" :class="navClass(route.name === 'settings')">
                     <Icon name="settings" /><span class="flex-1 truncate">Definições</span>
                 </RouterLink>
             </nav>

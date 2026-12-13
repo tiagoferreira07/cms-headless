@@ -4,14 +4,17 @@
             <span>Site</span><Icon name="chevronRight" :size="12" class="text-faint" /><span class="text-ink">Menus</span>
         </template>
         <template #actions>
-            <span v-if="dirty" class="text-xs text-muted">Alterações por gravar</span>
-            <button type="button" class="btn btn-primary" :disabled="busy || !dirty" @click="save">Gravar menu</button>
+            <template v-if="canEdit">
+                <span v-if="dirty" class="text-xs text-muted">Alterações por gravar</span>
+                <button type="button" class="btn btn-primary" :disabled="busy || !dirty" @click="save">Gravar menu</button>
+            </template>
         </template>
 
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-1">
                 <h1 class="text-[22px] font-semibold tracking-[-0.01em]">Menus</h1>
-                <p class="text-[13px] text-muted">As ligações do topo e do rodapé do site. Use as setas para ordenar e crie submenus de um nível.</p>
+                <p v-if="canEdit" class="text-[13px] text-muted">As ligações do topo e do rodapé do site. Use as setas para ordenar e crie submenus de um nível.</p>
+                <p v-else class="text-[13px] text-muted">As ligações do topo e do rodapé do site. Pode vê-las, mas só editores e owners as mudam.</p>
             </div>
             <div v-if="menus.length" role="group" aria-label="Menu" class="flex rounded-ui bg-hover p-0.5">
                 <button
@@ -51,7 +54,7 @@
                         <span class="font-medium">{{ row.item.label || 'Sem nome' }}</span>
                         <span class="truncate font-mono text-xs text-muted">{{ target(row.item) }}</span>
                         <Icon v-if="row.item.open_in_new_tab" name="external" :size="13" class="text-faint" />
-                        <span class="ml-auto flex shrink-0">
+                        <span v-if="canEdit" class="ml-auto flex shrink-0">
                             <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Subir" aria-label="Subir" :disabled="!canMove(row.item, -1)" @click.stop="move(row.item, -1)"><Icon name="arrowUp" :size="14" /></button>
                             <button type="button" class="btn btn-ghost btn-icon h-7 w-7 text-muted" title="Descer" aria-label="Descer" :disabled="!canMove(row.item, 1)" @click.stop="move(row.item, 1)"><Icon name="arrowDown" :size="14" /></button>
                             <button type="button" class="btn btn-ghost h-7 px-2 text-xs text-muted" :disabled="!row.depth && index === 0" @click.stop="toggleNest(row)">{{ row.depth ? 'Tirar do submenu' : 'Pôr em submenu' }}</button>
@@ -59,28 +62,30 @@
                     </li>
                     <li v-if="!rows.length" class="px-4 py-10 text-center text-[13px] text-muted">Este menu ainda não tem ligações.</li>
                 </ol>
-                <button type="button" class="btn self-start border-dashed text-muted" @click="addItem"><Icon name="plus" :size="14" /> Adicionar ligação</button>
+                <button v-if="canEdit" type="button" class="btn self-start border-dashed text-muted" @click="addItem"><Icon name="plus" :size="14" /> Adicionar ligação</button>
             </div>
 
             <aside v-if="selected" class="card flex flex-col gap-4 p-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-[14px] font-semibold">Ligação</h2>
-                    <button type="button" class="btn btn-ghost btn-danger h-7 px-2 text-xs" @click="removeItem(selected)">Remover</button>
+                    <button v-if="canEdit" type="button" class="btn btn-ghost btn-danger h-7 px-2 text-xs" @click="removeItem(selected)">Remover</button>
                 </div>
-                <label class="label">Texto<input v-model="selected.label" class="input" /></label>
-                <div class="flex rounded-ui bg-hover p-0.5 text-[13px]">
-                    <button v-for="t in TYPES" :key="t.value" type="button" class="h-7 flex-1 rounded-[4px]" :class="selected.type === t.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted'" @click="selected.type = t.value">{{ t.label }}</button>
-                </div>
-                <label v-if="selected.type === 'page'" class="label">
-                    Página
-                    <select v-model="selected.page_id" class="input">
-                        <option v-for="p in pages" :key="p.id" :value="p.id">{{ p.path }} · {{ p.title }}</option>
-                    </select>
-                </label>
-                <label v-else class="label">Endereço<input v-model="selected.url" class="input font-mono text-[13px]" placeholder="https:// ou /caminho" /></label>
-                <label class="flex items-center gap-2 text-[13px]"><input v-model="selected.open_in_new_tab" type="checkbox" class="size-4 accent-accent" /> Abrir num separador novo</label>
+                <fieldset :disabled="!canEdit" class="flex min-w-0 flex-col gap-4">
+                    <label class="label">Texto<input v-model="selected.label" class="input" /></label>
+                    <div class="flex rounded-ui bg-hover p-0.5 text-[13px]">
+                        <button v-for="t in TYPES" :key="t.value" type="button" class="h-7 flex-1 rounded-[4px]" :class="selected.type === t.value ? 'bg-surface font-medium shadow-[0_1px_2px_rgb(0_0_0/0.1)]' : 'text-muted'" @click="selected.type = t.value">{{ t.label }}</button>
+                    </div>
+                    <label v-if="selected.type === 'page'" class="label">
+                        Página
+                        <select v-model="selected.page_id" class="input">
+                            <option v-for="p in pages" :key="p.id" :value="p.id">{{ p.path }} · {{ p.title }}</option>
+                        </select>
+                    </label>
+                    <label v-else class="label">Endereço<input v-model="selected.url" class="input font-mono text-[13px]" placeholder="https:// ou /caminho" /></label>
+                    <label class="flex items-center gap-2 text-[13px]"><input v-model="selected.open_in_new_tab" type="checkbox" class="size-4 accent-accent" /> Abrir num separador novo</label>
+                </fieldset>
             </aside>
-            <p v-else class="hidden text-[13px] text-muted lg:block">Escolha uma ligação para a editar.</p>
+            <p v-else class="hidden text-[13px] text-muted lg:block">Escolha uma ligação para a {{ canEdit ? 'editar' : 'ver' }}.</p>
         </div>
     </AppShell>
 </template>
