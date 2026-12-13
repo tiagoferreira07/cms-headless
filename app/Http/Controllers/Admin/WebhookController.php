@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\WebhookDeliveryResource;
+use App\Http\Resources\WebhookResource;
 use App\Jobs\SendWebhook;
 use App\Models\Site;
 use App\Models\Webhook;
-use App\Models\WebhookDelivery;
 use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\QueuedDeliveries;
@@ -14,7 +15,6 @@ use App\Webhooks\WebhookUrlGuard;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -32,13 +32,12 @@ class WebhookController extends Controller
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
-        $webhooks = $site->webhooks()->with('latestDelivery')->latest()->get()->map(function (Webhook $webhook) {
-            $delivery = $webhook->latestDelivery;
+        $webhooks = $site->webhooks()->with('latestDelivery')->latest()->get();
 
-            return [...$webhook->unsetRelation('latestDelivery')->toArray(), 'last_delivery' => $delivery ? $this->deliverySummary($delivery) : null];
-        });
-
-        return response()->json(['data' => $webhooks, 'meta' => ['queued_deliveries' => QueuedDeliveries::waitingTooLong()]]);
+        return response()->json([
+            'data' => WebhookResource::collection($webhooks),
+            'meta' => ['queued_deliveries' => QueuedDeliveries::waitingTooLong()],
+        ]);
     }
 
     public function store(Request $request, Site $site, Activity $activity): JsonResponse
@@ -51,7 +50,7 @@ class WebhookController extends Controller
         $webhook->save();
         $activity->record($site, $request->user(), 'webhook.created', $webhook);
 
-        return response()->json(['webhook' => $webhook, 'secret' => $webhook->secret], 201);
+        return response()->json(['webhook' => new WebhookResource($webhook), 'secret' => $webhook->secret], 201);
     }
 
     public function update(Request $request, Site $site, Webhook $webhook, Activity $activity): JsonResponse
@@ -63,7 +62,7 @@ class WebhookController extends Controller
             $activity->record($site, $request->user(), 'webhook.updated', $webhook, $changed);
         }
 
-        return response()->json($webhook);
+        return response()->json(new WebhookResource($webhook));
     }
 
     public function destroy(Request $request, Site $site, Webhook $webhook, Activity $activity): JsonResponse
@@ -87,17 +86,6 @@ class WebhookController extends Controller
         return response()->json(['secret' => $webhook->secret]);
     }
 
-    /** @return array{ok: bool, status_code: ?int, error: ?string, created_at: ?Carbon} */
-    private function deliverySummary(WebhookDelivery $delivery): array
-    {
-        return [
-            'ok' => $delivery->succeeded(),
-            'status_code' => $delivery->status_code,
-            'error' => $delivery->error,
-            'created_at' => $delivery->created_at,
-        ];
-    }
-
     /** Sends a "ping" event now, so the receiver can be checked. */
     public function test(Request $request, Site $site, Webhook $webhook): JsonResponse
     {
@@ -118,7 +106,7 @@ class WebhookController extends Controller
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
-        return response()->json($webhook->deliveries()->limit(50)->get());
+        return response()->json(WebhookDeliveryResource::collection($webhook->deliveries()->limit(50)->get()));
     }
 
     /** @return array<string, mixed> */

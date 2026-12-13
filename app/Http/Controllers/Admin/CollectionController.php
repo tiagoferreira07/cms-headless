@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Fields\FieldTypes;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CollectionResource;
 use App\Models\ContentCollection;
 use App\Models\Site;
 use App\Support\Activity;
@@ -30,14 +31,14 @@ class CollectionController extends Controller
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($site->collections()->withCount('entries')->with('fields')->orderBy('name')->get());
+        return response()->json(CollectionResource::collection($site->collections()->withCount('entries')->with('fields')->orderBy('name')->get()));
     }
 
     public function show(Request $request, Site $site, ContentCollection $collection): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($collection->load('fields'));
+        return response()->json(new CollectionResource($collection->load('fields')));
     }
 
     public function store(Request $request, Site $site, WebhookEvents $events, Activity $activity): JsonResponse
@@ -55,7 +56,7 @@ class CollectionController extends Controller
         $events->collection('collection.saved', $collection);
         $activity->record($site, $request->user(), 'collection.saved', $collection);
 
-        return response()->json($collection->load('fields'), 201);
+        return response()->json(new CollectionResource($collection->load('fields')), 201);
     }
 
     public function update(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events, Activity $activity): JsonResponse
@@ -73,7 +74,7 @@ class CollectionController extends Controller
         $events->collection('collection.saved', $collection);
         $activity->record($site, $request->user(), 'collection.saved', $collection);
 
-        return response()->json($collection->refresh()->load('fields'));
+        return response()->json(new CollectionResource($collection->refresh()->load('fields')));
     }
 
     public function destroy(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events, Activity $activity): JsonResponse

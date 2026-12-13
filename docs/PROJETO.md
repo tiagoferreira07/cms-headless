@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026, de manhã** (PR 11). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 11 no `main` e o passo 2.8 no PR 12). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -27,7 +27,7 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Língua | Interface, README, documentação, mensagens do servidor e respostas em português de Portugal. No painel, tratamento formal ("Escolha", "Indique"). | Tiago; tom formal escolhido no PR 11 |
 | Ordem do trabalho | Segurança, depois fiabilidade, depois mobile-first e por fim o design ([`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação)). | Tiago, 13/12 |
 | Papéis | Editores e owners mudam menus; Definições, chaves, webhooks e membros só para quem gere. | PR 11 (F11) |
-| Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. API Resources no passo 2.8. | Gestor, PR 11 (F14) |
+| Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. As respostas do painel saem por API Resources (`app/Http/Resources`), nunca o modelo inteiro. | Gestor, PR 11 (F14); Resources no PR 12 (passo 2.8) |
 | Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
 
 **Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o protótipo do design novo (fase 4).
@@ -56,7 +56,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | Gestor de projeto | sessão principal | Divide o trabalho, segue a ordem do plano e só começa uma tarefa com as dependências no `main` | Ativo |
 | Arquiteto | `arquiteto` | Mantém `docs/ARQUITETURA.md` e revê os contratos entre áreas | Plano feito |
 | Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
-| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; a seguir: passo 2.8 (API Resources) |
+| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12 |
 | Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito |
 | Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
@@ -76,7 +76,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [8](https://github.com/tiagoferreira07/cms-headless/pull/8) | Site público e API pública de páginas, menus e definições (B4, B5) | No `main` |
 | [9](https://github.com/tiagoferreira07/cms-headless/pull/9) | Este resumo, a cópia da arquitetura e os subagentes por papel | No `main` |
 | [10](https://github.com/tiagoferreira07/cms-headless/pull/10) | Funcionalidades, mapa de ficheiros, auditoria e plano; PostgreSQL por omissão em todo o lado | No `main` (`dd79294`) |
-| [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | Aberto, à espera do merge do Tiago |
+| [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | No `main` (`e4c390e`) |
+| [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | Aberto |
 
 **Ramo antigo que importa**
 
@@ -84,12 +85,11 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 11 falta:
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 12 (passo 2.8) falta:
 
-1. Passo 2.8: API Resources nas respostas do painel (S5).
-2. Caixote no painel para ficheiros e registos (F12).
-3. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
-4. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
+1. Caixote no painel para ficheiros e registos (F12).
+2. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
+3. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
 
 ## Notas por resolver
 

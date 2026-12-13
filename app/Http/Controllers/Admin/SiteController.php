@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\SiteResource;
 use App\Models\Site;
 use App\Support\Role;
 use Illuminate\Http\JsonResponse;
@@ -16,14 +17,14 @@ class SiteController extends Controller
         $user = $request->user();
         $query = $user->is_super_admin ? Site::query() : $user->sites();
 
-        return response()->json($query->orderBy('name')->get());
+        return response()->json(SiteResource::collection($query->orderBy('name')->get()));
     }
 
     public function show(Request $request, Site $site): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($site->loadCount(['collections', 'entries', 'media']));
+        return response()->json(new SiteResource($site->loadCount(['collections', 'entries', 'media'])));
     }
 
     public function update(Request $request, Site $site): JsonResponse
@@ -32,7 +33,7 @@ class SiteController extends Controller
 
         $site->update($this->validated($request, $site));
 
-        return response()->json($site);
+        return response()->json(new SiteResource($site));
     }
 
     private function validated(Request $request, Site $site): array

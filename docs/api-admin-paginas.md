@@ -5,6 +5,8 @@ Papéis: `viewer` só lê; `editor` e `owner` alteram. Um utilizador que não é
 
 **Erros.** Todas as respostas 4xx (do painel, da API pública e do formulário do site) trazem `message` em português de Portugal (`APP_LOCALE=pt_PT`, traduções em `lang/pt_PT/`). Os 422 trazem também `errors.campo`, com os nomes dos campos do painel ("O campo título é obrigatório."). As mensagens que não são de validação estão em `App\Support\ErrorMessages` (por exemplo, 401 "A sessão terminou. Entre outra vez.", 404 "Não encontrámos o que procura.", 429 "Demasiados pedidos seguidos. Tente outra vez daqui a um minuto.", com `Retry-After`). O painel mostra-as tal como chegam.
 
+**Formato das respostas.** Desde o passo 2.8 (S5), os modelos saem por API Resources em `app/Http/Resources`, cada um com a lista explícita dos seus campos; o formato documentado aqui não mudou. Uma coluna nova numa tabela só aparece na API depois de alguém a pôr no Resource. As datas continuam em ISO 8601 com microssegundos (`2026-12-13T12:00:00.000000Z`), as listas paginadas continuam no formato plano do Laravel (`current_page`, `data`, `last_page`, `total`…) e os campos JSON (`blocks`, `seo`, `data`, `settings`, `changes`…) saem como estão gravados. Ficaram de fora objetos que algumas respostas traziam por arrasto e que não estão neste documento: o `site` e a `collection` inteiros ao gravar páginas, registos, coleções, chaves e webhooks, o `pivot` na lista de sites de um membro e o `published_event_at` dos registos.
+
 ## Componentes
 
 ### `GET /api/admin/blocks`

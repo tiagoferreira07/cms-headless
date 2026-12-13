@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\ReorderPages;
 use App\Actions\SavePage;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PageResource;
+use App\Http\Resources\PageRevisionResource;
+use App\Http\Resources\PageSummaryResource;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\Site;
@@ -13,7 +16,6 @@ use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -36,28 +38,28 @@ class PageController extends Controller
             ->orderBy('sort_order')->orderBy('title')
             ->get(self::LIST_COLUMNS);
 
-        return response()->json(['data' => $pages]);
+        return response()->json(['data' => PageSummaryResource::collection($pages)]);
     }
 
     public function show(Request $request, Site $site, Page $page): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return $this->pageResponse($page);
+        return response()->json(new PageResource($page));
     }
 
     public function store(Request $request, Site $site, SavePage $save): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return $this->pageResponse($save($site, null, $request->all(), $request->user()), 201);
+        return response()->json(new PageResource($save($site, null, $request->all(), $request->user())), 201);
     }
 
     public function update(Request $request, Site $site, Page $page, SavePage $save): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return $this->pageResponse($save($site, $page, $request->all(), $request->user()));
+        return response()->json(new PageResource($save($site, $page, $request->all(), $request->user())));
     }
 
     /** Moves the page to the bin. Pages with sub-pages must be emptied or moved first. */
@@ -98,7 +100,7 @@ class PageController extends Controller
             'seo' => $page->seo,
         ], $request->user());
 
-        return $this->pageResponse($copy, 201);
+        return response()->json(new PageResource($copy), 201);
     }
 
     public function reorder(Request $request, Site $site, ReorderPages $reorder): JsonResponse
@@ -114,7 +116,7 @@ class PageController extends Controller
     {
         $this->authorizeSite($request, $site, Role::VIEW);
 
-        return response()->json($page->revisions()->with('user:id,name')->get());
+        return response()->json(PageRevisionResource::collection($page->revisions()->with('user:id,name')->get()));
     }
 
     /** Put an old version back. Saving it creates a new revision, so this can be undone too. */
@@ -122,17 +124,8 @@ class PageController extends Controller
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        return $this->pageResponse($save($site, $page, [
+        return response()->json(new PageResource($save($site, $page, [
             'title' => $revision->title, 'blocks' => $revision->blocks, 'seo' => $revision->seo,
-        ], $request->user()));
-    }
-
-    /** The page with a signed preview link (valid for 30 minutes, for this page only). */
-    private function pageResponse(Page $page, int $status = 200): JsonResponse
-    {
-        return response()->json($page->toArray() + [
-            'preview_url' => URL::temporarySignedRoute('preview.page', now()->addMinutes(30), ['page' => $page->id]),
-            'url' => $page->isLive() ? url($page->path) : null,
-        ], $status);
+        ], $request->user())));
     }
 }
