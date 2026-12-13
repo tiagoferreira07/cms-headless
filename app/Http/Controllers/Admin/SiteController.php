@@ -39,7 +39,7 @@ class SiteController extends Controller
     {
         return $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('sites', 'slug')->ignore($site->id)],
+            'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('sites', 'slug')->ignore($site->id)],
             'domains' => ['sometimes', 'array', 'max:20'],
             // Host names, optionally with a port: oficina.pt, www.oficina.pt, localhost:8000.
             'domains.*' => ['string', 'max:255', 'distinct', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?\z/'],

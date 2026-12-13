@@ -55,6 +55,17 @@ class AdminApiTest extends TestCase
         $this->postJson('/api/admin/login', ['email' => 'ana@example.test', 'password' => 'password'])->assertTooManyRequests();
     }
 
+    public function test_login_is_also_rate_limited_per_ip_across_emails(): void
+    {
+        foreach (range(1, 20) as $i) {
+            $this->postJson('/api/admin/login', ['email' => "pessoa{$i}@example.test", 'password' => 'errada'])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/admin/login', ['email' => 'outra@example.test', 'password' => 'errada'])->assertTooManyRequests();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->postJson('/api/admin/login', ['email' => 'outra@example.test', 'password' => 'errada'])->assertUnprocessable();
+    }
+
     public function test_admin_routes_need_a_token(): void
     {
         $this->getJson('/api/admin/sites')->assertUnauthorized();

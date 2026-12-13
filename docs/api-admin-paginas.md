@@ -296,6 +296,10 @@ Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin
 
 Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação. As mensagens do formulário de contacto não entram no histórico.
 
+As tentativas de entrada falhadas (`auth.failed`) guardam o email tentado, por isso o comando `cms:activity-purge` (agendado todos os dias à meia-noite) apaga as que têm mais de 90 dias (`--days=N` para outro prazo). O resto do histórico fica.
+
+Início de sessão, "esqueci-me da palavra-passe" e "redefinir": no máximo 5 pedidos por minuto para o mesmo email e IP, e 20 por minuto para o mesmo IP com qualquer email (`config/cms.php`, `admin`). Depois, 429 com `Retry-After`.
+
 ## Chaves de API e webhooks
 
 - `POST /api/admin/sites/{site}/api-keys` (owner): `abilities` tem de incluir `read` (`["read"]` ou `["read", "preview"]`; sem `abilities` fica `["read"]`). Sem `read`: 422 em `abilities` ("Uma chave precisa da permissão de leitura.").

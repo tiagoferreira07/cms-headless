@@ -7,6 +7,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -46,4 +47,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (AuthenticationException $e, Request $request) => $wantsJson($request)
             ? response()->json(['message' => ErrorMessages::BY_STATUS[401]], 401)
             : null);
+    })
+    ->booted(function (): void {
+        // TRUSTED_PROXIES (config/cms.php). Read here, once the app has booted: withMiddleware runs before the
+        // .env is loaded, so $middleware->trustProxies(env(...)) would never see it. Same call as trustProxies().
+        if ($proxies = config('cms.trusted_proxies')) {
+            TrustProxies::at($proxies);
+        }
     })->create();

@@ -162,7 +162,7 @@ server {
 ```
 
 - [ ] Por HTTPS, o CMS envia o cabeçalho `Strict-Transport-Security` com `includeSubDomains`. Durante um ano, o navegador passa a usar só HTTPS neste domínio **e em todos os subdomínios**. Antes de pôr o site no ar, confirma que os outros subdomínios do cliente (por exemplo, o webmail) também têm HTTPS.
-- [ ] Se o HTTPS terminar num proxy à frente do servidor (Cloudflare, um balanceador), o Laravel tem de confiar nesse proxy para saber que o pedido veio por HTTPS. Em `bootstrap/app.php`, dentro de `withMiddleware`, junta `$middleware->trustProxies(at: ['10.0.0.1']);` com o endereço do proxy (ou `'*'`, se o servidor só aceitar ligações vindas do proxy).
+- [ ] Se houver um proxy à frente do Laravel (Cloudflare, um balanceador, um nginx noutro contentor), põe no `.env` `TRUSTED_PROXIES=` com os endereços do proxy separados por vírgulas (por exemplo, `TRUSTED_PROXIES=10.0.0.1`), ou `*` se o servidor só aceitar ligações vindas do proxy. Sem isto, o Laravel não sabe que o pedido veio por HTTPS e vê o IP do proxy em vez do de cada visitante: os limites de tentativas de entrada e do formulário de contacto passam a contar todos os visitantes juntos. Sem proxy, deixa a linha comentada.
 
 ### 7.3 Instalar e otimizar
 
@@ -190,7 +190,7 @@ php artisan view:cache
 
 ### 7.4 Worker da fila e agendador sempre a correr
 
-Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada e a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada, a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias) e a das tentativas de entrada falhadas com mais de 90 dias (`cms:activity-purge`, todos os dias) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
 
 - [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
 

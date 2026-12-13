@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CollectionController extends Controller
 {
-    private const HANDLE = 'regex:/^[a-z][a-z0-9_]*$/';
+    private const HANDLE = 'regex:/^[a-z][a-z0-9_]*\z/';
 
     private const RESERVED_FIELDS = ['id', 'slug', 'status', 'published_at', 'created_at', 'updated_at', 'collection'];
 

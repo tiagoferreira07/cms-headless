@@ -56,6 +56,8 @@ class EntryLifecycleTest extends TestCase
 
         $this->postJson($url, ['slug' => 'Not A Slug', 'data' => ['title' => 'A']])->assertJsonValidationErrors('slug');
         $this->postJson($url, ['slug' => 'taken', 'data' => ['title' => 'B']])->assertJsonValidationErrors('slug');
+        // Without the HTTP middleware that trims strings, a line break after the slug is still refused.
+        $this->assertThrows(fn () => $this->makeEntry($collection, ['title' => 'D'], extra: ['slug' => "com-quebra\n"]), ValidationException::class);
         $this->postJson($url, ['slug' => 'my-own-slug', 'data' => ['title' => 'C']])
             ->assertCreated()
             ->assertJsonPath('slug', 'my-own-slug');

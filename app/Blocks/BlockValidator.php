@@ -37,7 +37,7 @@ final class BlockValidator
         $rules = [
             $key => ['present', 'array', 'list', 'max:'.self::MAX_BLOCKS],
             "$key.*" => ['array'],
-            "$key.*.id" => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/', 'distinct'],
+            "$key.*.id" => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+\z/', 'distinct'],
             "$key.*.type" => ['required', 'string', Rule::in($this->registry->types())],
             "$key.*.data" => ['present', 'array'],
             "$key.*.hidden" => ['sometimes', 'boolean'],

@@ -32,7 +32,7 @@ final class SaveMenu
         $inSite = fn (string $table) => Rule::exists($table, 'id')->where('site_id', $site->id)->whereNull('deleted_at');
 
         $valid = Validator::make($input, [
-            'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*$/',
+            'handle' => [$menu ? 'sometimes' : 'required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_-]*\z/',
                 Rule::unique('menus', 'handle')->where('site_id', $site->id)->ignore($menu?->id)],
             'name' => [$menu ? 'sometimes' : 'required', 'string', 'max:255'],
             'items' => ['sometimes', 'array', 'list', 'max:500'],

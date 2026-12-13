@@ -7,6 +7,8 @@ use App\Models\Page;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\Role;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -99,6 +101,29 @@ class ActivityLogTest extends TestCase
             $this->assertStringNotContainsString($secret, $log);
         }
         $this->assertStringNotContainsString('$2y$', $log, 'A password hash reached the activity log.');
+    }
+
+    public function test_failed_sign_ins_leave_the_log_after_90_days_in_a_daily_task(): void
+    {
+        $site = $this->makeSite();
+        $activity = app(Activity::class);
+        $this->travel(-91)->days();
+        $old = $activity->recordForInstall(null, 'auth.failed', changes: ['email' => 'antigo@example.test']);
+        $oldPage = $activity->record($site, null, 'page.created', Page::factory()->for($site)->create());
+        $this->travelBack();
+        $this->travel(-89)->days();
+        $recent = $activity->recordForInstall(null, 'auth.failed', changes: ['email' => 'recente@example.test']);
+        $this->travelBack();
+
+        $this->artisan('cms:activity-purge')->expectsOutput('Apagadas 1 tentativas de entrada falhadas do histórico.')->assertSuccessful();
+
+        $this->assertModelMissing($old);
+        $this->assertModelExists($recent);
+        $this->assertModelExists($oldPage);
+        $this->artisan('cms:activity-purge', ['--days' => 'muitos'])->assertFailed();
+
+        $purge = collect(app(Schedule::class)->events())->filter(fn (Event $event) => str_contains((string) $event->command, 'cms:activity-purge'));
+        $this->assertSame(['0 0 * * *'], $purge->pluck('expression')->values()->all());
     }
 
     public function test_sign_ins_and_failed_attempts_are_logged_with_the_email_but_never_the_password(): void

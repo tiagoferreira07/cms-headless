@@ -43,6 +43,9 @@ class FieldTypesTest extends TestCase
             'invalid email' => ['email', [], 'ana@'],
             'javascript url' => ['url', [], 'javascript:alert(1)'],
             'ftp url' => ['url', [], 'ftp://example.test/file'],
+            'color that is a word' => ['color', [], 'red'],
+            'color with a line break after it' => ['color', [], "#1a2b3c\n"],
+            'link with a line break after it' => ['link', [], "/contactos\n"],
             'select value outside the choices' => ['select', ['choices' => ['a', 'b']], 'c'],
             'multiple select with one wrong item' => ['select', ['choices' => ['a', 'b'], 'multiple' => true], ['a', 'c']],
             'single select sent as a list' => ['select', ['choices' => ['a', 'b']], ['a']],
@@ -83,6 +86,7 @@ class FieldTypesTest extends TestCase
             'boolean from "0"' => ['boolean', [], '0', false],
             'date as sent' => ['date', [], '2026-12-12', '2026-12-12'],
             'https url as sent' => ['url', [], 'https://example.test/a', 'https://example.test/a'],
+            'color in lower case' => ['color', [], '#1A2B3C', '#1a2b3c'],
             'multiple select as a list' => ['select', ['choices' => ['a', 'b'], 'multiple' => true], ['b', 'a'], ['b', 'a']],
             'json object as sent' => ['json', [], ['a' => ['b' => 1]], ['a' => ['b' => 1]]],
         ];

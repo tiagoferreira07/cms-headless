@@ -32,7 +32,7 @@ final class SaveEntry
 
         $meta = Validator::make($input, [
             'status' => ['sometimes', Rule::in(Entry::STATUSES)],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/',
                 Rule::unique('entries', 'slug')->where('collection_id', $collection->id)->ignore($entry?->id)],
             'published_at' => ['sometimes', 'nullable', 'date'],
             'data' => [$entry ? 'sometimes' : 'present', 'array'],

@@ -37,7 +37,7 @@ final class SavePage
     {
         $valid = Validator::make($input, [
             'title' => [$page ? 'sometimes' : 'required', 'string', 'max:255'],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
             'parent_id' => ['sometimes', 'nullable', 'uuid',
                 Rule::exists('pages', 'id')->where('site_id', $site->id)->whereNull('deleted_at')],
             'template' => ['sometimes', 'string', Rule::in(config('cms.pages.templates'))],

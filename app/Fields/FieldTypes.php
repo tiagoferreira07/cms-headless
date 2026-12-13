@@ -39,7 +39,7 @@ final class FieldTypes
             'blocks' => ['blocks' => ['sometimes', 'array'], 'blocks.*' => ['string', 'max:50']],
             'repeater' => [
                 'fields' => ['required', 'array', 'min:1', 'max:20'],
-                'fields.*.handle' => ['required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_]*$/', 'distinct'],
+                'fields.*.handle' => ['required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_]*\z/', 'distinct'],
                 'fields.*.label' => ['required', 'string', 'max:100'],
                 'fields.*.type' => ['required', Rule::in(self::REPEATER_ITEM_TYPES)],
                 'fields.*.is_required' => ['sometimes', 'boolean'],
@@ -78,8 +78,8 @@ final class FieldTypes
             'email' => [$key => ['string', 'email:rfc', 'max:255']],
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
             // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
-            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
-            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}$/']],
+            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)\z/i']],
+            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}\z/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]
                 : [$key => [Rule::in($field->option('choices', []))]],
