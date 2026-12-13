@@ -11,12 +11,9 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-1">
                 <h1 class="text-[22px] font-semibold tracking-[-0.01em]">Menus</h1>
-                <p class="text-[13px] text-muted">
-                    As ligações do topo e do rodapé do site. Use as setas para ordenar e crie submenus de um nível.
-                    <span v-if="demo.active" class="tag ml-1">dados de exemplo</span>
-                </p>
+                <p class="text-[13px] text-muted">As ligações do topo e do rodapé do site. Use as setas para ordenar e crie submenus de um nível.</p>
             </div>
-            <div role="group" aria-label="Menu" class="flex rounded-ui bg-hover p-0.5">
+            <div v-if="menus.length" role="group" aria-label="Menu" class="flex rounded-ui bg-hover p-0.5">
                 <button
                     v-for="m in menus"
                     :key="m.id"
@@ -29,6 +26,14 @@
                     {{ m.name }}
                 </button>
             </div>
+        </div>
+
+        <p v-if="loadError" class="text-[13px] text-danger" role="alert">Não foi possível carregar os menus: {{ loadError }}</p>
+
+        <div v-else-if="loaded && !menus.length" class="card flex flex-col items-start gap-3 p-6">
+            <h2 class="text-[14px] font-semibold">Ainda não há menus</h2>
+            <p class="text-[13px] text-muted">O site mostra dois menus: o do topo e o do rodapé. Crie-os para começar a juntar ligações.</p>
+            <button v-if="canEdit" type="button" class="btn btn-primary" :disabled="busy" @click="createLayoutMenus">Criar os menus do topo e do rodapé</button>
         </div>
 
         <div v-if="menu" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -86,16 +91,23 @@ import { useRoute } from 'vue-router';
 import AppShell from '../components/AppShell.vue';
 import Icon from '../components/ui/Icon.vue';
 import { newBlockId } from '../page-builder/editorState';
-import { demo, listMenus, listPages, saveMenu } from '../page-builder/pagesApi';
-import { notify } from '../session';
+import { createMenu, listMenus, listPages, saveMenu } from '../page-builder/pagesApi';
+import { can, notify } from '../session';
 
 const TYPES = [
     { value: 'page', label: 'Página do site' },
     { value: 'url', label: 'Endereço' },
 ];
 
+/** The menus the site's layout shows (App\Support\SiteContent::LAYOUT_MENUS). */
+const LAYOUT_MENUS = [
+    { handle: 'topo', name: 'Menu do topo' },
+    { handle: 'rodape', name: 'Menu do rodapé' },
+];
+
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);
+const canEdit = computed(() => can(siteId.value, 'edit'));
 
 const menus = ref([]);
 const pages = ref([]);
@@ -103,6 +115,8 @@ const menu = ref(null);
 const savedJson = ref('');
 const selectedId = ref(null);
 const busy = ref(false);
+const loaded = ref(false);
+const loadError = ref(null);
 
 const dirty = computed(() => menu.value && JSON.stringify(menu.value.items) !== savedJson.value);
 const selected = computed(() => menu.value?.items.find((i) => i.id === selectedId.value) ?? null);
@@ -212,9 +226,34 @@ async function save() {
 }
 
 async function load() {
-    [menus.value, pages.value] = await Promise.all([listMenus(siteId.value), listPages(siteId.value)]);
+    loaded.value = false;
+    loadError.value = null;
+    try {
+        [menus.value, pages.value] = await Promise.all([listMenus(siteId.value), listPages(siteId.value)]);
+        loaded.value = true;
+    } catch (e) {
+        loadError.value = e.message;
+        return;
+    }
     if (menus.value.length) {
         switchMenu(menus.value[0]);
+    }
+}
+
+async function createLayoutMenus() {
+    busy.value = true;
+    try {
+        for (const layoutMenu of LAYOUT_MENUS) {
+            menus.value.push(await createMenu(siteId.value, { ...layoutMenu, items: [] }));
+        }
+        notify('Menus criados.');
+    } catch (e) {
+        notify(e.message, 'error');
+    } finally {
+        busy.value = false;
+        if (menus.value.length) {
+            switchMenu(menus.value[0]);
+        }
     }
 }
 

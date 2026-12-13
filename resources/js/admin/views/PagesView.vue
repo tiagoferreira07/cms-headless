@@ -10,10 +10,7 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-1">
                 <h1 class="text-[22px] font-semibold tracking-[-0.01em]">Páginas</h1>
-                <p class="text-[13px] text-muted">
-                    {{ pages.length }} páginas no site. Cada página é montada com componentes.
-                    <span v-if="demo.active" class="tag ml-1">dados de exemplo</span>
-                </p>
+                <p class="text-[13px] text-muted">{{ pages.length }} páginas no site. Cada página é montada com componentes.</p>
             </div>
             <div role="group" aria-label="Estado" class="flex rounded-ui bg-hover p-0.5">
                 <button
@@ -60,7 +57,10 @@
                         <td class="td"><StatusDot :entry="row.page" /></td>
                         <td class="td text-[13px] text-muted">{{ formatDate(row.page.updated_at) }}</td>
                     </tr>
-                    <tr v-if="!loading && !rows.length">
+                    <tr v-if="loadError">
+                        <td colspan="4" class="td h-32 text-center text-danger" role="alert">Não foi possível carregar as páginas: {{ loadError }}</td>
+                    </tr>
+                    <tr v-else-if="!loading && !rows.length">
                         <td colspan="4" class="td h-32 text-center text-muted">{{ status ? 'Nenhuma página com este estado.' : 'Ainda não há páginas.' }}</td>
                     </tr>
                 </tbody>
@@ -97,7 +97,7 @@ import ErrorText from '../components/ErrorText.vue';
 import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
 import Modal from '../components/ui/Modal.vue';
-import { createPage, demo, listPages } from '../page-builder/pagesApi';
+import { createPage, listPages } from '../page-builder/pagesApi';
 import { can, formatDate } from '../session';
 import { slugify } from '../text';
 
@@ -114,6 +114,7 @@ const canEdit = computed(() => can(siteId.value, 'edit'));
 
 const pages = ref([]);
 const loading = ref(false);
+const loadError = ref(null);
 const status = ref('');
 const creating = ref(false);
 const modal = ref(null);
@@ -161,7 +162,7 @@ async function create() {
         const page = await createPage(siteId.value, { title: form.title, slug: slugify(form.title, '-'), parent_id: form.parent_id, blocks: [] });
         open(page);
     } catch (e) {
-        error.value = e.status === 404 ? 'A criação de páginas ainda não está disponível no servidor.' : e.message;
+        error.value = e.field('title') || e.field('slug') || e.field('parent_id') || e.message;
     } finally {
         busy.value = false;
     }
@@ -169,8 +170,11 @@ async function create() {
 
 async function load() {
     loading.value = true;
+    loadError.value = null;
     try {
         pages.value = await listPages(siteId.value);
+    } catch (e) {
+        loadError.value = e.message;
     } finally {
         loading.value = false;
     }

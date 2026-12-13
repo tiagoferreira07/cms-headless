@@ -4,14 +4,21 @@
             class="absolute top-0 left-1/2 origin-top overflow-hidden rounded-[8px] border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)] transition-[width] duration-200"
             :style="{ width: `${logicalWidth}px`, height: `${stageSize.height / scale}px`, transform: `translateX(-50%) scale(${scale})` }"
         >
-            <iframe
-                ref="frame"
-                :src="previewUrl || undefined"
-                :srcdoc="previewUrl ? undefined : fallbackDocument"
-                title="Pré-visualização da página"
-                class="block size-full"
-                @load="attach"
-            ></iframe>
+            <iframe v-if="previewUrl" :key="attempt" ref="frame" :src="previewUrl" title="Pré-visualização da página" class="block size-full" @load="attach"></iframe>
+        </div>
+
+        <div
+            v-if="status !== 'ready'"
+            class="absolute top-0 flex flex-col items-center justify-center gap-3 rounded-[8px] border border-line bg-surface px-6 text-center text-[13px] text-muted"
+            :style="viewportStyle"
+            :role="status === 'broken' ? 'alert' : 'status'"
+        >
+            <template v-if="status === 'loading'">A carregar a pré-visualização…</template>
+            <template v-else-if="status === 'none'">Esta página não tem pré-visualização.</template>
+            <template v-else>
+                <span>Não foi possível abrir a pré-visualização. O link pode ter expirado.</span>
+                <button type="button" class="btn" @click="retry">Tentar de novo</button>
+            </template>
         </div>
 
         <div class="pointer-events-none absolute top-0 overflow-hidden rounded-[8px]" :style="viewportStyle" aria-hidden="true">
@@ -47,7 +54,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Icon from '../components/ui/Icon.vue';
-import { demoDocument } from './demoRenderer';
 
 /**
  * The live preview. The iframe shows the page with the public site's layout;
@@ -61,7 +67,6 @@ import { demoDocument } from './demoRenderer';
  */
 const props = defineProps({
     previewUrl: { type: String, default: null },
-    siteName: { type: String, default: '' },
     html: { type: String, default: '' },
     selectedId: { type: String, default: null },
     labels: { type: Object, default: () => ({}) },
@@ -69,7 +74,7 @@ const props = defineProps({
     isFirst: { type: Boolean, default: false },
     isLast: { type: Boolean, default: false },
 });
-const emit = defineEmits(['select', 'move', 'duplicate', 'remove', 'insert']);
+const emit = defineEmits(['select', 'move', 'duplicate', 'remove', 'insert', 'retry']);
 
 /** Each device is drawn at its real width, then scaled down to fit the space. */
 const WIDTHS = { desktop: 1280, tablet: 768, phone: 390 };
@@ -80,7 +85,18 @@ const viewportStyle = computed(() => {
     const width = logicalWidth.value * scale.value;
     return { left: `${(stageSize.value.width - width) / 2}px`, width: `${width}px`, height: `${stageSize.value.height}px` };
 });
-const fallbackDocument = computed(() => demoDocument(props.siteName));
+
+/** none: no preview link; loading: the iframe is opening it; broken: it opened without [data-cms-blocks]. */
+const loadState = ref('loading');
+const status = computed(() => (props.previewUrl ? loadState.value : 'none'));
+const attempt = ref(0);
+
+/** Opens the preview again; the editor also asks for a fresh signed link. */
+function retry() {
+    attempt.value++;
+    loadState.value = 'loading';
+    emit('retry');
+}
 
 const frame = ref(null);
 const stage = ref(null);
@@ -96,6 +112,8 @@ function attach() {
     doc = frame.value?.contentDocument;
     container = doc?.querySelector('[data-cms-blocks]');
     if (!doc || !container) {
+        // An expired or altered link answers 403, a server error 500: neither has the block list.
+        loadState.value = 'broken';
         return;
     }
     const style = doc.createElement('style');
@@ -110,6 +128,7 @@ function attach() {
     frame.value.contentWindow.addEventListener('resize', measure);
 
     container.innerHTML = props.html;
+    loadState.value = 'ready';
     measure();
 }
 
@@ -197,6 +216,15 @@ watch(
     () => {
         measure();
         scrollToSelected();
+    },
+);
+
+watch(
+    () => props.previewUrl,
+    () => {
+        loadState.value = 'loading';
+        doc = null;
+        container = null;
     },
 );
 

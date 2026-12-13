@@ -37,7 +37,7 @@
                 <button type="button" class="btn btn-ghost btn-icon text-muted" :title="isDark ? 'Modo claro' : 'Modo escuro'" :aria-label="isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'" @click="setTheme(isDark ? 'light' : 'dark')">
                     <Icon :name="isDark ? 'sun' : 'moon'" />
                 </button>
-                <a v-if="page?.status === 'published' && !demo.active" :href="page.path" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
+                <a v-if="page?.url" :href="page.url" target="_blank" rel="noopener" class="btn btn-ghost btn-icon text-muted" title="Ver no site" aria-label="Ver no site"><Icon name="external" /></a>
                 <button type="button" class="btn" :disabled="!canEdit || busy || !editor.dirty.value" @click="save()">Gravar</button>
                 <button type="button" class="btn btn-primary" :disabled="!page || !canEdit || busy" @click="publish">{{ page?.status === 'published' ? 'Publicar alterações' : 'Publicar' }}</button>
             </div>
@@ -98,12 +98,10 @@
                         <span class="size-1.5 rounded-full" :class="rendering ? 'animate-pulse bg-accent' : renderError ? 'bg-danger' : 'bg-ok'"></span>
                         {{ rendering ? 'A atualizar…' : renderError ? renderError : 'Pré-visualização ao vivo · ainda não gravado' }}
                     </span>
-                    <span v-if="demo.active" class="tag" title="As rotas de páginas e pré-visualização ainda estão a ser construídas no servidor.">dados de exemplo</span>
                 </div>
                 <div class="min-h-0 flex-1 px-5 pb-5">
                     <PreviewFrame
                         :preview-url="page.preview_url ?? null"
-                        :site-name="siteName"
                         :html="html"
                         :selected-id="editor.state.selectedId"
                         :labels="labels"
@@ -115,6 +113,7 @@
                         @duplicate="editor.duplicateBlock(editor.state.selectedId)"
                         @remove="editor.removeBlock(editor.state.selectedId)"
                         @insert="openCatalog(selectedIndex + 1)"
+                        @retry="refreshPreviewUrl"
                     />
                 </div>
             </section>
@@ -211,7 +210,7 @@ import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
 import BlockCatalog from '../page-builder/BlockCatalog.vue';
 import { createEditor } from '../page-builder/editorState';
-import { demo, getPage, listBlocks, listPages, renderPreview, savePage } from '../page-builder/pagesApi';
+import { getPage, listBlocks, listPages, renderPreview, savePage } from '../page-builder/pagesApi';
 import PreviewFrame from '../page-builder/PreviewFrame.vue';
 import StructureList from '../page-builder/StructureList.vue';
 import { can, formatDate, notify, session } from '../session';
@@ -235,7 +234,6 @@ const siteId = computed(() => route.params.siteId);
 const pageId = computed(() => route.params.pageId);
 const canEdit = computed(() => can(siteId.value, 'edit'));
 const site = computed(() => session.sites.find((s) => s.id === siteId.value));
-const siteName = computed(() => site.value?.name ?? '');
 const siteDomain = computed(() => site.value?.domains?.[0] ?? 'www.exemplo.pt');
 
 const editor = createEditor();
@@ -330,6 +328,16 @@ async function render() {
     }
 }
 
+/** A new signed preview link (they last 30 minutes), without touching the draft. */
+async function refreshPreviewUrl() {
+    try {
+        const fresh = await getPage(siteId.value, pageId.value);
+        editor.state.page.preview_url = fresh.preview_url;
+    } catch (error) {
+        notify(error.message, 'error');
+    }
+}
+
 /* Unsaved work is kept in this browser until it is saved. */
 const draftKey = computed(() => `cms:page-draft:${pageId.value}`);
 const localDraft = ref(null);
@@ -360,7 +368,7 @@ async function save(extra = {}) {
     validation.value = null;
     try {
         const saved = await savePage(siteId.value, pageId.value, { ...editor.snapshot(), ...extra });
-        Object.assign(editor.state.page, { status: saved.status ?? editor.state.page.status, path: saved.path ?? editor.state.page.path, updated_at: saved.updated_at });
+        Object.assign(editor.state.page, { status: saved.status, path: saved.path, published_at: saved.published_at, url: saved.url, updated_at: saved.updated_at });
         editor.markSaved();
         localStorage.removeItem(draftKey.value);
         savedAt.value = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(new Date());
