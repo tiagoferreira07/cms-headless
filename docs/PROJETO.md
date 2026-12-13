@@ -70,11 +70,14 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [5](https://github.com/tiagoferreira07/cms-headless/pull/5) | Testes: de 47 para 121, e corrige um bug que deixava um site sem dono | Aprovado na revisão e autorizado pelo Tiago; estava a entrar no `main` |
 | [6](https://github.com/tiagoferreira07/cms-headless/pull/6) | Redesenho do backoffice, Páginas, editor com pré-visualização, Menus, Definições, modo escuro | Rascunho. Visual aprovado pelo Tiago. O commit do modo escuro (`ec3ec86`) espera nova revisão; depois pede-se o merge ao Tiago |
 | [7](https://github.com/tiagoferreira07/cms-headless/pull/7) | Backend: páginas, componentes, pré-visualização, menus, definições, atividade, `cms:novo-cliente` | No `main` (`0f10967`) |
+| [8](https://github.com/tiagoferreira07/cms-headless/pull/8) | Site público e API pública de páginas, menus e definições (B4, B5) | Aberto; falta a revisão de código |
+| [9](https://github.com/tiagoferreira07/cms-headless/pull/9) | Este resumo, a cópia da arquitetura e os subagentes por papel | Aberto; falta a revisão de código |
 
 **Ramos que importam**
 
 - `claude/project-thread-ctrq28`: PR 6.
 - `claude/project-thread-7l7h78`: PR 5.
+- `claude/project-thread-0ie3kd`: PR 8 (o mesmo ramo do PR 7, agora com B4 e B5).
 - `claude/project-thread-qwqvdr`: ramo do PR 3, com um commit a mais (`633d2c5`, design "azulejo" do site de demonstração) que não está no `main`. O Tiago não gostou dele: fica de fora até o front-end recomeçar.
 
 ## Próximas tarefas, por ordem
@@ -83,8 +86,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 2. **PR 6**: nova revisão do modo escuro; com "✅ Aprovado", tirar de rascunho e pedir o merge ao Tiago.
 3. **D4**: ligar o editor de páginas à API real (já no `main`) e retirar os dados falsos de `resources/js/admin/page-builder/pagesApi.js`, `demoBlocks.js` e `demoRenderer.js`.
 4. **DB3**: seeder de demonstração com 5 páginas montadas com componentes, menus do topo e do rodapé e definições do site.
-5. **B4**: site público em Blade, que resolve a página pelo caminho (`GET /{path}`) e devolve 404 quando não existe.
-6. **B5**: API pública `GET /api/v1/pages?path=`, `/api/v1/menus/{handle}` e `/api/v1/settings`, mais `getPage` e `getMenu` no SDK. Itens de menu que apontam para páginas no lixo não podem aparecer.
+5. **B4** (em curso no PR 8): site público em Blade, que resolve a página pelo caminho (`GET /{path}`) e devolve 404 quando não existe.
+6. **B5** (em curso no PR 8): API pública `GET /api/v1/pages?path=`, `/api/v1/menus/{handle}` e `/api/v1/settings`, mais `cms.page()`, `cms.menu()` e `cms.settings()` no SDK. Itens de menu que apontam para páginas no lixo não podem aparecer.
 7. **B9** formulário de contacto e **B10** sitemap e robots.
 8. **T2**: testes de cada tarefa à medida que entra. **T3** (Playwright) depois de D4 e do sim do Tiago.
 9. **F1–F2** front-end: só depois de B4 e D4 estarem no `main`. Usa as skills `frontend-design` e `web-design-guidelines` e as referências acima.
