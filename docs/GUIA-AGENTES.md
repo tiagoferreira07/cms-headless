@@ -138,7 +138,7 @@ Dois testes falham de propósito até os atualizares, para nenhum componente ent
 - Páginas e menus: no painel, ou num seeder do cliente (ex.: `database/seeders/ClienteSeeder.php`, que usa `Site::current()` e copia a forma do `DemoContentSeeder`). As imagens do cliente carregam-se em **Ficheiros**, com o texto alternativo.
 - Em produção a demonstração nunca entra: o `DatabaseSeeder` pára logo se `APP_ENV=production`. O conteúdo inicial do cliente vai para lá com `php artisan db:seed --class=ClienteSeeder --force`, uma só vez, ou é criado no painel.
 - Definições: nome, contactos, redes e SEO em **Site → Definições**.
-- Retira no painel as páginas e coleções da demonstração que o cliente não usa. Deixa o `DemoContentSeeder` como está: serve a demonstração local e os testes. Se o mudares mesmo assim, atualiza o `tests/Feature/DemoContentTest.php` no mesmo commit, porque ele confirma as páginas, os menus, as Definições e as imagens da demonstração.
+- Retira no painel as páginas e coleções da demonstração que o cliente não usa. Deixa o `DemoContentSeeder` como está (fora o bloco do passo 5): serve a demonstração local e os testes. Se o mudares mesmo assim, atualiza o `tests/Feature/DemoContentTest.php` no mesmo commit, porque ele confirma as páginas, os menus, as Definições e as imagens da demonstração.
 
 ## 7. Lista de verificação mobile-first
 
