@@ -11,7 +11,7 @@
             <section v-if="created" class="flex flex-col gap-2.5 rounded-ui border border-accent bg-accent-soft px-4.5 py-4" role="alert">
                 <strong class="font-semibold">Chave «{{ created.api_key.name }}» criada: copia-a agora. Não voltará a ser mostrada.</strong>
                 <div class="flex flex-wrap items-center gap-2">
-                    <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-[#e8c9b5] bg-white px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ created.key }}</code>
+                    <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-control bg-surface px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ created.key }}</code>
                     <button type="button" class="btn btn-primary" @click="copy">{{ copied ? 'Copiada' : 'Copiar' }}</button>
                 </div>
                 <span class="text-[13px] text-muted">Usa-a no cabeçalho <span class="font-mono text-ink">Authorization: Bearer …</span> do teu frontend.</span>

@@ -16,7 +16,7 @@
                     <tr><th class="th">Nome</th><th class="th">Handle</th><th class="th">Tipo</th><th class="th">Campos</th><th class="th">Registos</th></tr>
                 </thead>
                 <tbody>
-                    <tr v-for="c in session.collections" :key="c.id" class="hover:bg-[#fafaf8]">
+                    <tr v-for="c in session.collections" :key="c.id" class="hover:bg-subtle">
                         <td class="td font-medium">
                             <RouterLink :to="{ name: 'collection.edit', params: { siteId, collectionId: c.id } }">{{ c.name }}</RouterLink>
                         </td>

@@ -1,6 +1,6 @@
 <template>
     <div class="flex flex-col gap-2">
-        <div v-for="(block, index) in blocks" :key="index" class="flex flex-col gap-2 rounded-ui border border-line bg-[#fafaf8] p-3">
+        <div v-for="(block, index) in blocks" :key="index" class="flex flex-col gap-2 rounded-ui border border-line bg-subtle p-3">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="handle">#{{ index + 1 }}</span>
                 <select v-if="allowed.length" class="input w-auto py-1.5" :value="block.type" :aria-label="`Tipo do bloco ${index + 1}`" @change="update(index, { type: $event.target.value })">

@@ -1,6 +1,6 @@
 <template>
-    <div class="rounded-ui border border-control bg-white focus-within:border-ink focus-within:ring-1 focus-within:ring-ink">
-        <div class="flex flex-wrap gap-0.5 border-b border-line bg-[#fafaf8] p-1.5" role="toolbar" :aria-label="`Formatação de ${label}`">
+    <div class="rounded-ui border border-control bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+        <div class="flex flex-wrap gap-0.5 border-b border-line bg-subtle p-1.5" role="toolbar" :aria-label="`Formatação de ${label}`">
             <button v-for="tool in tools" :key="tool.label" type="button" class="rounded-ui px-2.5 py-1.5 text-[13px] hover:bg-hover" :class="tool.class" :aria-label="tool.label" @mousedown.prevent="run(tool)">
                 {{ tool.text }}
             </button>
