@@ -21,7 +21,7 @@ Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/ad
 3. Abre **Artigos**: há um rascunho que não aparece no site até ser publicado. Mostra o histórico de revisões.
 4. Em **Coleções**, cria um tipo de conteúdo novo ("Serviços", "Menu", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
 5. Entra como `editor@example.test` / `password` para mostrar o que um funcionário do cliente pode e não pode fazer.
-6. Se perguntarem pelos dados, abre `database/database.sqlite` no TablePlus (ou o Adminer em http://localhost:8081, com Docker).
+6. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
 
 ## 2. Criar o projeto do cliente
 
@@ -42,31 +42,26 @@ git push -u origin main
 
 ## 3. Configurar e arrancar
 
-```bash
-composer run setup
-```
-
-Depois, no `.env` do projeto novo, muda o nome e carrega outra vez os dados de demonstração:
-
-```dotenv
-APP_NAME="Padaria Central"
-CMS_SITE_NAME="Padaria Central"
-```
+Cada cliente tem a sua base de dados PostgreSQL e o seu utilizador, com o nome do projeto. Nada é partilhado com a base nem com outros clientes. No Mac, com o PostgreSQL do Homebrew a correr (`brew services start postgresql@17`):
 
 ```bash
-composer run demo
+composer install
+cp .env.example .env
+php artisan cms:novo-cliente "Padaria Central" --seed
+php artisan storage:link
+npm install && npm run build
 php artisan serve
 ```
 
-**Base de dados PostgreSQL própria do cliente** (recomendado; no Mac com o PostgreSQL do Homebrew a correr):
+O `cms:novo-cliente` cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, com uma palavra-passe aleatória, escreve-os no `.env` (guarda o anterior em `.env.backup`), gera uma `APP_KEY` própria, corre as migrações e, com `--seed`, os dados de demonstração. Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
 
-```bash
-php artisan cms:novo-cliente "Padaria Central" --seed
+Muda também o nome da app no `.env`:
+
+```dotenv
+APP_NAME="Padaria Central"
 ```
 
-Cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, escreve-os no `.env` (guarda o anterior em `.env.backup`), corre as migrações e, com `--seed`, os dados de demonstração. Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
-
-Sem PostgreSQL: Cada projeto tem o seu `database/database.sqlite`, por isso os clientes nunca partilham dados. Com Docker, usa `./docker/setup.sh` (e muda também o `DB_PASSWORD`). Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
+Com Docker, usa `./docker/setup.sh`: escreve no `.env` uma palavra-passe aleatória para a base de dados do contentor. Dois clientes com Docker ao mesmo tempo no teu computador usam as mesmas portas (8080, 8081, 5433, 8025). Para um de cada vez, faz `docker compose down` no outro. Para os dois em simultâneo, muda as portas no `docker-compose.yml` de um deles.
 
 ## 4. Adaptar o conteúdo
 

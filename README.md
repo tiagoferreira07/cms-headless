@@ -9,18 +9,33 @@ Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 ## Stack
 
 - Laravel 13 · PHP 8.4
-- PostgreSQL 17 (JSONB para os campos dinâmicos). SQLite serve para desenvolver sem Docker e corre os testes.
-- Redis (cache, filas, limite de pedidos)
-- Sanctum (tokens do painel de administração)
+- PostgreSQL 17 (JSONB para os campos dinâmicos), em desenvolvimento e em produção. Os testes correm em SQLite na memória e, no CI, também em PostgreSQL.
+- Filas, cache e sessões na base de dados (Redis é opcional)
+- Sanctum (sessão do painel e tokens para scripts)
 
 ## Arrancar
 
 ### Sem Docker (o mais rápido)
 
-Precisas de PHP 8.4, Composer e Node 20 ou mais recente (o Laravel Herd traz o PHP e o Composer). A base de dados é SQLite: um ficheiro em `database/database.sqlite`, sem nada para instalar.
+Precisas de PHP 8.4, Composer, Node 20 ou mais recente e **PostgreSQL 17**. No Mac, o PostgreSQL vem do Homebrew:
 
 ```bash
-composer run setup     # .env, chave, tabelas, dados de demonstração, painel
+brew install postgresql@17          # só da primeira vez
+brew services start postgresql@17   # arranca agora e sempre que ligas o Mac
+```
+
+Cria a base de dados e o utilizador do projeto (uma vez):
+
+```bash
+createuser --pwprompt cms           # escolhe uma palavra-passe
+createdb --owner=cms cms_headless
+```
+
+Depois, na pasta do projeto:
+
+```bash
+cp .env.example .env                # e escreve a palavra-passe em DB_PASSWORD
+composer run setup                  # chave, tabelas, dados de demonstração, painel
 php artisan serve
 ```
 
@@ -28,11 +43,13 @@ php artisan serve
 |---|---|
 | Site de demonstração | http://localhost:8000 |
 | Painel | http://localhost:8000/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
-| Base de dados | Abre `database/database.sqlite` numa app como o TablePlus ou o DB Browser for SQLite |
+| Base de dados no DBeaver | Nova ligação **PostgreSQL**: anfitrião `127.0.0.1`, porta `5432`, base de dados `cms_headless`, utilizador `cms` e a palavra-passe do `.env` |
 
 Para apagar tudo e voltar aos dados de demonstração: `composer run demo`.
 
-Se já tinhas um `.env` de antes, confirma que tem `DB_CONNECTION=sqlite` (e nenhuma outra linha `DB_*` ativa) e `APP_URL=http://localhost:8000`.
+Para confirmar que o projeto está a usar o PostgreSQL: `php artisan db:show` mostra `PostgreSQL` e a base `cms_headless`. Os testes (`php artisan test`) usam sempre uma base SQLite na memória, por isso nunca apagam os teus dados.
+
+Para um cliente novo, o comando `php artisan cms:novo-cliente "Nome"` cria uma base de dados e um utilizador só desse cliente (ver [NOVO-CLIENTE.md](NOVO-CLIENTE.md)).
 
 ### Com Docker (PostgreSQL)
 
@@ -48,7 +65,7 @@ O script cria o `.env`, gera a chave da app, arranca os contentores, instala as 
 |---|---|
 | Site de demonstração | http://localhost:8080 |
 | Painel | http://localhost:8080/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
-| Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe `change-me`, base de dados `cms` |
+| Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe em `DB_PASSWORD` no `.env`, base de dados `cms` |
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
 
@@ -84,7 +101,7 @@ php artisan cms:admin tu@exemplo.pt --name="O teu nome"
 
 ## A base de dados
 
-É PostgreSQL. Vês as tabelas no Adminer (http://localhost:8081) ou ligando uma app a `localhost:5433`. As principais:
+É PostgreSQL. Vês as tabelas no DBeaver (sem Docker: `127.0.0.1:5432`; com Docker: `localhost:5433` ou o Adminer em http://localhost:8081). As principais:
 
 | Tabela | O que guarda |
 |---|---|

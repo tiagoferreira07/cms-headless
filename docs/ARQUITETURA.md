@@ -12,11 +12,11 @@ O que já existia com o PR 3 (hoje no `main`) e se mantém:
 
 - **Laravel 13 / PHP 8.4**, API de administração com tokens Sanctum e API pública só de leitura com chaves API.
 - **Painel Vue 3 + Tailwind 4** em `/admin`, com coleções, registos, revisões, ficheiros, webhooks, membros e utilizadores.
-- **Modelo de conteúdo flexível**: coleções com campos tipados (14 tipos, incluindo `blocks`) e registos guardados em JSON.
+- **Modelo de conteúdo flexível**: coleções com campos tipados (17 tipos, incluindo `blocks` e `repeater`) e registos guardados em JSON.
 - **Um site por instalação**: a tabela `sites` fica com uma linha; o guia NOVO-CLIENTE.md explica a cópia por cliente.
 - **SDK JS** em `packages/cms-client` e site de demonstração em `/` (Blade).
 
-O que falta para a visão do Tiago, e que este documento desenha: um **construtor de páginas** com componentes e **pré-visualização ao vivo**, menus, definições do site com identidade visual, e uma forma clara de **ver a base de dados** num cliente como o TablePlus.
+O que falta para a visão do Tiago, e que este documento desenha: um **construtor de páginas** com componentes e **pré-visualização ao vivo**, menus, definições do site com identidade visual, e uma forma clara de **ver a base de dados** num cliente como o DBeaver.
 
 Princípios de arquitetura:
 
@@ -65,7 +65,7 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 
 **Ver a base de dados.** Em desenvolvimento, o PostgreSQL corre localmente e vê-se no DBeaver (gratuito), com os dados de ligação do ficheiro .env. O HeidiSQL só existe para Windows. A tarefa da base de dados fecha quando o Tiago abrir o DBeaver e vir as tabelas com os dados de demonstração.
 
-**Uma base de dados por cliente.** Cada projeto de cliente tem a sua própria base de dados PostgreSQL e o seu próprio utilizador, com o nome do projeto (por exemplo `padaria_silva`, utilizador `padaria_silva`). Nenhum cliente partilha base de dados, utilizador ou ficheiros com outro, nem com a base de demonstração (`cms_base`). O utilizador de cada cliente só tem acesso à sua base de dados.
+**Uma base de dados por cliente.** Cada projeto de cliente tem a sua própria base de dados PostgreSQL e o seu próprio utilizador, com o nome do projeto (por exemplo `padaria_silva`, utilizador `padaria_silva`). Nenhum cliente partilha base de dados, utilizador ou ficheiros com outro, nem com a base de demonstração (`cms_headless`, utilizador `cms`). O utilizador de cada cliente só tem acesso à sua base de dados.
 
 ## Construtor de páginas e pré-visualização ao vivo
 
@@ -210,7 +210,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 
 **DB5 (Base de dados, etapa 1, depende de PR 3; feito no PR 7):** comando `php artisan cms:novo-cliente {nome}` que cria a base de dados e o utilizador PostgreSQL com o nome do cliente, com uma palavra-passe gerada, escreve o `.env`, define `APP_KEY` e corre as migrações e os seeders. Recusa-se a continuar se a base de dados já existir. O guia NOVO-CLIENTE.md passa a usar PostgreSQL e DBeaver em vez de SQLite e TablePlus, e o teste T2 cobre o comando.
 
-**Gestor de projeto**: abre uma conversa por tarefa, segue esta ordem e não deixa começar uma tarefa antes de as dependências estarem fundidas. **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
+**Gestor de projeto**: abre uma conversa por tarefa e não deixa começar uma tarefa antes de as dependências estarem fundidas. Desde 13 de dezembro de 2026 a ordem é a do plano de reestruturação em [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação) (segurança, fiabilidade, mobile-first, design); as tarefas por fazer desta tabela entram na fase 2 desse plano. **Arquiteto**: revê os PRs de B1, B2, B3 e D3, porque definem os contratos entre as áreas.
 
 ## Decisões para o Tiago
 
