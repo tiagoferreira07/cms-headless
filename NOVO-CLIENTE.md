@@ -14,14 +14,19 @@ composer run demo      # apaga a base de dados local e carrega os dados de demon
 php artisan serve
 ```
 
-Abre http://localhost:8000 (o site de demonstração) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080. Um percurso que funciona bem:
+Abre http://localhost:8000 (o site de demonstração, montado com páginas) e http://localhost:8000/admin (o painel). Com Docker, usa `./docker/setup.sh --fresh` e a porta 8080.
 
-1. No site, mostra as secções: página inicial, projetos, equipa, artigos e contactos.
-2. Entra no painel como `admin@example.test` / `password`, muda o título da **Página inicial**, grava e atualiza o site.
-3. Abre **Artigos**: há um rascunho que não aparece no site até ser publicado. Mostra o histórico de revisões.
-4. Em **Coleções**, cria um tipo de conteúdo novo ("Serviços", "Menu", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
-5. Entra como `editor@example.test` / `password` para mostrar o que um funcionário do cliente pode e não pode fazer.
-6. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
+No fim, o terminal mostra a palavra-passe dos dois utilizadores de demonstração. É aleatória e muda sempre que carregas a demonstração. Se preferires uma fixa (por exemplo, para uma demonstração online que o cliente vai abrir várias vezes), escreve-a em `CMS_DEMO_PASSWORD` no `.env` antes do `composer run demo`. Nunca uses `password` nem outra palavra-passe fácil numa demonstração online.
+
+Um percurso que funciona bem:
+
+1. No site, percorre as páginas pelo menu: Início, Serviços (com o submenu), Trabalhos, Sobre e Contactos. Em Contactos, envia uma mensagem pelo formulário.
+2. Entra no painel como `admin@example.test`, com a palavra-passe do terminal. Em **Páginas**, abre o **Início**, muda o título do primeiro componente e mostra a pré-visualização ao vivo; publica e atualiza o site.
+3. Ainda em **Páginas**, mostra o rascunho (**Recrutamento**), que não aparece no site, e a página agendada (**Formação**), que entra sozinha no submenu de Serviços na data marcada. Mostra o histórico de revisões.
+4. Abre **Menus** e **Definições** (contactos, redes sociais, SEO), e a mensagem que chegou pelo formulário.
+5. Em **Coleções**, cria um tipo de conteúdo novo ("Menu do dia", "Eventos"…) com os campos que o cliente pedir. Não é preciso programar nem mexer na base de dados.
+6. Entra como `editor@example.test` (a palavra-passe é a mesma) para mostrar o que um funcionário do cliente pode e não pode fazer.
+7. Se perguntarem pelos dados, abre a base de dados no DBeaver (ou o Adminer em http://localhost:8081, com Docker).
 
 ## 2. Criar o projeto do cliente
 
@@ -53,7 +58,7 @@ npm install && npm run build
 php artisan serve
 ```
 
-O `cms:novo-cliente` cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, com uma palavra-passe aleatória, escreve-os no `.env` (guarda o anterior em `.env.backup`), gera uma `APP_KEY` própria, corre as migrações e, com `--seed`, os dados de demonstração. Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
+O `cms:novo-cliente` cria no PostgreSQL um utilizador e uma base de dados `padaria_central` só deste cliente, com uma palavra-passe aleatória, escreve-os no `.env` (guarda o anterior em `.env.backup`), gera uma `APP_KEY` própria, corre as migrações e, com `--seed`, os dados de demonstração (a palavra-passe dos utilizadores de demonstração aparece no terminal, ou é a de `CMS_DEMO_PASSWORD`). Se a base de dados ou o utilizador já existirem, não mexe em nada. No fim mostra os dados para ligar no DBeaver.
 
 Muda também o nome da app no `.env`:
 
@@ -65,14 +70,14 @@ Com Docker, usa `./docker/setup.sh`: escreve no `.env` uma palavra-passe aleató
 
 ## 4. Adaptar o conteúdo
 
-- **No painel**, em **Coleções**, cria e muda os tipos de conteúdo do cliente. Apaga as coleções de demonstração que não servirem.
-- **Nos dados de demonstração**, se quiseres que `./docker/setup.sh --fresh` já mostre o conteúdo do cliente, muda `database/seeders/DemoContentSeeder.php`: é lá que estão as coleções, os campos e os registos de exemplo.
+- **No painel**, monta as páginas do cliente em **Páginas**, os menus em **Menus** e os contactos em **Definições**. Em **Coleções**, cria e muda os tipos de conteúdo do cliente. Apaga as páginas e coleções de demonstração que não servirem.
+- **Nos dados de demonstração**, se quiseres que `./docker/setup.sh --fresh` já mostre o conteúdo do cliente, muda `database/seeders/DemoContentSeeder.php`: é lá que estão as páginas, os menus, as definições, as coleções e os registos de exemplo.
 
 ## 5. Fazer o design
 
 Tens duas formas. Escolhe uma por cliente.
 
-**A. No próprio CMS (mais simples).** O site em `/` é o ficheiro `resources/views/demo.blade.php`, com Tailwind. Os dados chegam já prontos do `app/Http/Controllers/DemoSiteController.php`. Substitui o HTML pelo design do cliente, e acrescenta páginas novas em `routes/web.php` se precisares. Um só servidor para tudo.
+**A. No próprio CMS (mais simples).** O site são as páginas publicadas no painel, desenhadas com o layout `resources/views/site/default.blade.php` e uma view por componente em `resources/views/blocks/`, com Tailwind. Muda o layout e as views para o design do cliente e, se ele precisar de um componente novo, cria a classe em `app/Blocks/` e a sua view. Enquanto não houver página inicial publicada, `/` mostra só um aviso simples. Um só servidor para tudo. O passo a passo, da maqueta ao site (tokens de cor e letra, componente novo com a sua view e o seu teste, lista de verificação mobile-first), está em [`docs/GUIA-AGENTES.md`](docs/GUIA-AGENTES.md).
 
 **B. Frontend separado (Next.js, Astro, Nuxt…).** O CMS serve só o painel e a API, e o site vive noutro projeto. Cria uma chave em **Chaves de API** e usa o SDK:
 
@@ -80,8 +85,10 @@ Tens duas formas. Escolhe uma por cliente.
 import { createClient } from '@cms-headless/client';
 
 const cms = createClient({ url: 'https://cms.padariacentral.pt', apiKey: process.env.CMS_API_KEY });
-const { data: projetos } = await cms.list('projetos', { sort: '-ano' });
-const contactos = await cms.single('contactos');
+const inicio = await cms.page('/');
+const menu = await cms.menu('topo');
+const definicoes = await cms.settings();
+const { data: trabalhos } = await cms.list('trabalhos', { sort: '-ano' });
 ```
 
 Se o site for estático (Vercel, Netlify), cria um **Webhook** no painel para o reconstruir sempre que o conteúdo mudar.
@@ -101,21 +108,182 @@ Para os merges darem poucos conflitos, mantém o código específico do cliente 
 
 ## 7. Pôr em produção
 
-No servidor do cliente:
+Esta secção é uma lista de verificação para o servidor do cliente. Da primeira vez, segue os passos 7.1 a 7.6 por ordem. Depois, para cada atualização, segue o passo 7.7. Nos exemplos, o projeto está em `/var/www/padaria-central`, a base de dados e o utilizador PostgreSQL chamam-se `padaria_central` e o endereço é `https://padariacentral.pt`. Troca-os pelos do cliente.
+
+### 7.1 O `.env` de produção
+
+- [ ] Copia o `.env.example` para `.env` e muda estas linhas:
 
 ```dotenv
+APP_NAME="Padaria Central"
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://cms.padariacentral.pt
+APP_URL=https://padariacentral.pt
+
+LOG_LEVEL=warning
+SESSION_SECURE_COOKIE=true
+CMS_WEBHOOKS_ALLOW_PRIVATE=false
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=padaria_central
+DB_USERNAME=padaria_central
+DB_PASSWORD=uma-palavra-passe-longa-e-aleatória
+
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.exemplo.pt
+MAIL_PORT=587
+MAIL_USERNAME=site@padariacentral.pt
+MAIL_PASSWORD=a-palavra-passe-do-email
+MAIL_FROM_ADDRESS="site@padariacentral.pt"
+MAIL_FROM_NAME="Padaria Central"
 ```
 
+- [ ] `APP_ENV=production`: os dados de demonstração nunca são criados, e o Laravel pede confirmação antes de comandos que apagam dados.
+- [ ] `APP_DEBUG=false`: quando há um erro, o visitante vê uma página simples. Com `true`, veria o código, as variáveis e as palavras-passe do `.env`.
+- [ ] `APP_URL` começa por `https://`: é o endereço usado nos links que o CMS gera.
+- [ ] `LOG_LEVEL=warning`: o registo em `storage/logs` guarda só avisos e erros, e não enche o disco.
+- [ ] `SESSION_SECURE_COOKIE=true`: o cookie da sessão do painel só viaja por HTTPS.
+- [ ] `CMS_WEBHOOKS_ALLOW_PRIVATE=false`: os webhooks só chamam endereços públicos com `https://`.
+- [ ] `MAIL_*`: o servidor de email que envia as mensagens do formulário de contacto e os links para redefinir a palavra-passe. Com o `MAIL_MAILER=log` do `.env.example`, os emails só ficam escritos em `storage/logs` e ninguém os recebe. No painel, em **Definições → Contactos**, o campo **Email** é o endereço que recebe as mensagens do site.
+- [ ] No PostgreSQL, a base de dados e o utilizador são só deste cliente, com uma palavra-passe longa e aleatória.
+- [ ] Depois do passo 7.3, que gera a `APP_KEY`, guarda uma cópia do `.env` num gestor de palavras-passe. Sem a `APP_KEY`, os segredos dos webhooks guardados na base de dados deixam de se poder ler.
+- [ ] Só tu e o PHP podem ler o `.env`: `sudo chown "$USER":www-data .env && chmod 640 .env` (com `www-data`, o utilizador que corre o PHP).
+
+### 7.2 Só HTTPS
+
+- [ ] O domínio tem um certificado válido (por exemplo, do Let's Encrypt com o `certbot`, ou o do alojamento).
+- [ ] Todos os pedidos por `http://` são redirecionados para `https://`. No nginx:
+
+```nginx
+server {
+    listen 80;
+    server_name padariacentral.pt www.padariacentral.pt;
+    return 301 https://padariacentral.pt$request_uri;
+}
+```
+
+- [ ] Por HTTPS, o CMS envia o cabeçalho `Strict-Transport-Security` com `includeSubDomains`. Durante um ano, o navegador passa a usar só HTTPS neste domínio **e em todos os subdomínios**. Antes de pôr o site no ar, confirma que os outros subdomínios do cliente (por exemplo, o webmail) também têm HTTPS.
+- [ ] Se houver um proxy à frente do Laravel (Cloudflare, um balanceador, um nginx noutro contentor), põe no `.env` `TRUSTED_PROXIES=` com os endereços do proxy separados por vírgulas (por exemplo, `TRUSTED_PROXIES=10.0.0.1`), ou `*` se o servidor só aceitar ligações vindas do proxy. Sem isto, o Laravel não sabe que o pedido veio por HTTPS e vê o IP do proxy em vez do de cada visitante: os limites de tentativas de entrada e do formulário de contacto passam a contar todos os visitantes juntos. Sem proxy, deixa a linha comentada.
+
+### 7.3 Instalar e otimizar
+
+- [ ] Na pasta do projeto, da primeira vez:
+
 ```bash
+composer install --no-dev --optimize-autoloader
+php artisan key:generate
 php artisan migrate --force
 php artisan cms:admin tu@exemplo.pt --name="O teu nome"
 php artisan storage:link
-npm run build
+npm ci && npm run build
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 ```
 
-Os dados de demonstração **não** são criados em produção. O `cms:admin` cria o site (com o nome de `CMS_SITE_NAME`) e o teu utilizador. Os acessos do cliente crias tu no painel: em **Utilizadores** crias a conta, em **Membros** dás-lhe o papel (normalmente `editor`).
+- [ ] O `cms:admin` pergunta a palavra-passe e cria o site (com o nome de `CMS_SITE_NAME`, ou de `APP_NAME`) e o teu utilizador. Os dados de demonstração **não** são criados em produção.
+- [ ] Os acessos do cliente crias tu no painel: em **Utilizadores** crias a conta, em **Membros** dás-lhe o papel (normalmente `editor`).
+- [ ] As pastas `storage` e `bootstrap/cache` podem ser escritas pelo utilizador que corre o PHP (normalmente `www-data`).
+- [ ] Depois do `config:cache`, o Laravel já não lê o `.env`. Sempre que mudares o `.env`, corre outra vez `php artisan config:cache`.
+- [ ] Se não quiseres o Node no servidor, corre o `npm run build` no teu computador e envia a pasta `public/build`.
+- [ ] O `robots.txt` e o `sitemap.xml` são feitos pelo CMS (não há ficheiros em `public/`). Se a configuração do nginx tiver a linha `location = /robots.txt { access_log off; log_not_found off; }`, como no exemplo do Laravel, junta-lhe `try_files $uri /index.php?$query_string;`, senão o `robots.txt` dá 404.
+- [ ] Abre `https://padariacentral.pt/robots.txt`: tem de terminar com `Sitemap: https://padariacentral.pt/sitemap.xml`. Se mostrar só `Disallow: /`, o `APP_ENV` não é `production` e o Google não vai indexar o site.
 
-Precisas também do worker da fila e do agendador a correr (ver "Webhooks" no README).
+### 7.4 Worker da fila e agendador sempre a correr
+
+Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada, a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias) e a das tentativas de entrada falhadas com mais de 90 dias (`cms:activity-purge`, todos os dias) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+
+- [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
+
+```ini
+[program:padaria-central-worker]
+command=php /var/www/padaria-central/artisan queue:work --sleep=3 --max-time=3600
+directory=/var/www/padaria-central
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=60
+redirect_stderr=true
+stdout_logfile=/var/www/padaria-central/storage/logs/worker.log
+```
+
+- [ ] Ativa-o:
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status padaria-central-worker
+```
+
+- [ ] O agendador corre pelo `cron` do utilizador `www-data`, uma vez por minuto (`sudo crontab -u www-data -e`):
+
+```cron
+* * * * * cd /var/www/padaria-central && php artisan schedule:run >> /dev/null 2>&1
+```
+
+- [ ] Para confirmar: no painel, em **Webhooks**, envia uma entrega de teste e vê se aparece nas entregas com o código de resposta.
+
+### 7.5 Cópias de segurança
+
+Uma cópia só serve se puderes repô-la. Guarda as cópias também fora do servidor: se o servidor se perder, as cópias que estão nele perdem-se com ele.
+
+- [ ] As cópias correm no `crontab` de um utilizador que consegue ler `storage/app/public` (pode ser o `www-data`). A pasta `/var/backups/padaria-central` existe e pertence a esse utilizador.
+- [ ] A palavra-passe da base de dados fica num ficheiro `~/.pgpass` desse utilizador, só legível por ele (`chmod 600 ~/.pgpass`), com a linha `127.0.0.1:5432:padaria_central:padaria_central:a-palavra-passe`.
+- [ ] Todos os dias, uma cópia da base de dados, guardada durante 14 dias (no `cron`, o `%` leva `\` antes):
+
+```cron
+30 3 * * * pg_dump -h 127.0.0.1 -U padaria_central -Fc -f /var/backups/padaria-central/bd-$(date +\%F).dump padaria_central && find /var/backups/padaria-central -name 'bd-*.dump' -mtime +14 -delete
+```
+
+- [ ] Todos os dias, uma cópia dos ficheiros carregados no painel (`storage/app/public`), também guardada durante 14 dias:
+
+```cron
+45 3 * * * tar -czf /var/backups/padaria-central/ficheiros-$(date +\%F).tar.gz -C /var/www/padaria-central/storage/app public && find /var/backups/padaria-central -name 'ficheiros-*.tar.gz' -mtime +14 -delete
+```
+
+- [ ] A pasta `/var/backups/padaria-central` é copiada para outro sítio (outro servidor, ou um armazenamento como o S3 ou o Backblaze, por exemplo com o `rclone`).
+- [ ] Se os ficheiros estiverem no S3 (`CMS_MEDIA_DISK=s3`), liga o versionamento no bucket em vez da cópia dos ficheiros.
+- [ ] Testa a reposição da primeira vez e depois de três em três meses, numa base de dados à parte, sem tocar na verdadeira:
+
+```bash
+sudo -u postgres createdb -O padaria_central padaria_central_teste
+pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste /var/backups/padaria-central/bd-2026-12-13.dump
+psql -h 127.0.0.1 -U padaria_central -d padaria_central_teste -c "select count(*) from pages;"
+sudo -u postgres dropdb padaria_central_teste
+tar -tzf /var/backups/padaria-central/ficheiros-2026-12-13.tar.gz | head
+```
+
+Se o número de páginas fizer sentido e a lista de ficheiros aparecer, as cópias estão boas.
+
+Para repor a sério: corre `php artisan down` e `sudo supervisorctl stop padaria-central-worker`. Depois, `pg_restore -h 127.0.0.1 -U padaria_central --clean --if-exists --no-owner -d padaria_central` com a cópia escolhida, e `tar -xzf` da cópia dos ficheiros dentro de `storage/app`. Por fim, `sudo supervisorctl start padaria-central-worker` e `php artisan up`.
+
+### 7.6 Antes de entregar ao cliente
+
+- [ ] Abre `https://padariacentral.pt/admin` e entra. Abre um endereço que não existe e confirma que aparece uma página de erro simples, sem código.
+- [ ] Abre `http://padariacentral.pt` e confirma que muda sozinho para `https://`.
+- [ ] Confirma que o worker está a correr (`sudo supervisorctl status`) e que a primeira cópia de segurança foi feita.
+- [ ] O layout do site não carrega scripts de terceiros em que não confies (estatísticas, chat, widgets). O editor de páginas abre o site dentro do painel, com a tua sessão, por isso um script do site corre com os teus acessos.
+
+### 7.7 Atualizar
+
+- [ ] Faz primeiro uma cópia da base de dados: corre à mão o `pg_dump` do passo 7.5, sem as `\` antes do `%`.
+- [ ] Depois, na pasta do projeto:
+
+```bash
+php artisan down
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+npm ci && npm run build
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan queue:restart
+php artisan up
+```
+
+- [ ] O `queue:restart` pede ao worker para acabar o trabalho que tem em mãos e parar. O `supervisor` arranca-o logo a seguir, já com o código novo. Sem este passo, o worker continua com o código antigo.

@@ -2,15 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendPasswordResetLink;
 use App\Jobs\SendWebhook;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Support\Role;
+use App\Webhooks\WebhookUrlGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
@@ -22,11 +25,20 @@ class WebhookTest extends TestCase
     /** A public IP literal: passes the URL guard without a DNS lookup. */
     private const URL = 'https://93.184.216.34/rebuild';
 
+    /** Delivery ids are UUIDs (a uuid column in PostgreSQL). */
+    private const DELIVERY = '5f1c0e7a-2b8d-4c3e-9a41-0d6b7e2f9c10';
+
     protected function setUp(): void
     {
         parent::setUp();
         Http::preventStrayRequests();
         Http::fake(['93.184.216.34/*' => Http::response('ok')]);
+    }
+
+    protected function tearDown(): void
+    {
+        WebhookUrlGuard::resolveUsing(null);
+        parent::tearDown();
     }
 
     private function webhook(Site $site, array $events = ['*']): Webhook
@@ -172,10 +184,147 @@ class WebhookTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         try {
-            (new SendWebhook($webhook, 'ping', ['id' => 'd-1', 'event' => 'ping']))->handle();
+            (new SendWebhook($webhook, 'ping', ['id' => self::DELIVERY, 'event' => 'ping']))->handle();
         } finally {
-            $this->assertDatabaseHas('webhook_deliveries', ['delivery_id' => 'd-1', 'status_code' => 500]);
+            $this->assertDatabaseHas('webhook_deliveries', ['delivery_id' => self::DELIVERY, 'status_code' => 500]);
         }
+    }
+
+    /** @return array<string, array{0: string, 1: list<string>, 2: string}> */
+    public static function pinnedAddresses(): array
+    {
+        return [
+            'one IPv4 address, default port' => ['https://hooks.exemplo.pt/rebuild', ['93.184.216.34'], 'hooks.exemplo.pt:443:93.184.216.34'],
+            'IPv4 and IPv6, own port' => ['https://hooks.exemplo.pt:8443/rebuild', ['93.184.216.34', '2606:2800:220:1::1'], 'hooks.exemplo.pt:8443:93.184.216.34,[2606:2800:220:1::1]'],
+        ];
+    }
+
+    /** @param  list<string>  $ips */
+    #[DataProvider('pinnedAddresses')]
+    public function test_a_delivery_connects_only_to_the_addresses_the_guard_checked(string $url, array $ips, string $pin): void
+    {
+        WebhookUrlGuard::resolveUsing(fn (string $host) => $host === 'hooks.exemplo.pt' ? $ips : []);
+        $options = null;
+        Http::fake(['hooks.exemplo.pt*' => function (HttpRequest $request, array $sent) use (&$options) {
+            $options = $sent;
+
+            return Http::response('ok');
+        }]);
+        $webhook = $this->webhook($this->makeSite());
+        $webhook->update(['url' => $url]);
+
+        (new SendWebhook($webhook, 'ping', ['id' => self::DELIVERY, 'event' => 'ping']))->handle();
+
+        $this->assertSame([$pin], $options['curl'][CURLOPT_RESOLVE] ?? null);
+        $this->assertDatabaseHas('webhook_deliveries', ['delivery_id' => self::DELIVERY, 'status_code' => 200]);
+    }
+
+    public function test_a_delivery_is_not_pinned_when_private_addresses_are_allowed(): void
+    {
+        config(['cms.webhooks.allow_private' => true]);
+        $options = null;
+        Http::fake(['localhost:3000/*' => function (HttpRequest $request, array $sent) use (&$options) {
+            $options = $sent;
+
+            return Http::response('ok');
+        }]);
+        $webhook = $this->webhook($this->makeSite());
+        $webhook->update(['url' => 'http://localhost:3000/api/revalidate']);
+
+        (new SendWebhook($webhook, 'ping', ['id' => self::DELIVERY, 'event' => 'ping']))->handle();
+
+        $this->assertIsArray($options);
+        $this->assertArrayNotHasKey('curl', $options);
+    }
+
+    public function test_a_domain_without_an_address_is_refused(): void
+    {
+        WebhookUrlGuard::resolveUsing(fn (string $host) => []);
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        Sanctum::actingAs($owner);
+
+        $this->postJson("/api/admin/sites/{$site->id}/webhooks", ['name' => 'Typo', 'url' => 'https://hooks.exemplo-que-nao-existe.pt/x'])
+            ->assertJsonValidationErrors(['url' => 'Não foi possível encontrar o endereço IP deste domínio.']);
+        $this->assertDatabaseCount('webhooks', 0);
+    }
+
+    public function test_a_delivery_to_a_domain_that_stopped_resolving_is_retried_without_calling_anyone(): void
+    {
+        WebhookUrlGuard::resolveUsing(fn (string $host) => []);
+        $webhook = $this->webhook($this->makeSite());
+        $webhook->update(['url' => 'https://hooks.exemplo.pt/rebuild']);
+        $job = (new SendWebhook($webhook, 'ping', ['id' => self::DELIVERY, 'event' => 'ping']))->withFakeQueueInteractions();
+
+        try {
+            $job->handle();
+            $this->fail('A delivery whose domain has no address must throw, so the queue retries it.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Não foi possível encontrar o endereço IP deste domínio.', $e->getMessage());
+        }
+
+        $job->assertNotFailed();
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('webhook_deliveries', ['delivery_id' => self::DELIVERY, 'status_code' => null, 'error' => 'Não foi possível encontrar o endereço IP deste domínio.']);
+    }
+
+    public function test_a_delivery_to_an_address_that_became_private_fails_without_retrying(): void
+    {
+        WebhookUrlGuard::resolveUsing(fn (string $host) => ['10.0.0.5']);
+        $webhook = $this->webhook($this->makeSite());
+        $webhook->update(['url' => 'https://hooks.exemplo.pt/rebuild']);
+        $job = (new SendWebhook($webhook, 'ping', ['id' => self::DELIVERY, 'event' => 'ping']))->withFakeQueueInteractions();
+
+        $job->handle();
+
+        $job->assertFailed();
+        Http::assertNothingSent();
+        $this->assertDatabaseHas('webhook_deliveries', ['delivery_id' => self::DELIVERY, 'error' => 'Os webhooks não podem chamar endereços privados ou locais.']);
+    }
+
+    public function test_the_list_shows_the_latest_attempt_of_each_webhook(): void
+    {
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        $quiet = $this->webhook($site);
+        $this->travel(-1)->hours();
+        $busy = $this->webhook($site);
+        $busy->deliveries()->create(['delivery_id' => self::DELIVERY, 'event' => 'ping', 'payload' => [], 'attempt' => 1, 'status_code' => 200]);
+        $this->travelBack();
+        $busy->deliveries()->create(['delivery_id' => self::DELIVERY, 'event' => 'ping', 'payload' => [], 'attempt' => 1, 'error' => 'Não foi possível encontrar o endereço IP deste domínio.']);
+        Sanctum::actingAs($owner);
+
+        $this->getJson("/api/admin/sites/{$site->id}/webhooks")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$quiet->id, $busy->id])
+            ->assertJsonPath('data.0.last_delivery', null)
+            ->assertJsonPath('data.1.last_delivery.ok', false)
+            ->assertJsonPath('data.1.last_delivery.status_code', null)
+            ->assertJsonPath('data.1.last_delivery.error', 'Não foi possível encontrar o endereço IP deste domínio.')
+            ->assertJsonMissingPath('data.1.secret')
+            ->assertJsonMissingPath('data.1.latest_delivery')
+            ->assertJsonPath('meta.queued_deliveries', 0);
+    }
+
+    public function test_deliveries_waiting_in_the_database_queue_for_minutes_are_counted(): void
+    {
+        config(['queue.default' => 'database']);
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        $webhook = $this->webhook($site);
+        $ping = ['id' => self::DELIVERY, 'event' => 'ping'];
+
+        $this->travel(-5)->minutes();
+        SendWebhook::dispatch($webhook, 'ping', $ping);
+        SendWebhook::dispatch($webhook, 'ping', $ping);
+        SendPasswordResetLink::dispatch('ana@example.test');
+        SendWebhook::dispatch($webhook, 'ping', $ping)->delay(now()->addMinutes(10)); // a retry waiting for its delay
+        $this->travelBack();
+        SendWebhook::dispatch($webhook, 'ping', $ping); // just queued
+        Sanctum::actingAs($owner);
+
+        $this->assertDatabaseCount('jobs', 5);
+        $this->getJson("/api/admin/sites/{$site->id}/webhooks")->assertJsonPath('meta.queued_deliveries', 2);
     }
 
     public function test_only_owners_manage_webhooks(): void

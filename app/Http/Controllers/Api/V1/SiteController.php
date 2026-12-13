@@ -27,7 +27,7 @@ class SiteController extends Controller
 
         if (isset($params['path'])) {
             $page = $content->page($site, $params['path'], $this->isPreview($request));
-            abort_unless($page, 404, 'No published page at this path.');
+            abort_unless($page, 404, 'Não há nenhuma página publicada neste caminho.');
             $page->setRelation('site', $site);
 
             return $this->respond($request, ['data' => $content->presentPage($page)]);
@@ -44,7 +44,7 @@ class SiteController extends Controller
     public function menu(Request $request, SiteContent $content, string $handle): JsonResponse
     {
         $menu = $content->menu($this->site($request), $handle);
-        abort_unless($menu, 404, 'No menu with this handle.');
+        abort_unless($menu, 404, 'Não há nenhum menu com este handle.');
 
         return $this->respond($request, ['data' => $menu]);
     }

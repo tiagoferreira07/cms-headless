@@ -4,14 +4,21 @@
             class="absolute top-0 left-1/2 origin-top overflow-hidden rounded-[8px] border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.12)] transition-[width] duration-200"
             :style="{ width: `${logicalWidth}px`, height: `${stageSize.height / scale}px`, transform: `translateX(-50%) scale(${scale})` }"
         >
-            <iframe
-                ref="frame"
-                :src="previewUrl || undefined"
-                :srcdoc="previewUrl ? undefined : fallbackDocument"
-                title="Pré-visualização da página"
-                class="block size-full"
-                @load="attach"
-            ></iframe>
+            <iframe v-if="previewUrl" :key="attempt" ref="frame" :src="previewUrl" title="Pré-visualização da página" class="block size-full" @load="attach"></iframe>
+        </div>
+
+        <div
+            v-if="status !== 'ready'"
+            class="absolute top-0 flex flex-col items-center justify-center gap-3 rounded-[8px] border border-line bg-surface px-6 text-center text-[13px] text-muted"
+            :style="viewportStyle"
+            :role="status === 'broken' ? 'alert' : 'status'"
+        >
+            <template v-if="status === 'loading'">A carregar a pré-visualização…</template>
+            <template v-else-if="status === 'none'">Esta página não tem pré-visualização.</template>
+            <template v-else>
+                <span>Não foi possível abrir a pré-visualização. O link pode ter expirado.</span>
+                <button type="button" class="btn" @click="retry">Tentar de novo</button>
+            </template>
         </div>
 
         <div class="pointer-events-none absolute top-0 overflow-hidden rounded-[8px]" :style="viewportStyle" aria-hidden="true">
@@ -24,7 +31,7 @@
             </div>
         </div>
 
-        <div v-if="selectedBox" class="absolute" :style="viewportStyle" style="pointer-events: none">
+        <div v-if="selectedBox && !readonly" class="absolute" :style="viewportStyle" style="pointer-events: none">
             <div class="pointer-events-auto absolute right-2 flex rounded-ui border border-line bg-surface p-0.5 shadow-pop" :style="toolbarStyle">
                 <button type="button" class="btn btn-ghost btn-icon h-7 w-7" title="Subir" aria-label="Subir bloco" :disabled="isFirst" @click="$emit('move', -1)"><Icon name="arrowUp" :size="14" /></button>
                 <button type="button" class="btn btn-ghost btn-icon h-7 w-7" title="Descer" aria-label="Descer bloco" :disabled="isLast" @click="$emit('move', 1)"><Icon name="arrowDown" :size="14" /></button>
@@ -34,7 +41,7 @@
             <button
                 v-if="insertVisible"
                 type="button"
-                class="pointer-events-auto absolute flex h-6 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-accent pr-2.5 pl-1.5 text-[11px] font-medium text-white shadow-pop hover:bg-[#0062c4]"
+                class="pointer-events-auto absolute flex h-6 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full bg-accent pr-2.5 pl-1.5 text-[11px] font-medium text-white shadow-pop hover:bg-[#0062c4] pointer-coarse:h-11 pointer-coarse:pr-4 pointer-coarse:pl-3 pointer-coarse:text-[14px]"
                 :style="insertStyle"
                 @click="$emit('insert')"
             >
@@ -47,7 +54,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Icon from '../components/ui/Icon.vue';
-import { demoDocument } from './demoRenderer';
 
 /**
  * The live preview. The iframe shows the page with the public site's layout;
@@ -61,15 +67,16 @@ import { demoDocument } from './demoRenderer';
  */
 const props = defineProps({
     previewUrl: { type: String, default: null },
-    siteName: { type: String, default: '' },
-    html: { type: String, default: '' },
+    /** The draft's blocks drawn by the server; null keeps what the link shows (the saved page). */
+    html: { type: String, default: null },
     selectedId: { type: String, default: null },
     labels: { type: Object, default: () => ({}) },
     device: { type: String, default: 'desktop' },
     isFirst: { type: Boolean, default: false },
     isLast: { type: Boolean, default: false },
+    readonly: { type: Boolean, default: false },
 });
-const emit = defineEmits(['select', 'move', 'duplicate', 'remove', 'insert']);
+const emit = defineEmits(['select', 'move', 'duplicate', 'remove', 'insert', 'retry']);
 
 /** Each device is drawn at its real width, then scaled down to fit the space. */
 const WIDTHS = { desktop: 1280, tablet: 768, phone: 390 };
@@ -80,7 +87,18 @@ const viewportStyle = computed(() => {
     const width = logicalWidth.value * scale.value;
     return { left: `${(stageSize.value.width - width) / 2}px`, width: `${width}px`, height: `${stageSize.value.height}px` };
 });
-const fallbackDocument = computed(() => demoDocument(props.siteName));
+
+/** none: no preview link; loading: the iframe is opening it; broken: it opened without [data-cms-blocks]. */
+const loadState = ref('loading');
+const status = computed(() => (props.previewUrl ? loadState.value : 'none'));
+const attempt = ref(0);
+
+/** Opens the preview again; the editor also asks for a fresh signed link. */
+function retry() {
+    attempt.value++;
+    loadState.value = 'loading';
+    emit('retry');
+}
 
 const frame = ref(null);
 const stage = ref(null);
@@ -96,6 +114,8 @@ function attach() {
     doc = frame.value?.contentDocument;
     container = doc?.querySelector('[data-cms-blocks]');
     if (!doc || !container) {
+        // An expired or altered link answers 403, a server error 500: neither has the block list.
+        loadState.value = 'broken';
         return;
     }
     const style = doc.createElement('style');
@@ -109,7 +129,10 @@ function attach() {
     doc.addEventListener('scroll', measure, { passive: true });
     frame.value.contentWindow.addEventListener('resize', measure);
 
-    container.innerHTML = props.html;
+    if (props.html !== null) {
+        container.innerHTML = props.html;
+    }
+    loadState.value = 'ready';
     measure();
 }
 
@@ -184,7 +207,7 @@ function scrollToSelected() {
 watch(
     () => props.html,
     async (html) => {
-        if (container) {
+        if (container && html !== null) {
             container.innerHTML = html;
             await nextTick();
             measure();
@@ -197,6 +220,15 @@ watch(
     () => {
         measure();
         scrollToSelected();
+    },
+);
+
+watch(
+    () => props.previewUrl,
+    () => {
+        loadState.value = 'loading';
+        doc = null;
+        container = null;
     },
 );
 

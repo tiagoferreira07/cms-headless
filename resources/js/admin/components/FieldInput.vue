@@ -8,12 +8,12 @@
 
             <input v-if="field.type === 'text'" v-model="value" type="text" class="input" :maxlength="field.options?.max ?? 255" />
             <textarea v-else-if="field.type === 'textarea'" v-model="value" rows="3" class="input leading-normal"></textarea>
-            <input v-else-if="field.type === 'number'" v-model.number="value" type="number" class="input font-mono" :min="field.options?.min" :max="field.options?.max" :step="field.options?.integer ? 1 : 'any'" />
-            <input v-else-if="field.type === 'email'" v-model="value" type="email" class="input" />
-            <input v-else-if="field.type === 'url'" v-model="value" type="url" placeholder="https://" class="input" />
+            <input v-else-if="field.type === 'number'" v-model.number="value" type="number" :inputmode="field.options?.integer ? 'numeric' : 'decimal'" class="input font-mono" :min="field.options?.min" :max="field.options?.max" :step="field.options?.integer ? 1 : 'any'" />
+            <input v-else-if="field.type === 'email'" v-model="value" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" class="input" />
+            <input v-else-if="field.type === 'url'" v-model="value" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" class="input" />
             <input v-else-if="field.type === 'link'" v-model="value" type="text" placeholder="https://…, /contactos, #topo, mailto:" class="input" />
             <span v-else-if="field.type === 'color'" class="flex items-center gap-2">
-                <input v-model="value" type="color" class="h-9 w-11 shrink-0 cursor-pointer rounded-ui border border-control bg-surface p-1" :aria-label="field.label" />
+                <input v-model="value" type="color" class="h-9 w-11 shrink-0 pointer-coarse:h-11 cursor-pointer rounded-ui border border-control bg-surface p-1" :aria-label="field.label" />
                 <input v-model="value" type="text" class="input font-mono text-[13px]" maxlength="7" placeholder="#000000" />
             </span>
             <input v-else-if="field.type === 'date'" v-model="value" type="date" class="input font-mono" />

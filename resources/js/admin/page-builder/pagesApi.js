@@ -1,67 +1,27 @@
-import { reactive } from 'vue';
 import { api } from '../api';
-import { DEMO_BLOCKS, DEMO_MENUS, DEMO_PAGES, DEMO_SETTINGS, demoPage } from './demoBlocks';
-import { renderDemoBlocks } from './demoRenderer';
 
 /**
- * Everything the page screens ask the server goes through here.
- *
- * The pages, menus and settings routes are being built in parallel on the
- * backend. Whether each feature runs on demo data is decided once, by one
- * read: GET /blocks for pages, GET /menus and GET /settings for the others.
- * Only a 404 there turns demo mode on. After that, a 404 is a real error,
- * and saves never pretend to succeed while the real routes exist.
+ * Everything the page, menu and settings screens ask the server goes through
+ * here. Contract: docs/api-admin-paginas.md. Every call goes to the real API;
+ * a failed request throws an ApiError, which the screen shows as an error.
  */
-export const demo = reactive({
-    pages: false,
-    menus: false,
-    settings: false,
-    get active() {
-        return this.pages || this.menus || this.settings;
-    },
-});
 
 /** List routes answer {data: [...]}. */
-const unwrap = (response) => response?.data ?? response;
-
-const probes = {};
-
-/** True when the feature's routes do not exist yet. Asked once per feature. */
-function isDemo(feature, path) {
-    probes[feature] ??= api(path).then(
-        () => false,
-        (error) => {
-            if (error.status === 404) {
-                demo[feature] = true;
-                return true;
-            }
-            delete probes[feature];
-            throw error;
-        },
-    );
-    return probes[feature];
-}
-
-const pagesDemo = () => isDemo('pages', '/blocks');
-const menusDemo = (siteId) => isDemo('menus', `/sites/${siteId}/menus`);
-const settingsDemo = (siteId) => isDemo('settings', `/sites/${siteId}/settings`);
+const unwrap = (response) => response.data;
 
 export async function listBlocks() {
-    return (await pagesDemo()) ? DEMO_BLOCKS : unwrap(await api('/blocks'));
+    return unwrap(await api('/blocks'));
 }
 
 export async function listPages(siteId) {
-    return (await pagesDemo()) ? DEMO_PAGES : unwrap(await api(`/sites/${siteId}/pages`));
+    return unwrap(await api(`/sites/${siteId}/pages`));
 }
 
-export async function getPage(siteId, pageId) {
-    return (await pagesDemo()) ? demoPage(pageId) : api(`/sites/${siteId}/pages/${pageId}`);
+export function getPage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}`);
 }
 
-export async function savePage(siteId, pageId, payload) {
-    if (await pagesDemo()) {
-        return { ...payload, id: pageId, updated_at: new Date().toISOString() };
-    }
+export function savePage(siteId, pageId, payload) {
     return api(`/sites/${siteId}/pages/${pageId}`, { method: 'PATCH', body: payload });
 }
 
@@ -69,37 +29,69 @@ export function createPage(siteId, payload) {
     return api(`/sites/${siteId}/pages`, { method: 'POST', body: payload });
 }
 
+/** Moves the page to the bin. The API answers 422 (key "page") when it has sub-pages. */
+export function deletePage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}`, { method: 'DELETE' });
+}
+
+/** A draft copy, "Título (cópia)" at "…-copia". Returns the new page. */
+export function duplicatePage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/duplicate`, { method: 'POST' });
+}
+
+/**
+ * Moves pages in the tree. items: [{ id, parent_id, sort_order }], only the
+ * pages that changed. Returns the whole list again, in the new order.
+ */
+export async function reorderPages(siteId, items) {
+    return unwrap(await api(`/sites/${siteId}/pages/reorder`, { method: 'POST', body: { items } }));
+}
+
+/** The page's saved versions, newest first (up to 50), each with its author in "user". */
+export function listPageRevisions(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/revisions`);
+}
+
+/** Puts back a version's title, blocks and SEO. Saving creates a new version; returns the page. */
+export function restorePageRevision(siteId, pageId, revisionId) {
+    return api(`/sites/${siteId}/pages/${pageId}/revisions/${revisionId}/restore`, { method: 'POST' });
+}
+
+/** True when the page is published and its date has arrived. */
+export function isLive(page, now = new Date()) {
+    return page?.status === 'published' && !!page.published_at && new Date(page.published_at) <= now;
+}
+
+/** True when the page is published with a date still to come. */
+export function isScheduled(page, now = new Date()) {
+    return page?.status === 'published' && !!page.published_at && new Date(page.published_at) > now;
+}
+
 /**
  * The HTML of a draft's blocks, drawn by the server with the public site's
  * views. Each block's root element carries data-block-id.
  */
 export async function renderPreview(siteId, page) {
-    if (await pagesDemo()) {
-        return renderDemoBlocks(page.blocks);
-    }
     return (await api(`/sites/${siteId}/preview/render`, { method: 'POST', body: { page } })).html;
 }
 
 export async function listMenus(siteId) {
-    return (await menusDemo(siteId)) ? JSON.parse(JSON.stringify(DEMO_MENUS)) : unwrap(await api(`/sites/${siteId}/menus`));
+    return unwrap(await api(`/sites/${siteId}/menus`));
+}
+
+export function createMenu(siteId, menu) {
+    return api(`/sites/${siteId}/menus`, { method: 'POST', body: menu });
 }
 
 /** Saves the whole tree and returns the menu as stored, with real ids for new items. */
-export async function saveMenu(siteId, menu) {
-    if (await menusDemo(siteId)) {
-        const real = (id) => id?.replace(/^new-/, 'demo-') ?? null;
-        return { ...menu, items: menu.items.map((item) => ({ ...item, id: real(item.id), parent_id: real(item.parent_id) })) };
-    }
-    return unwrap(await api(`/sites/${siteId}/menus/${menu.id}`, { method: 'PUT', body: { name: menu.name, items: menu.items } }));
+export function saveMenu(siteId, menu) {
+    return api(`/sites/${siteId}/menus/${menu.id}`, { method: 'PUT', body: { name: menu.name, items: menu.items } });
 }
 
-export async function getSettings(siteId) {
-    return (await settingsDemo(siteId)) ? JSON.parse(JSON.stringify(DEMO_SETTINGS)) : api(`/sites/${siteId}/settings`);
+export function getSettings(siteId) {
+    return api(`/sites/${siteId}/settings`);
 }
 
-export async function saveSettings(siteId, values) {
-    if (await settingsDemo(siteId)) {
-        return { values };
-    }
+export function saveSettings(siteId, values) {
     return api(`/sites/${siteId}/settings`, { method: 'PATCH', body: { values } });
 }

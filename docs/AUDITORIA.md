@@ -2,6 +2,23 @@
 
 Revisão do `main` (`dad62c4`) feita a 13 de dezembro de 2026, ficheiro a ficheiro. Cada problema diz onde está, o que pode correr mal e como se corrige. As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md) e o mapa dos ficheiros em [`ESTRUTURA.md`](ESTRUTURA.md).
 
+## Estado depois do PR 11 (manhã de 13/12)
+
+As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam como registo. O que o PR 11 resolveu:
+
+| Problema | Estado |
+| --- | --- |
+| S1, S2, S3, S6, S8, S9, S10, S11 | Resolvidos. |
+| S4 | Em parte: CSP e cabeçalhos no painel. O painel num subdomínio próprio continua a ser a recomendação para produção (decisão 5). |
+| S5 | Por fazer: API Resources (passo 2.8) ficam para o PR seguinte. Os campos sensíveis (`password`, `remember_token`, hashes das chaves, segredo dos webhooks fora da criação, `settings` para quem não gere) já não saem nas respostas. |
+| S7 | Em parte: "A minha conta" e recuperação por email feitas; 2FA espera pela decisão 3. |
+| F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F13 | Resolvidos. No F11 ficou a regra da API: editores e owners mudam menus; Definições só para quem gere (também na API). |
+| F12 | Por fazer: o endereço de um registo apagado continua ocupado e o caixote não tem ecrã. |
+| F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entram no passo 2.8. `ARQUITETURA.md` foi atualizado. |
+| Mobile-first | Painel e site refeitos a partir de 390 px (passos 3.1 e 3.2). Falta o B11 (imagens em vários tamanhos). |
+
+Bugs encontrados e corrigidos pelo caminho: conteúdo que apontava para ficheiros, páginas ou registos apagados deixava de se gravar; editores e leitores conseguiam ler as Definições pela API; o botão da chamada para ação "claro" ficava invisível; o editor pedia a pré-visualização ao servidor também para quem só lê (ficava vazia); o botão principal do painel ficava ilegível ao passar o rato; confirmar um diálogo dentro de um formulário gravava também o formulário.
+
 **Gravidade:** **Alta** = pode dar acesso a quem não devia ou perder dados de clientes; **Média** = falha real, mas precisa de outra condição para fazer estragos; **Baixa** = incómodo ou risco pequeno.
 
 ## O que já está bem
@@ -23,7 +40,7 @@ Para não se mexer no que funciona:
 
 | # | Gravidade | Problema | Onde | Correção |
 | --- | --- | --- | --- | --- |
-| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé do site público põe num `href`. O site público está no mesmo endereço que `/admin`: se o super admin, com a sessão do painel aberta, carregar nessa ligação, o script corre com a sessão dele e pode, por exemplo, criar outro super admin. (Na pré-visualização do editor os cliques em ligações são cancelados, por isso o risco está no site.) | `Admin/SiteController::validated`, `views/site/default.blade.php` | Tirar `settings` (e validar `domains`) desta rota: as definições só mudam por `/settings`. No layout, aceitar só links `http` e `https`. Teste que prova a recusa. |
+| S1 | **Alta** | **Script escondido nas definições.** `PATCH /api/admin/sites/{site}` aceita `settings` sem validação e passa à frente das regras das Definições. Um owner pode gravar `javascript:…` no link do Instagram, que o rodapé do site público põe num `href`. O site público está no mesmo endereço que `/admin`: se o super admin, com a sessão do painel aberta, carregar nessa ligação, o script corre com a sessão dele e pode, por exemplo, criar outro super admin. (Na pré-visualização do editor os cliques em ligações são cancelados, por isso o risco está no site.) | `Admin/SiteController::validated`, `views/site/default.blade.php` | **Corrigido no passo 1.1:** a rota recusa `settings` (as definições só mudam por `/settings`) e valida `domains`; os links das definições que não sejam `http` ou `https` nunca chegam ao site nem à API. |
 | S2 | **Alta** | **Palavras-passe de demonstração conhecidas.** O seeder cria `admin@example.test` / `password` como super admin sempre que `APP_ENV` não é `production`. Uma demonstração posta online para um cliente com `APP_ENV=local` ou `staging` fica aberta a qualquer pessoa. `cms:novo-cliente --seed` faz o mesmo na base do cliente. | `database/seeders/DatabaseSeeder.php` | Gerar uma palavra-passe aleatória e mostrá-la no terminal (ou ler `CMS_DEMO_PASSWORD`). |
 | S3 | Média | **Sem cabeçalhos de segurança.** Não há `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` nem `Strict-Transport-Security`. Outro site pode abrir o painel dentro de um `iframe` e enganar o utilizador (clickjacking), e os ficheiros carregados não têm `nosniff`. | `bootstrap/app.php` | Um middleware com estes cabeçalhos; CSP própria para o painel. |
 | S4 | Média | **Site e painel no mesmo endereço, pré-visualização sem `sandbox`.** Qualquer script do site do cliente (estatísticas, chat, um componente mal feito) corre com a sessão do painel quando se abre o editor. | `page-builder/PreviewFrame.vue`, decisão de arquitetura do PR 6 | Agora: CSP (S3) e não pôr scripts de terceiros no layout. Em produção: painel num subdomínio próprio (ex. `admin.cliente.pt`). |
@@ -53,7 +70,7 @@ Para não se mexer no que funciona:
 | F12 | Baixa | O endereço (slug) de um registo apagado continua ocupado e não há caixote no painel para o repor ou apagar de vez. | `Actions/SaveEntry`, migração `entries` | Caixote no painel. |
 | F13 | Estrutura | **Dois sites públicos ao mesmo tempo.** O site de demonstração antigo (`demo.blade.php`, feito a partir das coleções "Página inicial" e "Contactos") e o site novo montado com páginas. As coleções "Contactos" e as Definições guardam o mesmo tipo de dados em dois sítios. A demonstração ainda não cria páginas (DB3). | `DemoSiteController`, `DemoContentSeeder` | DB3: demonstração com páginas, menus e definições; depois retirar o site antigo e as coleções repetidas. |
 | F14 | Estrutura | **O documento e o código seguem regras diferentes.** `ARQUITETURA.md` pede Form Requests, API Resources e Policies; o código valida dentro dos controladores e usa `authorizeSite`. Ficaram também restos do desenho para vários sites (`/sites/{site}` em todas as rotas, super admin e owner), embora haja um só site por instalação. | `app/Http/Controllers/Admin/` | O arquiteto decide uma regra e o código passa a segui-la aos poucos, começando pelos ecrãs que forem mexidos. |
-| F15 | Baixa | README desatualizado: dizia que a cache e as filas usam Redis (usam a base de dados) e que o painel usa tokens Sanctum (usa sessão). | `README.md` | Corrigido neste PR. |
+| F15 | Baixa | README desatualizado: dizia que a cache e as filas usam Redis (usam a base de dados) e que o painel usa tokens Sanctum (usa sessão). | `README.md` | Corrigido no PR 10. |
 
 ## 3. Mobile-first
 
@@ -93,39 +110,48 @@ Mobile-first quer dizer desenhar primeiro para um ecrã de 390 px e acrescentar 
 | `README.md` e `NOVO-CLIENTE.md` | "A base de dados é SQLite", "abre no TablePlus", "confirma que tem `DB_CONNECTION=sqlite`" | Passos com PostgreSQL do Homebrew e DBeaver. |
 | `phpunit.xml` | Testes em SQLite na memória | **Fica assim, de propósito:** os testes são rápidos e nunca apagam a tua base local. O CI corre-os também em PostgreSQL 17. |
 
-Se tens um ficheiro `database/database.sqlite` antigo, confirma primeiro com `php artisan db:show`: se aparecer `PostgreSQL`, o ficheiro é um resto do primeiro arranque, não é usado e podes apagá-lo. Se aparecer `SQLite`, o teu `.env` ainda é antigo: muda as linhas `DB_` para as do `.env.example` antes de apagar o ficheiro.
+Se tens um ficheiro `database/database.sqlite` antigo, confirma primeiro com `php artisan db:show`: se aparecer `PostgreSQL`, o ficheiro é um resto do primeiro arranque, não é usado e podes apagá-lo. Se aparecer `SQLite`, o teu `.env` ainda é antigo: segue os passos "Sem Docker" do README (criar a base PostgreSQL, mudar as linhas `DB_` para as do `.env.example` e correr as migrações) antes de apagar o ficheiro.
 
 ## 5. Plano de reestruturação
 
+**Objetivo (Tiago, 13/12):** um CMS sem bugs e previsível, para que, a partir da maquete de um cliente, um agente consiga desenvolver o site sem surpresas. Por isso o plano acaba com um guia para agentes e com testes dos fluxos principais.
+
 Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de código antes de pedir o merge.
 
-| Fase | Passo | O que muda | Resolve |
-| --- | --- | --- | --- |
-| 0 | Documentação e base de dados (este PR) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite |
-| 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público) | S1 |
-| | 1.2 | Demonstração com palavra-passe aleatória | S2 |
-| | 1.3 | Cabeçalhos de segurança e CSP | S3, S4 (parte) |
-| | 1.4 | Webhooks com IP fixo, chaves com "read", cache privada | S6, S9, S10 |
-| | 1.5 | Histórico com eventos de segurança | S8 |
-| | 1.6 | Guia de produção: HTTPS, cookies seguros, cópias de segurança, worker e agendador | S11, F7 |
-| 2. Fiabilidade | 2.1 | D4: retirar os dados falsos do editor | F3 |
-| | 2.2 | Páginas completas no painel: despublicar, apagar, versões, agendar, duplicar | F2 |
-| | 2.3 | B9: formulário de contacto e ecrã Mensagens | F1 |
-| | 2.4 | Português nas mensagens do servidor | F5 |
-| | 2.5 | Ficheiros: avisar quando estão em uso, caixote | F4, F12 |
-| | 2.6 | CI compila o painel | F6 |
-| | 2.7 | "A minha conta" (mudar a palavra-passe) e recuperação por email | S7 (parte) |
-| | 2.8 | API Resources e uma só regra para validar e autorizar | S5, F14 |
-| | 2.9 | DB3: demonstração com páginas; retirar o site antigo e as coleções repetidas | F13 |
-| 3. Mobile-first | 3.1 | Painel: menu em gaveta, tabelas que viram cartões, alvos de 44 px, editor em separadores abaixo de 1024 px, ordenar por toque | Secção 3 |
-| | 3.2 | Site: layout a partir do telemóvel, botão de menu, submenus | Secção 3 |
-| | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Precisa da decisão 3 |
-| 4. Design | 4.1 | Novo visual do painel e do site com as referências (apple.com/pt, vercel.com): primeiro um protótipo de um ecrã e de uma página para aprovar, só depois aplicar | Design |
+| Fase | Passo | O que muda | Resolve | Estado |
+| --- | --- | --- | --- | --- |
+| 0 | Documentação e base de dados (PR 10, feito) | Estes três documentos; PostgreSQL por omissão em todo o lado | Lista de funcionalidades, mapa dos ficheiros, SQLite | Feito (PR 10) |
+| 1. Segurança | 1.1 | Fechar o script nas definições (primeiro, porque o repositório é público). | S1 | Feito (PR 11) |
+|  | 1.2 | Demonstração com palavra-passe aleatória | S2 | Feito (PR 11) |
+|  | 1.3 | Cabeçalhos de segurança e CSP | S3, S4 (parte) | Feito (PR 11) |
+|  | 1.4 | Webhooks com IP fixo, chaves com "read", cache privada | S6, S9, S10 | Feito (PR 11) |
+|  | 1.5 | Histórico com eventos de segurança | S8 | Feito (PR 11) |
+|  | 1.6 | Guia de produção: HTTPS, cookies seguros, cópias de segurança, worker e agendador | S11, F7 | Feito (PR 11) |
+| 2. Fiabilidade | 2.1 | D4: retirar os dados falsos do editor | F3 | Feito (PR 11) |
+|  | 2.2 | Páginas completas no painel: despublicar, apagar, versões, agendar, duplicar | F2 | Feito (PR 11) |
+|  | 2.3 | B9: formulário de contacto e ecrã Mensagens | F1 | Feito (PR 11) |
+|  | 2.4 | Português nas mensagens do servidor | F5 | Feito (PR 11) |
+|  | 2.5 | Ficheiros: avisar quando estão em uso, caixote | F4, F12 (parte) | Feito (PR 11), sem ecrã do caixote |
+|  | 2.6 | CI compila o painel | F6 | Feito (PR 11) |
+|  | 2.7 | "A minha conta" (mudar a palavra-passe) e recuperação por email | S7 (parte) | Feito (PR 11) |
+|  | 2.8 | API Resources e uma só regra para validar e autorizar | S5, F14 | PR seguinte |
+|  | 2.9 | DB3: demonstração com páginas; retirar o site antigo e as coleções repetidas | F13 | Feito (PR 11) |
+|  | 2.10 | B10: sitemap e robots a partir das páginas publicadas | Funcionalidade em falta | Feito (PR 11) |
+|  | 2.11 | Testes de cada componente (valida e desenha com os dados de exemplo) e dos fluxos principais do painel na API | Previsibilidade | Feito (PR 11) |
+|  | 2.12 | Guia para agentes: como passar a maquete de um cliente para o site (layout, tokens de cor e letra, componente novo com a sua view e o seu teste, lista de verificação mobile-first) | Objetivo do Tiago | Feito (PR 11) |
+| 3. Mobile-first | 3.1 | Painel: menu em gaveta, tabelas que viram cartões, alvos de 44 px, editor em separadores abaixo de 1024 px, ordenar por toque | Secção 3 | Feito (PR 11) |
+|  | 3.2 | Site: layout a partir do telemóvel, botão de menu, submenus | Secção 3 | Feito (PR 11) |
+|  | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Precisa do Playwright (decisão 2 abaixo) | Espera pela decisão 2 |
+| 4. Design | 4.1 | Novo visual do painel e do site com as referências (apple.com/pt, vercel.com): primeiro um protótipo de um ecrã e de uma página para aprovar, só depois aplicar | Design | Espera pelo protótipo |
 
 **Decisões que são do Tiago** (cada uma tem uma recomendação; a equipa segue-a até ele dizer o contrário, exceto onde é preciso instalar):
 
-1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim.
+1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim. **Feito no PR 11, seguindo a recomendação.**
 2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. Precisa do sim antes de instalar.
 3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. Precisa do sim antes de instalar.
 4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3.
 5. Em produção, painel num subdomínio próprio (`admin.cliente.pt`). Recomendação: sim, para cada cliente que for para produção.
+6. "Gravar" numa página já publicada muda logo o site. Alternativa: guardar as alterações como rascunho até carregar em "Publicar" (precisa de uma versão de trabalho separada da publicada). Recomendação: sim, antes de entregar a um cliente que edita sozinho.
+7. Um ficheiro no caixote continua acessível no seu endereço durante os 30 dias. Alternativa: um "Apagar já" que tira o ficheiro do disco logo (útil para dados pessoais). Recomendação: sim, como opção ao lado de "Apagar".
+8. Palavras do painel: ficou o tratamento formal ("Escolha", "Indique"), "gravar" em vez de "guardar" e os estados das páginas no feminino ("Publicada"). Recomendação: manter.
+9. Páginas sem Herói não têm `h1` (o título do bloco Texto é `h2`). Alternativa: um campo "título visível" na página, ou o primeiro título passa a `h1`. Recomendação: o primeiro título da página passa a `h1`, no passo do design.

@@ -1,13 +1,13 @@
 # Funcionalidades do CMS e como se usa o painel
 
-Estado real a 13 de dezembro de 2026, medido no `main` (`dad62c4`): o que o código faz, o que o painel mostra e o que os testes cobrem. Onde fica cada ficheiro está em [`ESTRUTURA.md`](ESTRUTURA.md); os problemas encontrados e o plano para os resolver estão em [`AUDITORIA.md`](AUDITORIA.md).
+Estado real a 13 de dezembro de 2026, depois do PR 11: o que o código faz, o que o painel mostra e o que os testes cobrem. Onde fica cada ficheiro está em [`ESTRUTURA.md`](ESTRUTURA.md); os problemas encontrados e o plano estão em [`AUDITORIA.md`](AUDITORIA.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## Resumo em quatro frases
 
-1. O servidor (Laravel) está quase completo e bem testado: 161 testes passam no CI em PostgreSQL 17 (158 também em SQLite).
-2. O painel (`/admin`) ainda não mostra tudo o que o servidor sabe fazer. Nas páginas, por exemplo, só se cria, edita e publica: não se despublica, não se apaga e não se repõe uma versão antiga.
-3. Há dois sites públicos ao mesmo tempo: o de demonstração antigo (uma só página feita a partir de coleções) e o novo, montado com componentes. Enquanto não houver uma página inicial publicada, `/` mostra o antigo, e a demonstração ainda não cria páginas.
-4. Nem o painel nem o site estão pensados primeiro para telemóvel.
+1. O servidor está completo para um site de cliente e bem testado: 286 testes passam no CI em PostgreSQL 17 (283 em SQLite, porque 3 são só de PostgreSQL), incluindo um teste por componente e um por fluxo principal.
+2. O painel (`/admin`) mostra tudo o que o servidor faz, em português, e funciona num telemóvel de 390 px.
+3. Há um só site público, montado com páginas. A demonstração cria um site completo (páginas, menus, Definições, imagens e coleções) com uma palavra-passe aleatória.
+4. O visual do painel e do site é neutro e ainda não é o design final: o design novo é a fase 4 do plano, com um protótipo para o Tiago aprovar primeiro.
 
 ## Legenda
 
@@ -24,106 +24,112 @@ Estado real a 13 de dezembro de 2026, medido no `main` (`dad62c4`): o que o cód
 
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
-| Entrar no painel com email e palavra-passe | ✅ | Cookie de sessão httpOnly com proteção CSRF; 5 tentativas por minuto por email e IP. |
+| Entrar no painel com email e palavra-passe | ✅ | Cookie de sessão httpOnly com proteção CSRF. Limites: 5 tentativas por minuto por email e IP, e 20 por minuto por IP. As falhas ficam no histórico (apagadas ao fim de 90 dias). |
 | Sair | ✅ | |
+| A minha conta: nome, email e palavra-passe | ✅ | Pede a palavra-passe atual para mudar o email ou a palavra-passe. Mudar a palavra-passe termina as outras sessões e apaga os tokens. |
+| Recuperar a palavra-passe por email | ✅ | "Esqueci-me da palavra-passe" no ecrã de entrada. A resposta é sempre igual, exista a conta ou não; o link vale 60 minutos e uma só vez. Precisa do worker da fila e do email configurado. |
 | Utilizadores (criar, editar, apagar) | ✅ | Só o super admin. Palavra-passe com 12+ caracteres, letras e números. |
 | Membros do site e papéis (owner, editor, viewer) | ✅ | Só o owner. O site nunca fica sem owner. |
-| Mudar a própria palavra-passe | ❌ | Só o super admin muda palavras-passe, incluindo a dele no ecrã Utilizadores. Um editor não consegue. |
-| Recuperar a palavra-passe por email | ❌ | |
-| Segundo fator (2FA) | ❌ | Está no roteiro do README. |
+| Segundo fator (2FA) | ❌ | Decisão do Tiago (Laravel Fortify é uma dependência nova). |
 | Tokens para scripts (Sanctum) | 🔌 | `POST /api/admin/login` sem sessão devolve um token de 7 dias. |
 
 ### Páginas e editor
 
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
-| Lista de páginas em árvore | ✅ | Ecrã Páginas. |
-| Criar página | ✅ | Título, endereço e página-mãe. |
-| Editor com componentes e pré-visualização ao vivo | ✅ | Catálogo de 10 componentes, lista para ordenar, campos à direita, larguras de computador, tablet e telemóvel, desfazer e refazer, rascunho guardado no navegador. |
-| Gravar e publicar | ✅ | Cada gravação cria uma versão (guarda as últimas 50). |
-| Despublicar ou arquivar | 🔌 | A API aceita `status: draft/archived`; o editor só tem "Publicar". |
-| Apagar página | 🔌 | A API manda para o caixote; o painel não tem botão. |
-| Versões e repor uma versão antiga | 🔌 | A API guarda e repõe as versões das páginas; o painel só mostra versões nos registos das coleções. |
-| Duplicar página, reordenar páginas | 🔌 | |
-| Agendar publicação | 🔌 | A API aceita `published_at` no futuro; o editor não tem campo de data. |
-| Imagem de partilha (SEO) por página | 🔌 | Título e descrição para pesquisa estão no editor; a imagem não. |
-| Dados falsos no editor | 🟡 | `page-builder/pagesApi.js` ainda passa para dados de demonstração se uma leitura der 404. É a tarefa D4. |
+| Lista de páginas em árvore | ✅ | Filtros por estado (incluindo Arquivadas), ordenar com setas, ações por linha. No telemóvel, cartões em vez de tabela. |
+| Criar, duplicar e apagar página | ✅ | Apagar manda para o caixote. Uma página com subpáginas não se apaga. |
+| Editor com componentes e pré-visualização ao vivo | ✅ | Catálogo de 10 componentes, lista para ordenar (arrastar com o rato, setas no toque), campos do bloco, larguras de computador, tablet e telemóvel, desfazer e refazer, rascunho guardado no navegador. Abaixo de 1024 px fica em separadores: Estrutura, Conteúdo, Pré-visualização. |
+| Gravar e publicar | ✅ | Cada gravação cria uma versão (guarda as últimas 50). "Gravar" grava sem mudar o estado: numa página já publicada, o site muda logo. |
+| Despublicar, arquivar, agendar | ✅ | No menu "⋯" do editor. Agendar publica numa data futura; o agendador põe-na no site. |
+| Versões e repor uma versão antiga | ✅ | |
+| Imagem de partilha (SEO) por página | ✅ | Tem prioridade sobre a das Definições. |
+| Erros junto ao campo | ✅ | Um 422 do servidor aparece no campo do bloco certo, em português. |
 
-**Os 10 componentes** (`app/Blocks/`): Herói, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto e Lista de coleção. Todos têm campos validados e uma view Blade. O **Formulário de contacto** envia para `/formularios/contacto`, que ainda não existe (B9): hoje o visitante recebe um erro.
+**Os 10 componentes** (`app/Blocks/`): Herói, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto e Lista de coleção. Todos têm campos validados, um exemplo e uma view Blade pensada primeiro para o telemóvel. Um teste percorre todos (incluindo os que forem criados depois): o exemplo valida, a view desenha, o texto sai escapado e os links perigosos são recusados.
 
 ### Conteúdo
 
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
 | Coleções com campos tipados | ✅ | 17 tipos: texto, texto longo, texto rico, número, sim/não, data, data e hora, email, URL, link, cor, escolha, ficheiro, relação, JSON, componentes e lista repetida. |
-| Coleções de registo único (singletons) | ✅ | Ex.: "Página inicial", "Contactos" da demonstração. |
+| Coleções de registo único (singletons) | ✅ | |
 | Registos: criar, editar, apagar, rascunho e publicação | ✅ | |
 | Versões dos registos e repor | ✅ | |
 | Agendar a publicação de um registo | ✅ | O aviso por webhook só sai com o agendador a correr. |
 | Campo "componentes" nas coleções | 🟡 | Ainda não usa os mesmos 10 componentes das páginas. |
-| Ficheiros: carregar, texto alternativo, apagar, escolher | ✅ | Imagens, PDF e vídeo até 10 MB. SVG recusado de propósito. |
+| Ficheiros: carregar, texto alternativo, escolher | ✅ | Imagens, PDF e vídeo até 10 MB. SVG recusado de propósito. |
+| Saber onde um ficheiro é usado antes de o apagar | ✅ | "Onde é usado" na ficha do ficheiro. Apagar um ficheiro em uso mostra as páginas, registos e Definições que o usam e pede confirmação. |
+| Caixote dos ficheiros | 🟡 | Um ficheiro apagado fica 30 dias no caixote e depois sai do disco (`cms:media-purge`). Ainda não há ecrã para o repor. |
+| Conteúdo que aponta para coisas apagadas | ✅ | Depois de apagar um ficheiro, uma página ou um registo, o conteúdo que os usava volta a gravar-se sem eles. |
 | Imagens em vários tamanhos, disco S3 | ❌ | B11, parado a pedido do Tiago. |
-| Saber onde um ficheiro é usado antes de o apagar | ❌ | |
 
 ### Site
 
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
-| Menus do topo e do rodapé, com submenus | ✅ | Ligações a páginas, registos ou URLs. |
-| Definições: logótipo, ícone, contactos, redes sociais, SEO por omissão | ✅ | |
-| Definições: cores, horário, link do mapa | 🟡 | Gravam-se, mas o layout do site não as usa. |
-| Site público montado com páginas | ✅ | Layout `resources/views/site/default.blade.php`. Sem menu para telemóvel. |
-| Site de demonstração antigo em `/` | 🟡 | Aparece enquanto não há página inicial publicada. No telemóvel não tem menu. |
-| Formulário de contacto e caixa de Mensagens | ❌ | B9. A tabela `form_submissions` já existe. |
-| Sitemap e robots | ❌ | B10. Há um `public/robots.txt` fixo que deixa indexar tudo. |
-| Redirecionamentos 301 | ❌ | B12, fase 2. |
-| Histórico de atividade | 🔌 | A API devolve quem fez o quê; não há ecrã. Não regista entradas no painel, utilizadores, papéis, chaves nem webhooks. |
+| Site público montado com páginas | ✅ | Layout `resources/views/site/default.blade.php`, a partir do telemóvel: botão de menu abaixo de 1024 px, submenus em acordeão no telemóvel e em lista no computador (rato, teclado e toque), "Saltar para o conteúdo". Funciona sem JavaScript. |
+| Menus do topo e do rodapé, com submenus | ✅ | Ligações a páginas ou URLs no painel (ligações a registos só pela API), até 3 níveis. Editores e owners mudam menus. |
+| Definições: logótipo, ícone, cores, contactos, horário, mapa, redes sociais, SEO por omissão | ✅ | Só quem gere o site as vê e muda. As cores passam a variáveis CSS do site. |
+| Formulário de contacto e ecrã Mensagens | ✅ | Proteção contra robôs (campo isco e limite por IP), email ao endereço das Definições, ecrã Mensagens com o número por ler. Sem JavaScript obrigatório. |
+| Sitemap e robots | ✅ | `/sitemap.xml` com as páginas publicadas sem `noindex`. `/robots.txt` deixa indexar só em produção. |
+| Página sem início | ✅ | Sem página inicial publicada, `/` diz que o site ainda não tem página inicial (sem indexar). |
+| Redirecionamentos 301 | ❌ | B12, fora do plano atual. |
+| Histórico de atividade | ✅ | Ecrã Início, em português simples, com ligação ao que mudou. Os eventos de segurança (entradas, contas, chaves, webhooks) só aparecem a quem gere o site. |
 
 ### Para programadores e integrações
 
 | Funcionalidade | Estado | Notas |
 | --- | --- | --- |
-| API pública só de leitura com chaves | ✅ | Coleções, registos (filtros, ordenação, páginas, relações), páginas, menus e definições. 120 pedidos por minuto por chave. |
+| API pública só de leitura com chaves | ✅ | Coleções, registos (filtros, ordenação, páginas, relações), páginas, menus e definições. 120 pedidos por minuto por chave. Toda a chave tem a permissão de leitura. |
 | Chaves de API: criar, revogar, expirar | ✅ | A chave só aparece uma vez; guarda-se só o hash. |
-| Modo de pré-visualização na API (`?preview=1`) | ✅ | Só com uma chave que tenha a permissão "preview". |
-| Webhooks assinados, com novas tentativas e histórico | ✅ | Precisam do worker da fila a correr. Só HTTPS e endereços públicos. |
+| Modo de pré-visualização na API (`?preview=1`) | ✅ | Só com uma chave que tenha também a permissão "preview". |
+| Webhooks assinados, com novas tentativas e histórico | ✅ | Só HTTPS e endereços públicos, com o IP fixado no pedido. O ecrã avisa quando há entregas à espera (worker parado) e mostra a última entrega. |
 | SDK JavaScript (`packages/cms-client`) | ✅ | `list`, `get`, `single`, `pages`, `page`, `menu`, `settings` e verificação de webhooks. Não está publicado no npm. |
-| `php artisan cms:novo-cliente "Nome" --seed` | ✅ | Base de dados e utilizador PostgreSQL só do cliente, `.env`, `APP_KEY`, migrações. |
+| `php artisan cms:novo-cliente "Nome" --seed` | ✅ | Base de dados e utilizador PostgreSQL só do cliente, `.env`, `APP_KEY`, migrações e demonstração. |
 | `php artisan cms:admin email` | ✅ | Primeiro admin em produção. |
-| `php artisan cms:publish-scheduled` | ✅ | Corre a cada minuto pelo agendador. |
-| Testes ponta a ponta (Playwright) | ❌ | Espera pela decisão 3 (instalar o Playwright). |
+| Tarefas agendadas | ✅ | `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
+| Mensagens de erro em português | ✅ | Validação com os nomes dos campos do painel, e 401, 403, 404, 419, 429. Um `.env` antigo com `APP_LOCALE=en` mostra-as em inglês: muda para `pt_PT`. |
+| Segurança | ✅ | Cabeçalhos de segurança em tudo, CSP no painel, HSTS em HTTPS, proxies de confiança (`TRUSTED_PROXIES`). Lista de verificação de produção em `NOVO-CLIENTE.md` §7. |
+| Testes ponta a ponta (Playwright) | ❌ | Espera pela decisão do Tiago (instalar o Playwright no projeto). Os testes no navegador desta noite correram fora do repositório. |
 
 ## Como funciona o painel, passo a passo
 
-O painel está em `/admin` (em casa: http://localhost:8000/admin). Com os dados de demonstração entras como `admin@example.test` / `password`.
+O painel está em `/admin` (em casa: http://localhost:8000/admin). Com os dados de demonstração (`composer run demo`) entras como `admin@example.test` ou `editor@example.test`, com a palavra-passe que o terminal mostra no fim (ou a de `CMS_DEMO_PASSWORD` no `.env`).
 
-**1. Entrar.** Escreves o email e a palavra-passe. O servidor confirma e dá ao navegador um cookie de sessão que dura 2 horas sem uso. Se te enganares 5 vezes num minuto, espera um minuto.
+**1. Entrar.** Escreves o email e a palavra-passe. O servidor confirma e dá ao navegador um cookie de sessão que dura 2 horas sem uso. Se te enganares 5 vezes num minuto, espera um minuto. Se te esqueceres da palavra-passe, "Esqueci-me da palavra-passe" manda um link por email.
 
-**2. O que vês à esquerda** depende do teu papel no site:
+**2. O que vês à esquerda** depende do teu papel no site. No telemóvel e no tablet ao alto, a barra lateral abre com o botão de menu no topo.
 
 | Grupo | Ecrãs | Quem vê |
 | --- | --- | --- |
-| Conteúdo | Páginas, uma entrada por coleção (Projetos, Equipa…), Ficheiros | Todos |
-| Site | Menus, Definições | Owner |
+| (topo) | Início | Todos |
+| Conteúdo | Páginas, uma entrada por coleção (Trabalhos, Equipa, Notícias…), Ficheiros, Mensagens | Todos |
+| Site | Menus | Editor e owner |
+| Site | Definições | Owner |
 | Programadores | Coleções, Chaves de API, Webhooks | Owner |
 | Equipa | Membros (owner), Utilizadores (super admin) | Owner e super admin |
 
-O viewer só lê. O editor cria e muda conteúdo e ficheiros. O owner muda também a estrutura do site, os acessos e as integrações. O super admin (tu) é owner em tudo e gere as contas.
+O viewer só lê. O editor cria e muda conteúdo, ficheiros e menus. O owner muda também as Definições, a estrutura do site, os acessos e as integrações. O super admin (tu) é owner em tudo e gere as contas. O teu nome, no fundo da barra lateral, abre **A minha conta**.
 
-**3. Páginas.** A lista mostra as páginas em árvore, com estado e endereço. "Nova página" pede título, endereço e página-mãe, e abre o editor.
+**3. Início.** Atalhos (nova página, coleções, ficheiros, mensagens por ler) e a atividade recente: quem publicou, mudou ou apagou o quê, com ligação para abrir.
 
-**4. Editor de página.** Ao centro vês a página como o visitante a vai ver. À esquerda, "Estrutura" lista os blocos (arrastar para ordenar) e "Adicionar" mostra os 10 componentes. Clicas num bloco na pré-visualização e os campos dele aparecem à direita; cada alteração redesenha a pré-visualização em menos de meio segundo, sem gravar. Sem bloco escolhido, a direita mostra o título, o endereço, a página-mãe e o SEO. Os botões de cima mudam a largura (computador, tablet, telemóvel). "Gravar" guarda como rascunho; "Publicar" põe a página no site. Se fechares sem gravar, o navegador guarda o rascunho e pergunta se o queres recuperar da próxima vez.
+**4. Páginas.** A lista mostra as páginas em árvore, com estado e endereço. "Nova página" pede título, endereço e página-mãe, e abre o editor. Cada linha tem as ações (abrir, duplicar, subir, descer, apagar).
 
-**5. Coleções e registos.** Cada coleção (ex.: Projetos) aparece na barra lateral. Abres a lista, filtras por estado ou pesquisas, e "Novo registo" abre o formulário com os campos da coleção. Cada registo tem estado (rascunho, publicado, arquivado), data de publicação (que pode ser no futuro) e um histórico de versões com "Repor".
+**5. Editor de página.** Ao centro vês a página como o visitante a vai ver. À esquerda, "Estrutura" lista os blocos (arrastar ou setas para ordenar) e "Adicionar" mostra os 10 componentes. Clicas num bloco e os campos dele aparecem à direita; cada alteração redesenha a pré-visualização sem gravar. Sem bloco escolhido, a direita mostra o título, o endereço, a página-mãe e o SEO (incluindo a imagem de partilha). Os botões de cima mudam a largura (computador, tablet, telemóvel). "Gravar" grava as alterações sem mudar o estado; "Publicar" põe a página no site; o menu "⋯" tem agendar, despublicar, arquivar, versões, duplicar e apagar. Se fechares sem gravar, o navegador guarda o rascunho e pergunta se o queres recuperar. No telemóvel, o editor fica em três separadores e os botões de gravar ficam numa barra em baixo.
 
-**6. Ficheiros.** Carregas imagens, PDF ou vídeos, escreves o texto alternativo e escolhes os ficheiros a partir dos campos de imagem. Apagar um ficheiro apaga-o logo do disco, mesmo que esteja a ser usado.
+**6. Coleções e registos.** Cada coleção aparece na barra lateral. Abres a lista, filtras por estado ou pesquisas, e "Novo registo" abre o formulário com os campos da coleção. Cada registo tem estado (rascunho, publicado, arquivado), data de publicação (que pode ser no futuro) e um histórico de versões com "Repor".
 
-**7. Menus** (owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas, registos ou URLs, ordenas com as setas, crias submenus de um nível e gravas o menu inteiro de uma vez.
+**7. Ficheiros.** Carregas imagens, PDF ou vídeos, escreves o texto alternativo e escolhes os ficheiros a partir dos campos de imagem. "Onde é usado" mostra as páginas, registos e Definições que usam o ficheiro. Se apagares um ficheiro em uso, o painel mostra onde e pergunta se queres apagar mesmo assim: deixa de aparecer nesses sítios e fica 30 dias no caixote.
 
-**8. Definições** (owner). Identidade (logótipo, ícone, cores, frase), contactos, redes sociais e SEO por omissão. Aparecem no rodapé e no `<head>` das páginas; as cores ainda não.
+**8. Mensagens.** O que os visitantes escrevem no formulário de contacto, com o número por ler na barra lateral. Abrir marca como lida; podes marcar como por ler ou apagar. O email de aviso vai para o endereço das Definições.
 
-**9. Programadores** (owner). Em **Coleções** crias tipos de conteúdo e os seus campos sem programar. Em **Chaves de API** crias a chave que um front-end externo usa. Em **Webhooks** dizes a que endereço avisar quando o conteúdo muda e vês as últimas entregas.
+**9. Menus** (editor e owner). Escolhes o menu (topo ou rodapé), juntas ligações a páginas ou a URLs, ordenas com as setas, crias submenus e gravas o menu inteiro de uma vez.
 
-**10. Equipa.** Em **Utilizadores** (super admin) crias contas. Em **Membros** (owner) dás a cada conta um papel no site.
+**10. Definições** (owner). Identidade (logótipo, ícone, cores, frase), contactos, horário, mapa, redes sociais e SEO por omissão. Aparecem no rodapé, no `<head>` e nas cores do site.
 
-**11. Tema.** No fundo da barra lateral escolhes claro, automático ou escuro.
+**11. Programadores** (owner). Em **Coleções** crias tipos de conteúdo e os seus campos sem programar. Em **Chaves de API** crias a chave que um front-end externo usa. Em **Webhooks** dizes a que endereço avisar quando o conteúdo muda e vês as últimas entregas; um aviso aparece se houver entregas à espera.
+
+**12. Equipa.** Em **Utilizadores** (super admin) crias contas. Em **Membros** (owner) dás a cada conta um papel no site.
+
+**13. Tema.** No fundo da barra lateral escolhes claro, automático ou escuro.

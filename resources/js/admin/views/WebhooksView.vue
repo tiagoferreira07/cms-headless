@@ -8,13 +8,18 @@
                 <span class="text-muted">Avisa outros serviços quando o conteúdo muda, por exemplo para reconstruir um site estático na Vercel ou Netlify.</span>
             </div>
 
+            <p v-if="queuedDeliveries" class="flex items-start gap-2.5 rounded-ui border border-notice-line bg-notice px-4 py-3 text-[13px]" role="status">
+                <Icon name="clock" :size="15" class="mt-px shrink-0 text-warn" />
+                <span>Há entregas de webhooks à espera. O worker da fila está a correr? (<span class="font-mono text-[12.5px]">composer run dev</span>, ou o worker do servidor)</span>
+            </p>
+
             <section v-if="secret" class="flex flex-col gap-2.5 rounded-ui border border-accent bg-accent-soft px-4.5 py-4" role="alert">
-                <strong class="font-semibold">Segredo de assinatura: copia-o agora. Não voltará a ser mostrado.</strong>
+                <strong class="font-semibold">Segredo de assinatura: copie-o agora. Não voltará a ser mostrado.</strong>
                 <div class="flex flex-wrap items-center gap-2">
                     <code class="min-w-0 flex-[1_1_420px] overflow-x-auto rounded-ui border border-control bg-surface px-3 py-2.5 font-mono text-[13px] whitespace-nowrap">{{ secret }}</code>
                     <button type="button" class="btn btn-primary" @click="copy">{{ copied ? 'Copiado' : 'Copiar' }}</button>
                 </div>
-                <span class="text-[13px] text-muted">Usa-o para confirmar que os pedidos vêm deste CMS (cabeçalho <span class="font-mono text-ink">X-CMS-Signature</span>). O SDK tem <span class="font-mono text-ink">verifyWebhook()</span>.</span>
+                <span class="text-[13px] text-muted">Use-o para confirmar que os pedidos vêm deste CMS (cabeçalho <span class="font-mono text-ink">X-CMS-Signature</span>). O SDK tem <span class="font-mono text-ink">verifyWebhook()</span>.</span>
             </section>
 
             <div class="flex flex-col gap-2">
@@ -38,13 +43,21 @@
                             <button type="button" class="btn btn-danger px-2.5 py-1.5" @click="remove(hook)">Apagar</button>
                         </div>
                     </div>
-                    <span class="text-[13px] text-muted">
-                        <template v-if="!hook.is_active">Pausado · </template>
-                        Última entrega: {{ hook.last_delivery_at ? `${formatDate(hook.last_delivery_at)} · ${hook.last_status || 'sem resposta'}` : 'nenhuma' }}
-                    </span>
+                    <p class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px] text-muted">
+                        <template v-if="!hook.is_active">Pausado ·</template>
+                        <template v-if="!lastDelivery(hook)">Ainda sem entregas</template>
+                        <template v-else-if="lastDelivery(hook).ok">
+                            Última entrega a {{ formatDate(lastDelivery(hook).created_at) }} · <span class="text-ok">recebida ({{ lastDelivery(hook).status_code }})</span>
+                        </template>
+                        <template v-else>
+                            Última entrega a {{ formatDate(lastDelivery(hook).created_at) }} ·
+                            <span class="text-danger">falhou{{ lastDelivery(hook).status_code ? ` (${lastDelivery(hook).status_code})` : ', sem resposta' }}</span>
+                            <span v-if="lastDelivery(hook).error" class="max-w-full truncate" :title="lastDelivery(hook).error">· {{ lastDelivery(hook).error }}</span>
+                        </template>
+                    </p>
 
                     <div v-if="openLog === hook.id" class="overflow-x-auto border-t border-line pt-3">
-                        <table class="w-full min-w-[640px] border-collapse text-[13px]">
+                        <table class="table-cards w-full border-collapse text-[13px] md:min-w-[640px]">
                             <thead><tr><th class="th">Evento</th><th class="th">Resposta</th><th class="th">Tentativa</th><th class="th">Tempo</th><th class="th">Quando</th></tr></thead>
                             <tbody>
                                 <tr v-for="d in deliveries" :key="d.id">
@@ -53,7 +66,7 @@
                                         <span :class="d.status_code >= 200 && d.status_code < 300 ? 'text-ok' : 'text-danger'">{{ d.status_code ?? 'erro' }}</span>
                                         <span v-if="d.error" class="block max-w-72 truncate text-xs text-muted" :title="d.error">{{ d.error }}</span>
                                     </td>
-                                    <td class="td font-mono text-xs">{{ d.attempt }}</td>
+                                    <td class="td font-mono text-xs"><span class="card-label font-sans">Tentativa </span>{{ d.attempt }}</td>
                                     <td class="td font-mono text-xs">{{ d.duration_ms }} ms</td>
                                     <td class="td text-muted">{{ formatDate(d.created_at) }}</td>
                                 </tr>
@@ -69,7 +82,7 @@
                 <h2 class="text-sm font-semibold">Novo webhook</h2>
                 <div class="flex flex-wrap gap-3">
                     <label class="label flex-[1_1_200px]">Nome<input v-model="form.name" class="input font-normal" placeholder="Reconstruir site (Vercel)" required /><ErrorText :message="error?.field('name')" /></label>
-                    <label class="label flex-[2_1_320px]">URL<input v-model="form.url" type="url" class="input font-mono text-[13px] font-normal" placeholder="https://" required /><ErrorText :message="error?.field('url')" /></label>
+                    <label class="label flex-[2_1_320px]">URL<input v-model="form.url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" class="input font-mono text-[13px] font-normal" placeholder="https://" required /><ErrorText :message="error?.field('url')" /></label>
                 </div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="pb-2 text-sm font-medium">Eventos</legend>
@@ -93,6 +106,7 @@ import { useRoute } from 'vue-router';
 import { api } from '../api';
 import AppShell from '../components/AppShell.vue';
 import ErrorText from '../components/ErrorText.vue';
+import Icon from '../components/ui/Icon.vue';
 import { formatDate, notify } from '../session';
 
 const EVENTS = ['entry.created', 'entry.updated', 'entry.published', 'entry.unpublished', 'entry.deleted', 'page.created', 'page.updated', 'page.published', 'page.unpublished', 'page.deleted', 'collection.saved', 'collection.deleted', 'media.uploaded', 'media.deleted'];
@@ -101,6 +115,7 @@ const route = useRoute();
 const siteId = computed(() => route.params.siteId);
 const base = computed(() => `/sites/${siteId.value}/webhooks`);
 const webhooks = ref([]);
+const queuedDeliveries = ref(0);
 const deliveries = ref([]);
 const openLog = ref(null);
 const secret = ref('');
@@ -109,18 +124,37 @@ const form = reactive({ name: '', url: '', all: false, events: ['entry.published
 const error = ref(null);
 const busy = ref(false);
 
-function statusColor(hook) {
-    if (!hook.is_active) {
-        return 'bg-line';
+/**
+ * The latest attempt: last_delivery { ok, status_code, error, created_at }, or null.
+ * Servers from before it sent last_status and last_delivery_at instead.
+ */
+function lastDelivery(hook) {
+    if ('last_delivery' in hook) {
+        return hook.last_delivery;
     }
-    if (hook.last_status === null) {
+    if (!hook.last_delivery_at) {
+        return null;
+    }
+    const code = hook.last_status || null;
+    return { ok: code >= 200 && code < 300, status_code: code, error: null, created_at: hook.last_delivery_at };
+}
+
+function statusColor(hook) {
+    const last = lastDelivery(hook);
+    if (!hook.is_active) {
+        return 'border-[1.5px] border-muted';
+    }
+    if (!last) {
         return 'bg-faint';
     }
-    return hook.last_status >= 200 && hook.last_status < 300 ? 'bg-ok' : 'bg-danger';
+    return last.ok ? 'bg-ok' : 'bg-danger';
 }
 
 async function load() {
-    webhooks.value = await api(base.value);
+    const result = await api(base.value);
+    // { data, meta: { queued_deliveries } }: deliveries waiting in the queue for over 2 minutes.
+    webhooks.value = Array.isArray(result) ? result : result.data;
+    queuedDeliveries.value = result.meta?.queued_deliveries ?? 0;
 }
 
 async function create() {
@@ -153,7 +187,7 @@ async function toggleLog(hook) {
 
 async function test(hook) {
     await api(`${base.value}/${hook.id}/test`, { method: 'POST' });
-    notify('Teste enviado para a fila. Abre o registo daqui a uns segundos.');
+    notify('Teste enviado para a fila. Abra o registo daqui a uns segundos.');
 }
 
 async function setActive(hook, isActive) {

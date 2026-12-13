@@ -3,7 +3,11 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/* Demo website. Change these per client: fonts, then the five colors. */
+/*
+ * Client website (resources/views/site and resources/views/blocks).
+ * Change these per client: fonts, the five colors, then the type scale.
+ * The colors can also come from the site settings: the layout writes them as CSS variables in <head>.
+ */
 @theme {
     --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
     --font-serif: 'Newsreader', ui-serif, Georgia, serif;
@@ -13,4 +17,183 @@
     --color-muted: #6b675f;
     --color-line: #d9d4ca;
     --color-accent: #c2410c;
+
+    /* Fluid type: the smallest size is for a 390 px phone, the largest for 1280 px and up. */
+    --text-display: clamp(2.5rem, 1.75rem + 3.2vw, 4.25rem);
+    --text-display--line-height: 1.05;
+    --text-headline: clamp(2rem, 1.5rem + 2vw, 3rem);
+    --text-headline--line-height: 1.1;
+    --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+    --text-title--line-height: 1.15;
+    --text-quote: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    --text-quote--line-height: 1.3;
+    --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+    --text-lead--line-height: 1.6;
+
+    /* Space above and below each block. */
+    --spacing-section: clamp(3rem, 2.25rem + 3vw, 5.5rem);
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        overflow-wrap: break-word;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+        hyphens: auto;
+    }
+
+    /* Ink by default; sections on a dark or accent background set --focus-ring to the paper color. */
+    :focus-visible {
+        outline: 2px solid var(--focus-ring, var(--color-ink));
+        outline-offset: 3px;
+    }
+
+    [id] {
+        scroll-margin-top: 1.5rem;
+    }
+}
+
+/* Text written in the editor (blocks Texto, Imagem e texto, Perguntas frequentes). */
+@layer components {
+    .rich-text > * + * {
+        margin-top: 1em;
+    }
+
+    .rich-text :is(h2, h3, h4) {
+        margin-top: 1.5em;
+        font-weight: 500;
+        line-height: 1.25;
+    }
+
+    .rich-text h2 {
+        font-size: 1.375em;
+    }
+
+    .rich-text :is(h3, h4) {
+        font-size: 1.125em;
+    }
+
+    .rich-text :is(ul, ol) {
+        padding-left: 1.25em;
+    }
+
+    .rich-text ul {
+        list-style: disc;
+    }
+
+    .rich-text ol {
+        list-style: decimal;
+    }
+
+    .rich-text li + li {
+        margin-top: 0.375em;
+    }
+
+    .rich-text a {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        overflow-wrap: anywhere;
+    }
+
+    .rich-text a:hover {
+        color: var(--color-accent);
+    }
+
+    .rich-text blockquote {
+        border-left: 2px solid var(--color-line);
+        padding-left: 1em;
+    }
+
+    /* Wide content scrolls inside its own box, never the whole page. */
+    .rich-text :is(table, pre) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .rich-text table {
+        border-collapse: collapse;
+    }
+
+    .rich-text :is(th, td) {
+        border-bottom: 1px solid var(--color-line);
+        padding: 0.5em 1em 0.5em 0;
+        text-align: left;
+    }
+}
+
+/*
+ * Main menu (resources/views/site/default.blade.php, _menu-item.blade.php, resources/js/app.js).
+ * Below 1024 px: a "Menu" button opens a panel with the links in a list, and sub-menus open as an accordion.
+ * From 1024 px: the links in a row, and sub-menus drop down under their item.
+ * Without JavaScript the button is never shown: on a phone the links stay visible as a list with every
+ * sub-menu open, and on a large screen sub-menus open on hover and when an item inside them has focus.
+ */
+.site-nav-toggle {
+    display: none;
+}
+
+.site-submenu {
+    display: none;
+}
+
+/* app.js sets data-open on the item (and aria-expanded on its button) while its sub-menu is open. */
+.site-nav-item[data-open] > .site-submenu {
+    display: block;
+}
+
+@media (scripting: enabled) and (width < 64rem) {
+    .site-nav-toggle {
+        display: inline-flex;
+    }
+
+    .site-nav:not([data-open]) {
+        display: none;
+    }
+}
+
+@media (scripting: none) and (width < 64rem) {
+    .site-submenu {
+        display: block;
+    }
+
+    /* The chevron buttons go; an item that is only a label keeps its button, as plain text. */
+    .site-submenu-chevron,
+    .site-submenu-toggle > svg {
+        display: none;
+    }
+}
+
+@media (scripting: none) and (width >= 64rem) {
+    .site-nav-item:is(:hover, :focus-within) > .site-submenu {
+        display: block;
+    }
+}
+
+@media (width >= 64rem) {
+    .site-nav-item:has(> .site-submenu) {
+        position: relative;
+    }
+
+    .site-submenu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 20;
+        min-width: 15rem;
+    }
+
+    /* The last two items open to the left, so a sub-menu never runs past the edge of the screen. */
+    .site-nav-item:nth-last-child(-n + 2) > .site-submenu {
+        right: 0;
+        left: auto;
+    }
 }

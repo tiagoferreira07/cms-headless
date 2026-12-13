@@ -45,3 +45,10 @@ export function exampleValue(field) {
         repeater: [{}],
     }[field.type];
 }
+
+/**
+ * Shared by the screens that show content fields (Definições, a registo, the page editor).
+ * The screen provides FIELDS_READONLY (a computed true for someone who may only read);
+ * a field that a disabled <fieldset> does not cover on its own, like the rich text, injects it.
+ */
+export const FIELDS_READONLY = Symbol('fields-readonly');

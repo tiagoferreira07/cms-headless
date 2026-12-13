@@ -18,6 +18,9 @@ class Site extends Model
 
     protected $attributes = ['domains' => '[]', 'settings' => '{}'];
 
+    /** The settings are read through their own route (GET …/settings, for those who manage the site) and the public API. */
+    protected $hidden = ['settings'];
+
     protected function casts(): array
     {
         return ['domains' => 'array', 'settings' => 'array'];
@@ -78,7 +81,8 @@ class Site extends Model
         return $this->hasMany(ActivityLog::class);
     }
 
-    public function formSubmissions(): HasMany
+    /** Messages sent through the site's forms (the contact form). */
+    public function submissions(): HasMany
     {
         return $this->hasMany(FormSubmission::class);
     }

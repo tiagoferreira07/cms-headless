@@ -40,4 +40,21 @@ class SiteSettingsApiTest extends TestCase
         Sanctum::actingAs($this->member($site, Role::EDITOR));
         $this->patchJson($url, ['values' => ['tagline' => 'Olá']])->assertForbidden();
     }
+
+    public function test_only_who_manages_the_site_sees_its_settings(): void
+    {
+        $site = $this->makeSite();
+        $site->update(['settings' => ['tagline' => 'Pão quente']]);
+        $url = "/api/admin/sites/{$site->id}/settings";
+
+        Sanctum::actingAs($this->member($site, Role::OWNER));
+        $this->getJson($url)->assertOk()->assertJsonPath('values.tagline', 'Pão quente');
+
+        foreach ([Role::EDITOR, Role::VIEWER] as $role) {
+            Sanctum::actingAs($this->member($site, $role));
+            $this->getJson($url)->assertForbidden();
+            $this->getJson("/api/admin/sites/{$site->id}")->assertOk()->assertJsonMissingPath('settings');
+            $this->getJson('/api/admin/sites')->assertOk()->assertJsonMissingPath('0.settings');
+        }
+    }
 }

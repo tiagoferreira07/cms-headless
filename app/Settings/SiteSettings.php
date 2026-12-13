@@ -103,6 +103,7 @@ final class SiteSettings
     {
         $scope = (new ContentCollection)->forceFill(['site_id' => $site->id]);
         $sent = array_values(array_filter($this->fields(), fn (Field $field) => array_key_exists($field->handle, $values)));
+        $values = FieldTypes::withoutMissingReferences($sent, $values, (string) $site->id);
 
         $rules = ['values' => ['required', 'array']];
         foreach ($sent as $field) {

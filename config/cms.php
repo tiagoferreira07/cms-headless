@@ -9,6 +9,19 @@ return [
         'demo_name' => env('CMS_SITE_NAME') ?: 'Oficina Norte',
     ],
 
+    // Proxies in front of the app (TRUSTED_PROXIES): IPs or ranges separated by commas, or "*".
+    // Their X-Forwarded-For/-Proto headers are believed, so request()->ip() is the visitor's (bootstrap/app.php).
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    // HSTS on https responses also covers subdomains. Turn off (CMS_HSTS_INCLUDE_SUBDOMAINS=false)
+    // when the client's domain has subdomains that still have no HTTPS.
+    'hsts_include_subdomains' => (bool) env('CMS_HSTS_INCLUDE_SUBDOMAINS', true),
+
+    'demo' => [
+        // Password of the demo users (admin and editor). Empty: the seeder makes a random one and prints it.
+        'password' => env('CMS_DEMO_PASSWORD'),
+    ],
+
     // Public API: requests per minute for each API key.
     'api' => [
         'rate_limit' => (int) env('CMS_API_RATE_LIMIT', 120),
@@ -17,7 +30,10 @@ return [
     ],
 
     'admin' => [
+        // Sign-in, "forgot password" and "reset password": per email and IP...
         'login_attempts_per_minute' => 5,
+        // ...and per IP alone, for someone who tries many emails from the same address.
+        'login_attempts_per_ip_per_minute' => 20,
     ],
 
     'webhooks' => [

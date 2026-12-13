@@ -24,9 +24,13 @@ Route::prefix('v1')->middleware([AuthenticateApiKey::class, 'throttle:public-api
 */
 Route::prefix('admin')->group(function () {
     Route::post('login', [Admin\AuthController::class, 'login'])->middleware('throttle:admin-login');
+    Route::post('forgot-password', [Admin\PasswordResetController::class, 'forgot'])->middleware('throttle:admin-password');
+    Route::post('reset-password', [Admin\PasswordResetController::class, 'reset'])->middleware('throttle:admin-password');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [Admin\AuthController::class, 'me']);
+        // Ten tries a minute per user: a session left open cannot be used to guess the current password.
+        Route::patch('me', [Admin\AuthController::class, 'update'])->middleware('throttle:10,1');
         Route::get('blocks', [Admin\BlockController::class, 'index']);
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 
@@ -64,6 +68,9 @@ Route::prefix('admin')->group(function () {
             Route::post('pages/{page}/revisions/{revision}/restore', [Admin\PageController::class, 'restore']);
             Route::apiResource('menus', Admin\MenuController::class);
             Route::get('activity', [Admin\ActivityController::class, 'index']);
+            Route::get('submissions', [Admin\FormSubmissionController::class, 'index']);
+            Route::patch('submissions/{submission}', [Admin\FormSubmissionController::class, 'update']);
+            Route::delete('submissions/{submission}', [Admin\FormSubmissionController::class, 'destroy']);
             Route::get('settings', [Admin\SiteSettingsController::class, 'show']);
             Route::patch('settings', [Admin\SiteSettingsController::class, 'update']);
 
@@ -72,6 +79,7 @@ Route::prefix('admin')->group(function () {
             Route::get('media', [Admin\MediaController::class, 'index']);
             Route::post('media', [Admin\MediaController::class, 'store']);
             Route::patch('media/{media}', [Admin\MediaController::class, 'update']);
+            Route::get('media/{media}/usage', [Admin\MediaController::class, 'usage']);
             Route::delete('media/{media}', [Admin\MediaController::class, 'destroy']);
         });
     });

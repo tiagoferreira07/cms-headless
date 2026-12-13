@@ -24,13 +24,17 @@ trait PublicApiResponses
         return $request->boolean('preview') && $key->allows('preview');
     }
 
+    /**
+     * "private": browsers may keep the answer, but a shared cache (CDN, proxy) may not give it
+     * to someone else, because each answer was asked for with an API key.
+     */
     private function respond(Request $request, array $payload): JsonResponse
     {
         $seconds = config('cms.api.cache_seconds');
 
         return response()->json($payload)->header(
             'Cache-Control',
-            $this->isPreview($request) || $seconds <= 0 ? 'no-store' : "public, max-age=$seconds",
+            $this->isPreview($request) || $seconds <= 0 ? 'no-store' : "private, max-age=$seconds",
         );
     }
 }

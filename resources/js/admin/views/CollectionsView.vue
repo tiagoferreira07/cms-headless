@@ -11,7 +11,7 @@
         </div>
 
         <div class="card overflow-x-auto">
-            <table class="w-full min-w-[640px] border-collapse text-sm">
+            <table class="table-cards w-full border-collapse text-sm md:min-w-[640px]">
                 <thead>
                     <tr><th class="th">Nome</th><th class="th">Handle</th><th class="th">Tipo</th><th class="th">Campos</th><th class="th">Registos</th></tr>
                 </thead>
@@ -22,11 +22,11 @@
                         </td>
                         <td class="td font-mono text-[13px]">{{ c.handle }}</td>
                         <td class="td">{{ c.kind === 'singleton' ? 'Singleton' : 'Coleção' }}</td>
-                        <td class="td font-mono text-[13px]">{{ c.fields.length }}</td>
-                        <td class="td font-mono text-[13px]">{{ c.entries_count }}</td>
+                        <td class="td font-mono text-[13px]"><span class="card-label font-sans">Campos </span>{{ c.fields.length }}</td>
+                        <td class="td font-mono text-[13px]"><span class="card-label font-sans">Registos </span>{{ c.entries_count }}</td>
                     </tr>
                     <tr v-if="!session.collections.length">
-                        <td colspan="5" class="td py-10 text-center text-muted">Ainda não há coleções. Cria a primeira, por exemplo «Projetos» ou «Blog».</td>
+                        <td colspan="5" class="td py-10 text-center text-muted">Ainda não há coleções. Crie a primeira, por exemplo «Projetos» ou «Blog».</td>
                     </tr>
                 </tbody>
             </table>

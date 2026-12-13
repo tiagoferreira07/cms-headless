@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
  * The client's public site: finds the published page at the requested path and draws it
  * with its template (resources/views/site/<template>.blade.php) and its blocks.
  *
- * While the site has no published home page, "/" keeps showing the demo website.
+ * While the site has no published home page, "/" shows a plain notice that search engines leave out
+ * (resources/views/no-home-page.blade.php); every other unknown path is a 404.
  */
 class SitePageController extends Controller
 {
@@ -23,7 +24,8 @@ class SitePageController extends Controller
         if (! $page) {
             abort_unless($request->path() === '/', 404);
 
-            return response(app()->call(DemoSiteController::class));
+            return response()->view('no-home-page', ['siteName' => $site?->name ?? config('cms.site.name')])
+                ->header('X-Robots-Tag', 'noindex');
         }
 
         $page->setRelation('site', $site);

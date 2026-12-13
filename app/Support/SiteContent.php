@@ -38,6 +38,12 @@ final class SiteContent
     public const LAYOUT_MENUS = ['topo', 'rodape'];
 
     /**
+     * Color settings that become CSS variables of the site's design (the @theme of resources/css/app.css).
+     * Change per client to match their design tokens.
+     */
+    public const THEME_COLORS = ['color_primary' => '--color-ink', 'color_accent' => '--color-accent'];
+
+    /**
      * Everything the page layout (resources/views/site/<template>.blade.php) needs.
      *
      * @return array<string, mixed>
@@ -45,14 +51,17 @@ final class SiteContent
     public function viewData(Page $page, bool $preview = false): array
     {
         $site = $page->site;
+        $settings = $this->settings($site);
 
         return [
             'site' => $site,
             'page' => $page,
+            'seo' => $this->seo($page),
             'blocksHtml' => $this->blocks->render($site, $page->blocks ?? [], $preview),
             'preview' => $preview,
             'menus' => collect(self::LAYOUT_MENUS)->mapWithKeys(fn (string $handle) => [$handle => $this->menu($site, $handle)])->all(),
-            'settings' => $this->settings($site),
+            'settings' => $settings,
+            'themeColors' => self::themeColors($settings),
         ];
     }
 
@@ -60,7 +69,6 @@ final class SiteContent
     public function presentPage(Page $page): array
     {
         $site = $page->site;
-        $seo = $this->blocks->resolveFields($site, [new Field(['handle' => 'image', 'type' => 'media'])], $page->seo ?? []);
 
         return [
             'id' => $page->id,
@@ -68,12 +76,7 @@ final class SiteContent
             'title' => $page->title,
             'path' => $page->path,
             'template' => $page->template,
-            'seo' => [
-                'title' => $seo['title'] ?? null,
-                'description' => $seo['description'] ?? null,
-                'image' => $seo['image'],
-                'noindex' => (bool) ($seo['noindex'] ?? false),
-            ],
+            'seo' => $this->seo($page),
             'blocks' => $this->blocks->present($site, $page->blocks ?? []),
             'published_at' => $page->published_at?->toIso8601String(),
             'updated_at' => $page->updated_at?->toIso8601String(),
@@ -107,7 +110,61 @@ final class SiteContent
      */
     public function settings(Site $site): array
     {
-        return $this->blocks->resolveFields($site, $this->settings->fields(), $this->settings->values($site));
+        $fields = $this->settings->fields();
+        $values = $this->settings->values($site);
+
+        // Links are validated when saved; checking again here means a value stored any other way
+        // can never reach the site or the API as a javascript: (or other non-web) link.
+        foreach ($fields as $field) {
+            if ($field->type === 'url' && ! self::isWebAddress($values[$field->handle])) {
+                $values[$field->handle] = null;
+            }
+        }
+
+        return $this->blocks->resolveFields($site, $fields, $values);
+    }
+
+    /**
+     * The page's SEO with every key set and the share image as a media object (null when unset or deleted).
+     *
+     * @return array{title: ?string, description: ?string, image: array<string, mixed>|null, noindex: bool}
+     */
+    public function seo(Page $page): array
+    {
+        $seo = $this->blocks->resolveFields($page->site, [new Field(['handle' => 'image', 'type' => 'media'])], $page->seo ?? []);
+
+        return [
+            'title' => $seo['title'] ?? null,
+            'description' => $seo['description'] ?? null,
+            'image' => $seo['image'],
+            'noindex' => (bool) ($seo['noindex'] ?? false),
+        ];
+    }
+
+    /**
+     * The THEME_COLORS settings that hold a #rrggbb color, as CSS variables. Anything else is left out,
+     * so a stored value can never break out of the layout's <style>.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, string> CSS variable => color, e.g. ['--color-ink' => '#1a2b3c']
+     */
+    public static function themeColors(array $settings): array
+    {
+        $variables = [];
+        foreach (self::THEME_COLORS as $setting => $variable) {
+            $color = $settings[$setting] ?? null;
+            if (is_string($color) && preg_match('/^#[0-9a-f]{6}\z/i', $color) === 1) {
+                $variables[$variable] = strtolower($color);
+            }
+        }
+
+        return $variables;
+    }
+
+    /** An absolute http(s) address, the only kind of link a "url" setting may hold. */
+    public static function isWebAddress(mixed $value): bool
+    {
+        return is_string($value) && preg_match('#^https?://[^\s]+\z#i', $value) === 1;
     }
 
     /** @param  array<int|string, Collection<int, MenuItem>>  $byParent */

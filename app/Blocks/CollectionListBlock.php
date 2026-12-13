@@ -31,7 +31,7 @@ class CollectionListBlock extends Block
 
     public function description(): string
     {
-        return 'Os registos mais recentes de uma coleção, como projetos ou artigos.';
+        return 'Os registos mais recentes de uma coleção, como trabalhos ou notícias.';
     }
 
     public function fields(): array
@@ -48,7 +48,7 @@ class CollectionListBlock extends Block
 
     public function example(): array
     {
-        return ['title' => 'Projetos recentes', 'collection' => 'projetos', 'limit' => 3, 'layout' => 'grelha'];
+        return ['title' => 'Trabalhos recentes', 'collection' => 'trabalhos', 'limit' => 3, 'layout' => 'grelha'];
     }
 
     /** Adds $entries: the collection's latest published entries, shaped like the public API returns them. */

@@ -10,11 +10,10 @@
 
         <div class="flex flex-col gap-1">
             <h1 class="text-[22px] font-semibold tracking-[-0.01em]">Definições do site</h1>
-            <p class="text-[13px] text-muted">
-                O que se repete em todas as páginas: identidade, contactos, redes e motores de busca.
-                <span v-if="demo.active" class="tag ml-1">dados de exemplo</span>
-            </p>
+            <p class="text-[13px] text-muted">O que se repete em todas as páginas: identidade, contactos, redes e motores de busca.</p>
         </div>
+
+        <p v-if="loadError" class="text-[13px] text-danger" role="alert">Não foi possível carregar as definições: {{ loadError }}</p>
 
         <div v-if="settings" class="flex items-start gap-10">
             <nav aria-label="Secções" class="sticky top-6 hidden w-44 shrink-0 flex-col gap-px lg:flex">
@@ -45,37 +44,47 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppShell from '../components/AppShell.vue';
 import FieldInput from '../components/FieldInput.vue';
 import Icon from '../components/ui/Icon.vue';
-import { demo, getSettings, saveSettings } from '../page-builder/pagesApi';
+import { FIELDS_READONLY } from '../fieldTypes';
+import { getSettings, saveSettings } from '../page-builder/pagesApi';
 import { can, notify } from '../session';
 
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);
 const canManage = computed(() => can(siteId.value, 'manage'));
+provide(FIELDS_READONLY, computed(() => !canManage.value));
 
 const settings = ref(null);
 const values = ref({});
 const savedJson = ref('');
 const busy = ref(false);
 const error = ref(null);
+const loadError = ref(null);
 
 const dirty = computed(() => JSON.stringify(values.value) !== savedJson.value);
 
 async function load() {
-    settings.value = await getSettings(siteId.value);
-    values.value = { ...settings.value.values };
-    savedJson.value = JSON.stringify(values.value);
+    loadError.value = null;
+    try {
+        settings.value = await getSettings(siteId.value);
+        values.value = { ...settings.value.values };
+        savedJson.value = JSON.stringify(values.value);
+    } catch (e) {
+        loadError.value = e.message;
+    }
 }
 
 async function save() {
     busy.value = true;
     error.value = null;
     try {
-        await saveSettings(siteId.value, values.value);
+        // The server answers with the values as stored (colours in lower case, for example).
+        const saved = await saveSettings(siteId.value, values.value);
+        values.value = { ...saved.values };
         savedJson.value = JSON.stringify(values.value);
         notify('Definições gravadas.');
     } catch (e) {

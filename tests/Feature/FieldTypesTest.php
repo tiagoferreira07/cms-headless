@@ -43,6 +43,9 @@ class FieldTypesTest extends TestCase
             'invalid email' => ['email', [], 'ana@'],
             'javascript url' => ['url', [], 'javascript:alert(1)'],
             'ftp url' => ['url', [], 'ftp://example.test/file'],
+            'color that is a word' => ['color', [], 'red'],
+            'color with a line break after it' => ['color', [], "#1a2b3c\n"],
+            'link with a line break after it' => ['link', [], "/contactos\n"],
             'select value outside the choices' => ['select', ['choices' => ['a', 'b']], 'c'],
             'multiple select with one wrong item' => ['select', ['choices' => ['a', 'b'], 'multiple' => true], ['a', 'c']],
             'single select sent as a list' => ['select', ['choices' => ['a', 'b']], ['a']],
@@ -83,6 +86,7 @@ class FieldTypesTest extends TestCase
             'boolean from "0"' => ['boolean', [], '0', false],
             'date as sent' => ['date', [], '2026-12-12', '2026-12-12'],
             'https url as sent' => ['url', [], 'https://example.test/a', 'https://example.test/a'],
+            'color in lower case' => ['color', [], '#1A2B3C', '#1a2b3c'],
             'multiple select as a list' => ['select', ['choices' => ['a', 'b'], 'multiple' => true], ['b', 'a'], ['b', 'a']],
             'json object as sent' => ['json', [], ['a' => ['b' => 1]], ['a' => ['b' => 1]]],
         ];
@@ -127,25 +131,40 @@ class FieldTypesTest extends TestCase
         $this->assertSame(3, $block['count']);
     }
 
-    public function test_media_of_another_site_or_deleted_media_is_refused(): void
+    public function test_media_of_another_site_is_refused_and_deleted_media_is_dropped(): void
     {
         $site = $this->makeSite('mine');
         $other = $this->makeSite('other');
         $collection = $this->collectionWith($site, 'media');
+        $gallery = $this->collectionWith($site, 'media', ['multiple' => true], 'galleries');
         $ownMedia = $this->makeMedia($site);
         $foreignMedia = $this->makeMedia($other);
         $deletedMedia = tap($this->makeMedia($site))->delete();
 
         $this->assertSame($ownMedia->id, $this->makeEntry($collection, ['value' => $ownMedia->id])->data['value']);
 
-        foreach ([$foreignMedia, $deletedMedia] as $media) {
-            try {
-                $this->makeEntry($collection, ['value' => $media->id]);
-                $this->fail('Media that may not be used was accepted.');
-            } catch (ValidationException $e) {
-                $this->assertArrayHasKey('data.value', $e->errors());
-            }
+        try {
+            $this->makeEntry($collection, ['value' => $foreignMedia->id]);
+            $this->fail('Media of another site was accepted.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('data.value', $e->errors());
         }
+
+        // A file deleted with "Apagar mesmo assim" stops showing, and the content that used it can still be saved.
+        $this->assertNull($this->makeEntry($collection, ['value' => $deletedMedia->id])->data['value']);
+        $this->assertSame([$ownMedia->id], $this->makeEntry($gallery, ['value' => [$deletedMedia->id, $ownMedia->id]])->data['value']);
+    }
+
+    public function test_a_relation_to_a_deleted_entry_is_dropped_so_the_entry_can_be_saved_again(): void
+    {
+        $site = $this->makeSite();
+        $authors = $this->makeCollection($site, 'authors', [['handle' => 'title', 'label' => 'Name', 'type' => 'text']]);
+        $posts = $this->collectionWith($site, 'relation', ['collection' => 'authors', 'multiple' => true], 'posts');
+        $ana = $this->makeEntry($authors, ['title' => 'Ana']);
+        $rui = $this->makeEntry($authors, ['title' => 'Rui']);
+        $rui->delete();
+
+        $this->assertSame([$ana->id], $this->makeEntry($posts, ['value' => [$ana->id, $rui->id]])->data['value']);
     }
 
     public function test_a_relation_only_accepts_entries_of_its_target_collection(): void

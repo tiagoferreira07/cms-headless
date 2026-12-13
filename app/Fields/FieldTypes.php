@@ -3,7 +3,11 @@
 namespace App\Fields;
 
 use App\Models\ContentCollection;
+use App\Models\Entry;
 use App\Models\Field;
+use App\Models\Media;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -39,7 +43,7 @@ final class FieldTypes
             'blocks' => ['blocks' => ['sometimes', 'array'], 'blocks.*' => ['string', 'max:50']],
             'repeater' => [
                 'fields' => ['required', 'array', 'min:1', 'max:20'],
-                'fields.*.handle' => ['required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_]*$/', 'distinct'],
+                'fields.*.handle' => ['required', 'string', 'max:50', 'regex:/^[a-z][a-z0-9_]*\z/', 'distinct'],
                 'fields.*.label' => ['required', 'string', 'max:100'],
                 'fields.*.type' => ['required', Rule::in(self::REPEATER_ITEM_TYPES)],
                 'fields.*.is_required' => ['sometimes', 'boolean'],
@@ -78,8 +82,8 @@ final class FieldTypes
             'email' => [$key => ['string', 'email:rfc', 'max:255']],
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
             // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
-            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)$/i']],
-            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}$/']],
+            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)\z/i']],
+            'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}\z/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]
                 : [$key => [Rule::in($field->option('choices', []))]],
@@ -159,6 +163,109 @@ final class FieldTypes
         }
 
         return $clean;
+    }
+
+    /**
+     * The data without references to files and entries that were deleted (they are in the trash):
+     * a single value becomes null and a list loses the id. Content that used a file deleted with
+     * "Apagar mesmo assim", or an entry that was deleted, can then be saved again, and the reference
+     * simply stops showing, as the warning said. References to another site are left in, so they still fail validation.
+     *
+     * @param  iterable<Field>  $fields
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutMissingReferences(iterable $fields, array $data, string $siteId): array
+    {
+        $ids = ['media' => [], 'relation' => []];
+        self::collectReferences($fields, $data, $ids);
+        if ($ids['media'] === [] && $ids['relation'] === []) {
+            return $data;
+        }
+
+        $gone = [
+            'media' => self::goneIds(Media::class, $ids['media'], $siteId),
+            'relation' => self::goneIds(Entry::class, $ids['relation'], $siteId),
+        ];
+
+        return self::dropReferences($fields, $data, $gone);
+    }
+
+    /**
+     * @param  iterable<Field>  $fields
+     * @param  array<string, mixed>  $data
+     * @param  array{media: list<string>, relation: list<string>}  $ids
+     */
+    private static function collectReferences(iterable $fields, array $data, array &$ids): void
+    {
+        foreach ($fields as $field) {
+            $value = $data[$field->handle] ?? null;
+            if (in_array($field->type, ['media', 'relation'], true)) {
+                foreach (is_array($value) ? $value : [$value] as $id) {
+                    if (is_string($id) && Str::isUuid($id)) {
+                        $ids[$field->type][] = $id;
+                    }
+                }
+            } elseif ($field->type === 'repeater' && is_array($value)) {
+                foreach ($value as $item) {
+                    if (is_array($item)) {
+                        self::collectReferences(self::subFields($field), $item, $ids);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The ids, among those given, of rows of the site that are in the trash. Ids of another site, or that
+     * never existed, are not among them: validation refuses those with a clear error.
+     * (cms:media-purge keeps the row of a file that content still names, so its id stays known.)
+     *
+     * @param  class-string<Model>  $model
+     * @param  list<string>  $ids
+     * @return array<string, true>
+     */
+    private static function goneIds(string $model, array $ids, string $siteId): array
+    {
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return [];
+        }
+
+        $trashed = $model::onlyTrashed()->where('site_id', $siteId)->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        return array_fill_keys($trashed, true);
+    }
+
+    /**
+     * @param  iterable<Field>  $fields
+     * @param  array<string, mixed>  $data
+     * @param  array{media: array<string, true>, relation: array<string, true>}  $gone
+     * @return array<string, mixed>
+     */
+    private static function dropReferences(iterable $fields, array $data, array $gone): array
+    {
+        foreach ($fields as $field) {
+            if (! array_key_exists($field->handle, $data)) {
+                continue;
+            }
+            $value = $data[$field->handle];
+            if (in_array($field->type, ['media', 'relation'], true)) {
+                $isGone = fn (mixed $id) => is_string($id) && isset($gone[$field->type][$id]);
+                if (is_array($value)) {
+                    $data[$field->handle] = array_values(array_filter($value, fn (mixed $id) => ! $isGone($id)));
+                } elseif ($isGone($value)) {
+                    $data[$field->handle] = null;
+                }
+            } elseif ($field->type === 'repeater' && is_array($value)) {
+                $data[$field->handle] = array_map(
+                    fn (mixed $item) => is_array($item) ? self::dropReferences(self::subFields($field), $item, $gone) : $item,
+                    $value,
+                );
+            }
+        }
+
+        return $data;
     }
 
     private static function repeaterRules(Field $field, ContentCollection $collection, string $key): array

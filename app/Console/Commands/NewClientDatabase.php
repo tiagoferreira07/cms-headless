@@ -32,7 +32,7 @@ class NewClientDatabase extends Command
         $name = (string) $this->argument('nome');
         $database = Str::of(Str::ascii($name))->lower()->replaceMatches('/[^a-z0-9]+/', '_')->trim('_')->limit(63, '')->toString();
 
-        if (! preg_match('/^[a-z][a-z0-9_]{2,62}$/', $database)) {
+        if (! preg_match('/^[a-z][a-z0-9_]{2,62}\z/', $database)) {
             $this->error("O nome \"$name\" não dá um nome de base de dados válido (letras, números e _, a começar por uma letra, 3 a 63 caracteres).");
 
             return self::FAILURE;

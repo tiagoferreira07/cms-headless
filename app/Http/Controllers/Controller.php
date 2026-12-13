@@ -17,11 +17,11 @@ abstract class Controller
         $role = $request->user()->roleIn($site);
 
         abort_if($role === null, 404);
-        abort_unless(Role::allows($role, $ability), 403, 'Your role in this site does not allow this action.');
+        abort_unless(Role::allows($role, $ability), 403, 'O seu papel neste site não permite fazer isto.');
     }
 
     protected function requireSuperAdmin(Request $request): void
     {
-        abort_unless($request->user()->is_super_admin, 403, 'Only a super admin can do this.');
+        abort_unless($request->user()->is_super_admin, 403, 'Só um super admin pode fazer isto.');
     }
 }

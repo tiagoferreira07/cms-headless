@@ -57,7 +57,9 @@ cat <<MSG
 
 Pronto.
   Site de demonstração:  ${app_url}
-  Painel:                ${app_url}/admin   (admin@example.test / password)
+  Painel:                ${app_url}/admin   (admin@example.test ou editor@example.test)
+  Palavra-passe:         a que aparece mais acima em "Palavra-passe:" quando a demonstração é carregada,
+                         ou a de CMS_DEMO_PASSWORD no .env
   Base de dados (Adminer): http://localhost:8081   (utilizador cms, palavra-passe em DB_PASSWORD no .env)
   Emails de teste:       http://localhost:8025
 MSG

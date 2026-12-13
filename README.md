@@ -2,7 +2,7 @@
 
 CMS headless em Laravel, feito para servir de **base para cada cliente**. Mostras esta base ao cliente, depois copias o repositório para um projeto só dele e fazes o design à medida. Cada cliente tem o seu código, a sua base de dados e o seu servidor.
 
-Cada instalação tem um site, com coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. O site de demonstração em `/` mostra esse conteúdo, e qualquer outro frontend (HTML/JS, React, Next.js, Vue…) lê-o pela API.
+Cada instalação tem um site, com páginas montadas com componentes, menus, definições, coleções (tipos de conteúdo criados no painel), registos, ficheiros e chaves de API. O site público em `/` mostra as páginas publicadas, e qualquer outro frontend (HTML/JS, React, Next.js, Vue…) lê o mesmo conteúdo pela API.
 
 Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
@@ -42,7 +42,7 @@ php artisan serve
 | O quê | Onde |
 |---|---|
 | Site de demonstração | http://localhost:8000 |
-| Painel | http://localhost:8000/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Painel | http://localhost:8000/admin (`admin@example.test` ou `editor@example.test`, com a palavra-passe que o `composer run setup` mostra no terminal, ou a de `CMS_DEMO_PASSWORD`) |
 | Base de dados no DBeaver | Nova ligação **PostgreSQL**: anfitrião `127.0.0.1`, porta `5432`, base de dados `cms_headless`, utilizador `cms` e a palavra-passe do `.env` |
 
 Para apagar tudo e voltar aos dados de demonstração: `composer run demo`.
@@ -59,19 +59,21 @@ Precisas só do Docker Desktop. Na pasta do projeto:
 ./docker/setup.sh
 ```
 
-O script cria o `.env`, gera a chave da app, arranca os contentores, instala as dependências, cria as tabelas, carrega os dados de demonstração e compila o painel. No fim mostra a chave da API de demonstração. Podes corrê-lo outra vez sempre que quiseres: não apaga dados. Para voltar aos dados de demonstração do zero, usa `./docker/setup.sh --fresh`.
+O script cria o `.env`, gera a chave da app, arranca os contentores, instala as dependências, cria as tabelas, carrega os dados de demonstração e compila o painel. Pelo caminho mostra a palavra-passe dos utilizadores de demonstração e a chave da API. Podes corrê-lo outra vez sempre que quiseres: não apaga dados. Para voltar aos dados de demonstração do zero, usa `./docker/setup.sh --fresh`.
 
 | O quê | Onde |
 |---|---|
 | Site de demonstração | http://localhost:8080 |
-| Painel | http://localhost:8080/admin (`admin@example.test` / `password`, ou `editor@example.test` / `password`) |
+| Painel | http://localhost:8080/admin (`admin@example.test` ou `editor@example.test`, com a palavra-passe que o script mostra no terminal, ou a de `CMS_DEMO_PASSWORD`) |
 | Base de dados no browser (Adminer) | http://localhost:8081 · sistema **PostgreSQL**, servidor `db`, utilizador `cms`, palavra-passe em `DB_PASSWORD` no `.env`, base de dados `cms` |
 | Base de dados numa app (TablePlus, DBeaver…) | `localhost:5433`, com os mesmos dados |
 | Emails de teste | http://localhost:8025 |
 
-O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks e a publicação agendada precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
+O `docker compose up` também arranca o worker da fila (`queue`) e o agendador (`scheduler`), que os webhooks, os emails (formulário de contacto, recuperar a palavra-passe), a publicação agendada e a limpeza do caixote dos ficheiros precisam. Reiniciam sozinhos até o `composer install` e as migrações estarem feitos. O worker não recarrega código: depois de mudar um job, corre `docker compose restart queue`.
 
 Para parar: `docker compose down`. Os dados ficam guardados num volume do Docker; `docker compose down -v` apaga-os.
+
+O PostgreSQL do contentor só lê a palavra-passe (`DB_PASSWORD`) quando o volume é criado. Se recriares o `.env` e o `migrate` falhar com "password authentication failed", apaga o volume com `docker compose down -v` (perdes os dados do Docker) e corre outra vez `./docker/setup.sh`.
 
 ### Painel de administração
 
@@ -84,14 +86,17 @@ npm run build      # ou "npm run dev" enquanto desenvolves
 
 O painel entra com um cookie de sessão (httpOnly), por isso nunca há tokens guardados no browser. Os tokens Sanctum continuam disponíveis para scripts e integrações.
 
-O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções:
+O seeder cria dados de demonstração **só fora de produção**, e só se o site ainda não tiver coleções nem páginas:
 
-- o site, com o nome de `CMS_SITE_NAME` (ou `APP_NAME`);
-- o admin `admin@example.test` e a editora `editor@example.test`, ambos com a palavra-passe `password`;
-- as coleções **Página inicial** e **Contactos** (registo único), **Projetos**, **Equipa** e **Artigos** (com um autor da equipa e um rascunho), com imagens de exemplo;
+- o site do estúdio fictício **Oficina Norte**, ou com o nome de `CMS_SITE_NAME`;
+- o admin `admin@example.test` e a editora `editor@example.test`, com a mesma palavra-passe. Se definires `CMS_DEMO_PASSWORD` no `.env`, é essa. Se não, é aleatória e aparece uma só vez no terminal, por isso muda sempre que a demonstração é carregada de novo. Assim, uma demonstração posta online nunca fica com uma palavra-passe que toda a gente conhece;
+- as páginas **Início**, **Serviços** (com a subpágina **Sites e lojas online**), **Trabalhos**, **Sobre** e **Contactos**, publicadas e montadas com todos os componentes; uma página agendada (**Formação**, para a semana seguinte) e uma em rascunho (**Recrutamento**);
+- os menus `topo` (com um submenu em Serviços) e `rodape`, e as **Definições** preenchidas (contactos, redes sociais e SEO por omissão; o email usa um domínio `.example`, para que as mensagens de uma demonstração online nunca cheguem a uma caixa real);
+- as coleções **Trabalhos**, **Equipa** e **Notícias** (com um autor da equipa e um rascunho), que as páginas e a API leem;
+- imagens de exemplo (cartazes geométricos desenhados em PHP, sem GD), guardadas na biblioteca de ficheiros;
 - uma chave de API, que aparece no terminal.
 
-O conteúdo de demonstração está em `database/seeders/DemoContentSeeder.php`. É só dados: podes mudá-lo ou apagá-lo à vontade.
+O conteúdo de demonstração está em `database/seeders/DemoContentSeeder.php`. É só dados: podes mudá-lo ou apagá-lo à vontade. Sem página inicial publicada (por exemplo, numa instalação sem `--seed`), `/` mostra só o aviso "Este site ainda não tem página inicial.", que os motores de pesquisa ignoram.
 
 Em produção, cria o primeiro admin assim (se o site ainda não existir, é criado nesse momento):
 
@@ -129,13 +134,15 @@ php artisan test
 | **Coleção** | Um tipo de conteúdo ("Projetos", "Blog"), do tipo `collection` (vários registos) ou `singleton` (um só, ex.: "Contactos"). |
 | **Campo** | `text`, `textarea`, `richtext`, `number`, `boolean`, `date`, `datetime`, `email`, `url`, `select`, `media`, `relation`, `json`, `blocks` |
 | **Registo** | O conteúdo de uma coleção. Fica em JSON (`entries.data`), validado pelos campos da coleção. Cada gravação cria uma revisão (guardam-se as últimas 50). |
-| **Chave de API** | Dá ao frontend acesso de leitura a um site. Habilidades: `read`, e `preview` para ver também rascunhos. |
+| **Chave de API** | Dá ao frontend acesso de leitura a um site. Habilidades: `read`, que todos os pedidos precisam, e `preview` para ver também rascunhos. |
 
 Criar uma coleção nova **não altera a base de dados**: só se acrescentam linhas em `collections` e `fields`.
 
 ## API pública (`/api/v1`)
 
-Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs.
+Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs. A chave precisa da habilidade `read`: sem ela, a resposta é `403`.
+
+As respostas levam `Cache-Control: private, max-age=60` (o tempo vem de `CMS_API_CACHE_SECONDS`). O navegador pode guardá-las, mas um CDN ou um proxy partilhado não, porque cada resposta foi pedida com uma chave. Os rascunhos (`preview=1`) nunca ficam em cache.
 
 ```
 GET /api/v1/collections                      coleções e campos do site
@@ -172,7 +179,8 @@ const { data, meta } = await res.json();
 É a API que o painel usa. Começa com `POST /api/admin/login` (`email`, `password`), que devolve um token Sanctum válido por 7 dias. Os pedidos seguintes levam `Authorization: Bearer <token>`.
 
 ```
-GET  me · POST logout
+GET  me · PATCH me (a minha conta) · POST logout
+POST forgot-password · reset-password              (sem sessão: link por email para mudar a palavra-passe)
      users                                          (super admin)
      sites, sites/{site}                            (ver e mudar o nome; não se criam sites)
      sites/{site}/members[/{user}]                  (owner)
@@ -180,8 +188,12 @@ GET  me · POST logout
      sites/{site}/collections[/{id}]                (ver: todos; alterar: owner)
      sites/{site}/collections/{id}/entries[/{id}]   (ver: todos; alterar: editor+)
      …/entries/{id}/revisions · …/revisions/{id}/restore
-     sites/{site}/media[/{id}]                      (upload: campo "file")
+     sites/{site}/media[/{id}]                      (upload: campo "file"; apagar vai para o caixote, 409 se estiver em uso)
+     sites/{site}/media/{id}/usage                  (páginas, registos e definições que usam o ficheiro)
+     sites/{site}/submissions[/{id}]                (mensagens do formulário de contacto; ver: todos; alterar: editor+)
 ```
+
+O contrato completo das páginas, componentes, menus, definições, mensagens e histórico está em [`docs/api-admin-paginas.md`](docs/api-admin-paginas.md).
 
 Exemplo de criação de uma coleção:
 
@@ -210,9 +222,9 @@ Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir u
 - **Payload:** só ids e metadados (`site`, `entry.id`, `collection`, `slug`, `status`…), nunca o conteúdo, para que rascunhos não saiam por um webhook.
 - **Assinatura:** cabeçalhos `X-CMS-Event`, `X-CMS-Delivery` (igual nas novas tentativas), `X-CMS-Timestamp` e `X-CMS-Signature: sha256=HMAC_SHA256(segredo, "{timestamp}.{corpo}")`. O SDK verifica-a com `verifyWebhook()`.
 - **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
-- **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
+- **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. O pedido liga-se ao IP que foi verificado, por isso o DNS não pode responder outro endereço entre a verificação e o envio. Um domínio sem endereço é recusado (numa entrega, tenta outra vez mais tarde). Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
 
-Os webhooks precisam de um worker da fila e do agendador a correr. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
+Os webhooks e os emails precisam de um worker da fila, e a publicação agendada e o caixote dos ficheiros do agendador. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
 
 ```bash
 php artisan queue:work
@@ -222,7 +234,7 @@ php artisan queue:work
 php artisan schedule:work
 ```
 
-Em produção, o `queue:work` corre num supervisor (ou num serviço do Docker) e o agendador num cron com `* * * * * php artisan schedule:run`.
+Em produção, o `queue:work` corre num supervisor (ou num serviço do Docker) e o agendador num cron com `* * * * * php artisan schedule:run`. Os exemplos completos, e o resto da lista de verificação de produção (HTTPS, `.env`, cópias de segurança, atualizações), estão no passo 7 de [NOVO-CLIENTE.md](NOVO-CLIENTE.md#7-pôr-em-produção).
 
 ## SDK em JavaScript
 
@@ -239,6 +251,7 @@ const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, so
 
 - Palavras-passe com hash bcrypt. Mínimo de 12 caracteres, com letras e números.
 - Login limitado a 5 tentativas por minuto (por email e IP). Os tokens expiram. Mudar a palavra-passe termina todas as sessões.
+- Cada utilizador muda o seu nome, email e palavra-passe em "A minha conta" (o email e a palavra-passe pedem a palavra-passe atual). Quem a esqueceu pede um link por email, válido 60 minutos; a resposta nunca diz se o email tem conta.
 - Chaves de API guardadas só como hash SHA-256. Podem ser revogadas e ter data de expiração. Limite de 120 pedidos por minuto por chave.
 - Isolamento entre sites: a API pública obtém o site **a partir da chave**, nunca do URL. No painel, as rotas encadeadas (`scopeBindings`) impedem chegar a recursos de outro site através de um site teu. Quem não é membro de um site recebe 404.
 - O `richtext` e o texto dentro dos `blocks` são limpos com o Symfony HtmlSanitizer, que remove scripts, handlers `on*` e links `javascript:`.
@@ -248,8 +261,9 @@ const { data } = await cms.list('projetos', { filter: { ano: { gte: 2025 } }, so
 ## Estrutura
 
 ```
-app/Http/Controllers/DemoSiteController.php   site de demonstração em "/"
-resources/views/demo.blade.php       o design do site de demonstração (substitui-o pelo do cliente)
+app/Http/Controllers/SitePageController.php   site público: as páginas publicadas, pelo endereço
+resources/views/site/default.blade.php   layout das páginas (substitui-o pelo design do cliente)
+resources/views/blocks/              uma view por componente (app/Blocks/)
 database/seeders/                    dados de demonstração
 docker/setup.sh                      arranque num só comando
 app/

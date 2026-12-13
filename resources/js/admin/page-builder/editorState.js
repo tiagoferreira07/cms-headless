@@ -30,9 +30,10 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
  *
  * Every change goes through `change()`, which keeps a snapshot of the page
  * before it. Typing in the same field within 700 ms counts as one change, so
- * undo goes back a word or sentence, not a letter.
+ * undo goes back a word or sentence, not a letter. While `readonly()` is true
+ * (a viewer), nothing changes the page.
  */
-export function createEditor() {
+export function createEditor({ readonly = () => false } = {}) {
     const state = reactive({
         page: null,
         savedJson: '',
@@ -68,6 +69,9 @@ export function createEditor() {
 
     /** Runs `mutate` on the page, recording the previous state for undo. */
     function change(mutate, key = null) {
+        if (readonly()) {
+            return false;
+        }
         const now = Date.now();
         const coalesce = key !== null && key === lastKey && now - lastAt < COALESCE_MS;
         if (!coalesce) {
@@ -80,6 +84,7 @@ export function createEditor() {
         lastKey = key;
         lastAt = now;
         mutate(state.page);
+        return true;
     }
 
     function restore(from, to) {
@@ -103,8 +108,9 @@ export function createEditor() {
 
     function addBlock(definition, at = null) {
         const block = { id: newBlockId(), type: definition.type, data: { ...emptyData(definition), ...clone(definition.example ?? {}) } };
-        change((page) => page.blocks.splice(at ?? page.blocks.length, 0, block));
-        state.selectedId = block.id;
+        if (change((page) => page.blocks.splice(at ?? page.blocks.length, 0, block))) {
+            state.selectedId = block.id;
+        }
         return block;
     }
 
@@ -129,13 +135,16 @@ export function createEditor() {
     function duplicateBlock(id) {
         const from = indexOf(id);
         const copy = { ...clone(state.page.blocks[from]), id: newBlockId() };
-        change((page) => page.blocks.splice(from + 1, 0, copy));
-        state.selectedId = copy.id;
+        if (change((page) => page.blocks.splice(from + 1, 0, copy))) {
+            state.selectedId = copy.id;
+        }
     }
 
     function removeBlock(id) {
         const from = indexOf(id);
-        change((page) => page.blocks.splice(from, 1));
+        if (!change((page) => page.blocks.splice(from, 1))) {
+            return;
+        }
         if (state.selectedId === id) {
             state.selectedId = state.page.blocks[Math.min(from, state.page.blocks.length - 1)]?.id ?? null;
         }

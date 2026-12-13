@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Support\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsCms;
@@ -25,14 +27,40 @@ class SingleSiteTemplateTest extends TestCase
 
         $site = Site::sole();
         $this->assertSame('Oficina Norte', $site->name);
-        $this->assertEqualsCanonicalizing(
-            ['pagina-inicial', 'projetos', 'equipa', 'artigos', 'contactos'],
-            $site->collections()->pluck('handle')->all(),
-        );
-        $this->assertSame(4, $site->collections()->firstWhere('handle', 'projetos')->entries()->count());
+        $this->assertEqualsCanonicalizing(['trabalhos', 'equipa', 'noticias'], $site->collections()->pluck('handle')->all());
+        $this->assertSame(6, $site->collections()->firstWhere('handle', 'trabalhos')->entries()->count());
+        $this->assertSame(8, $site->pages()->count());
+        $this->assertEqualsCanonicalizing(['topo', 'rodape'], $site->menus()->pluck('handle')->all());
         $this->assertSame(Role::OWNER, User::firstWhere('email', 'admin@example.test')->roleIn($site));
         $this->assertSame(Role::EDITOR, User::firstWhere('email', 'editor@example.test')->roleIn($site));
         $this->assertSame(1, $site->apiKeys()->count());
+    }
+
+    public function test_the_seeder_gives_the_demo_users_a_random_password_shown_in_the_terminal(): void
+    {
+        Storage::fake('public');
+        config(['cms.demo.password' => null]);
+
+        Artisan::call('db:seed', ['--class' => DatabaseSeeder::class]);
+
+        $this->assertSame(1, preg_match('/Palavra-passe: ([A-Za-z0-9]{16})\R/', Artisan::output(), $match));
+        foreach (['admin@example.test', 'editor@example.test'] as $email) {
+            $hash = User::firstWhere('email', $email)->password;
+            $this->assertTrue(Hash::check($match[1], $hash), "$email does not use the printed password");
+            $this->assertFalse(Hash::check('password', $hash), "$email still uses the old fixed password");
+        }
+    }
+
+    public function test_the_seeder_uses_cms_demo_password_when_it_is_set(): void
+    {
+        Storage::fake('public');
+        config(['cms.demo.password' => 'demo-da-padaria-2026']);
+
+        Artisan::call('db:seed', ['--class' => DatabaseSeeder::class]);
+
+        $this->assertTrue(Hash::check('demo-da-padaria-2026', User::firstWhere('email', 'admin@example.test')->password));
+        $this->assertTrue(Hash::check('demo-da-padaria-2026', User::firstWhere('email', 'editor@example.test')->password));
+        $this->assertStringNotContainsString('demo-da-padaria-2026', Artisan::output());
     }
 
     public function test_the_seeder_does_nothing_in_production(): void
@@ -51,14 +79,14 @@ class SingleSiteTemplateTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         [, $key] = $this->makeKey(Site::sole());
 
-        $this->withToken($key)->getJson('/api/v1/content/artigos?include=autor')
+        $this->withToken($key)->getJson('/api/v1/content/noticias?include=autor')
             ->assertOk()
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.data.autor.data.nome', 'Inês Moreira');
 
-        $this->withToken($key)->getJson('/api/v1/content/contactos')
+        $this->withToken($key)->getJson('/api/v1/settings')
             ->assertOk()
-            ->assertJsonPath('data.data.email', 'ola@oficinanorte.pt');
+            ->assertJsonPath('data.email', 'ola@oficinanorte.example');
     }
 
     public function test_sites_cannot_be_created_or_deleted_through_the_api(): void
@@ -92,24 +120,13 @@ class SingleSiteTemplateTest extends TestCase
         $this->assertTrue($site->users()->where('email', 'dono@example.test')->exists());
     }
 
-    public function test_the_demo_website_shows_published_content_only(): void
+    public function test_the_root_answers_with_the_notice_before_the_site_exists(): void
     {
-        $site = $this->makeSite();
-        $projects = $this->makeCollection($site, 'projetos', [
-            ['handle' => 'titulo', 'label' => 'Título', 'type' => 'text', 'is_required' => true],
-        ]);
-        $projects->update(['settings' => ['slug_from' => 'titulo']]);
-        $this->makeEntry($projects, ['titulo' => 'Projeto <b>publicado</b>']);
-        $this->makeEntry($projects, ['titulo' => 'Projeto em rascunho'], 'draft');
+        config(['cms.site.name' => 'Padaria Central']);
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('Projeto &lt;b&gt;publicado&lt;/b&gt;', false)
-            ->assertDontSee('Projeto em rascunho');
-    }
-
-    public function test_the_demo_website_works_before_any_content_exists(): void
-    {
-        $this->get('/')->assertOk()->assertSee('Ainda não há nada publicado.');
+        $this->get('/')->assertOk()
+            ->assertSee('<title>Padaria Central</title>', false)
+            ->assertSee('Este site ainda não tem página inicial.');
+        $this->assertDatabaseCount('sites', 0);
     }
 }

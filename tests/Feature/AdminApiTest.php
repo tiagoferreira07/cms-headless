@@ -55,6 +55,17 @@ class AdminApiTest extends TestCase
         $this->postJson('/api/admin/login', ['email' => 'ana@example.test', 'password' => 'password'])->assertTooManyRequests();
     }
 
+    public function test_login_is_also_rate_limited_per_ip_across_emails(): void
+    {
+        foreach (range(1, 20) as $i) {
+            $this->postJson('/api/admin/login', ['email' => "pessoa{$i}@example.test", 'password' => 'errada'])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/admin/login', ['email' => 'outra@example.test', 'password' => 'errada'])->assertTooManyRequests();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->postJson('/api/admin/login', ['email' => 'outra@example.test', 'password' => 'errada'])->assertUnprocessable();
+    }
+
     public function test_admin_routes_need_a_token(): void
     {
         $this->getJson('/api/admin/sites')->assertUnauthorized();
@@ -220,8 +231,10 @@ class AdminApiTest extends TestCase
         Storage::disk('public')->assertExists($path);
         $this->assertStringStartsWith("sites/{$site->id}/", $path);
 
+        // Deleting moves it to the trash; the file leaves the disk only with cms:media-purge (MediaUsageTest).
         $this->deleteJson("$url/{$media['id']}")->assertNoContent();
-        Storage::disk('public')->assertMissing($path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertSoftDeleted('media', ['id' => $media['id']]);
     }
 
     public function test_the_last_owner_cannot_be_removed(): void

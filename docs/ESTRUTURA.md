@@ -1,6 +1,6 @@
 # Estrutura do projeto: que ficheiro faz o quê
 
-Mapa das pastas e ficheiros do `main` a 13 de dezembro de 2026. As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md).
+Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11. As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## A ideia em três peças
 
@@ -8,14 +8,17 @@ O projeto é **uma só aplicação Laravel** com três partes que partilham a me
 
 | Peça | Endereço | Feita com | Pasta principal |
 | --- | --- | --- | --- |
-| Site público do cliente | `/`, `/servicos`, `/contactos`… | Blade e Tailwind, desenhado no servidor | `resources/views/site`, `resources/views/blocks` |
-| Painel de administração | `/admin` | Vue 3 e Tailwind, fala com o servidor por `/api/admin` | `resources/js/admin` |
+| Site público do cliente | `/`, `/servicos`, `/contactos`… | Blade, Tailwind e um pouco de JavaScript sem bibliotecas, desenhado no servidor | `resources/views/site`, `resources/views/blocks`, `resources/css/app.css`, `resources/js/app.js` |
+| Painel de administração | `/admin` | Vue 3 e Tailwind, fala com o servidor por `/api/admin` | `resources/js/admin`, `resources/css/admin.css` |
 | API pública (opcional) | `/api/v1` | JSON, com chave de API | `app/Http/Controllers/Api/V1` |
 
 ## O caminho de um pedido
 
 **Um visitante abre `/servicos`.**
-`routes/web.php` (fallback) → `SitePageController` → `SiteContent::page()` procura a página publicada com esse caminho → `BlockRenderer` desenha cada bloco com a sua view de `resources/views/blocks/` → o layout `resources/views/site/default.blade.php` junta cabeçalho, menus, blocos e rodapé.
+`routes/web.php` (fallback) → `SitePageController` → `SiteContent::page()` procura a página publicada com esse caminho → `BlockRenderer` desenha cada bloco com a sua view de `resources/views/blocks/` → o layout `resources/views/site/default.blade.php` junta cabeçalho, menus, blocos e rodapé. Sem página inicial publicada, `/` mostra `resources/views/no-home-page.blade.php`.
+
+**Um visitante envia o formulário de contacto.**
+`POST /formularios/contacto` → `ContactFormController` (CSRF, campo isco, 5 por minuto por IP) → grava em `form_submissions` → `Notifications/ContactFormSubmitted` vai para a fila e avisa o email das Definições → o visitante volta à página, em `#contacto`, com a mensagem de sucesso.
 
 **Alguém edita uma página no painel.**
 `resources/views/admin.blade.php` carrega a app Vue → `views/PageEditorView.vue` lê a página por `page-builder/pagesApi.js` → `routes/api.php` → `Admin\PageController` → `Actions/SavePage` valida (com `Blocks/BlockValidator`), grava, cria uma versão, regista a atividade e dispara os webhooks.
@@ -24,33 +27,37 @@ O projeto é **uma só aplicação Laravel** com três partes que partilham a me
 O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos) → `PreviewController::page`. A cada alteração envia o rascunho para `POST /api/admin/sites/{site}/preview/render` → `PreviewController::render` devolve o HTML dos blocos, que o editor troca dentro do `iframe`. Nada é gravado.
 
 **Um front-end externo lê conteúdo.**
-`/api/v1/...` → `Middleware/AuthenticateApiKey` (encontra o site pela chave) → `Api/V1/ContentController` ou `Api/V1/SiteController` → `Support/EntryQuery` aplica filtros e ordenação só a campos conhecidos.
+`/api/v1/...` → `Middleware/AuthenticateApiKey` (encontra o site pela chave, exige a permissão `read`) → `Api/V1/ContentController` ou `Api/V1/SiteController` → `Support/EntryQuery` aplica filtros e ordenação só a campos conhecidos.
+
+**Qualquer resposta.**
+`Middleware/SecurityHeaders` junta os cabeçalhos de segurança (e a Content-Security-Policy no painel). Os erros da API saem em português por `Support/ErrorMessages` (ligado em `bootstrap/app.php`).
 
 ## Pastas na raiz
 
 | Pasta ou ficheiro | Para que serve |
 | --- | --- |
 | `app/` | Código PHP da aplicação (detalhe abaixo). |
-| `bootstrap/app.php` | Liga as rotas, os middlewares e o tratamento de erros. |
-| `config/` | Configuração do Laravel. A do CMS está em `config/cms.php` (limites da API, ficheiros, webhooks, modelos de página). |
-| `database/migrations/` | Criação das tabelas. As do CMS estão descritas no modelo de dados de `ARQUITETURA.md`. |
+| `bootstrap/app.php` | Liga as rotas, os middlewares, os proxies de confiança (`TRUSTED_PROXIES`) e o tratamento de erros. |
+| `config/` | Configuração do Laravel. A do CMS está em `config/cms.php` (limites, ficheiros, webhooks, HSTS, palavra-passe da demonstração, modelos de página). |
+| `database/migrations/` | Criação das tabelas, descritas no modelo de dados de `ARQUITETURA.md`. |
 | `database/factories/` | Dados falsos para os testes. |
-| `database/seeders/` | Dados de demonstração: `DatabaseSeeder` (site, utilizadores, chave) e `DemoContentSeeder` (coleções e registos). |
+| `database/seeders/` | Demonstração: `DatabaseSeeder` (site, utilizadores com palavra-passe aleatória, chave), `DemoContentSeeder` (páginas, menus, Definições, coleções e registos) e `DemoPoster` (cartazes PNG desenhados em PHP, sem GD). Não correm em produção. |
 | `docker/`, `docker-compose.yml` | Arranque com Docker (alternativa; o Mac do Tiago não usa Docker). |
 | `docs/` | Esta documentação. |
+| `lang/pt_PT/`, `lang/pt_PT.json` | Mensagens do servidor em português de Portugal (validação, entrada, palavra-passe, erros HTTP). |
 | `packages/cms-client/` | SDK JavaScript para front-ends externos, com os seus testes. |
-| `public/` | O que o servidor web serve diretamente: `index.php`, `build/` (painel compilado), `storage/` (ficheiros carregados, ligação criada por `storage:link`). |
-| `resources/` | Views Blade, CSS e o painel Vue (detalhe abaixo). |
-| `routes/web.php` | Rotas do site: pré-visualização, `/admin`, `/` e todas as páginas. |
+| `public/` | O que o servidor web serve diretamente: `index.php`, `build/` (CSS e JS compilados), `storage/` (ficheiros carregados, ligação criada por `storage:link`). O `robots.txt` já não é um ficheiro: vem da rota. |
+| `resources/` | Views Blade, CSS, o JavaScript do site e o painel Vue (detalhe abaixo). |
+| `routes/web.php` | Rotas do site: pré-visualização, `/admin`, formulário de contacto, `sitemap.xml`, `robots.txt`, `/` e todas as páginas. |
 | `routes/api.php` | Rotas da API pública (`/api/v1`) e da API do painel (`/api/admin`). |
-| `routes/console.php` | Tarefas agendadas (`cms:publish-scheduled` a cada minuto). |
+| `routes/console.php` | Tarefas agendadas: `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
-| `tests/Feature/` | 161 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, coleções e registos. |
-| `.github/workflows/ci.yml` | CI: testes em SQLite e PostgreSQL 17, Pint e testes do SDK em cada PR. |
+| `tests/Feature/` | 286 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
+| `.github/workflows/ci.yml` | CI em cada PR: PHPUnit em SQLite e em PostgreSQL 17, Pint, testes do SDK e build do painel. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |
 | `CLAUDE.md`, `AGENTS.md` | Regras para os agentes. |
-| `README.md`, `NOVO-CLIENTE.md` | Instalação e guia para criar o projeto de um cliente. |
+| `README.md`, `NOVO-CLIENTE.md` | Instalação, API e guia para criar o projeto de um cliente (com a lista de verificação de produção). |
 | `.env.example` | Modelo do `.env`. O `.env` verdadeiro fica fora do Git. |
 
 ## `app/`: o servidor
@@ -58,37 +65,40 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | Pasta | Ficheiros | O que fazem |
 | --- | --- | --- |
 | `Actions/` | `SavePage`, `SaveEntry`, `SaveMenu`, `ReorderPages` | A lógica de gravar. O painel, os seeders e os testes passam todos por aqui: validação, caminhos das páginas, versões, atividade e webhooks. |
-| `Blocks/` | `Block` (base), `BlockRegistry` (encontra os componentes), `BlockValidator`, `BlockRenderer` e um ficheiro por componente (`HeroBlock`, `TextBlock`…) | Os componentes das páginas. Cada um declara nome, ícone e campos; a view tem o mesmo nome em `resources/views/blocks/`. |
-| `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`) | Comandos de terminal. |
-| `Fields/` | `FieldTypes` (os 17 tipos de campo e as suas regras), `EntryDataValidator`, `HtmlCleaner` | Validação de campos e limpeza do texto rico (tira scripts e links perigosos). |
-| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity` | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`). |
+| `Blocks/` | `Block` (base), `BlockRegistry` (encontra os componentes), `BlockValidator`, `BlockRenderer` e um ficheiro por componente (`HeroBlock`, `TextBlock`…) | Os componentes das páginas. Cada um declara nome, ícone, campos e um exemplo; a view tem o mesmo nome em `resources/views/blocks/`. |
+| `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`), `PurgeTrashedMedia` (`cms:media-purge`), `PurgeFailedSignIns` (`cms:activity-purge`) | Comandos de terminal. |
+| `Fields/` | `FieldTypes` (os 17 tipos de campo, as suas regras e a limpeza de referências a coisas apagadas), `EntryDataValidator`, `HtmlCleaner` | Validação de campos e limpeza do texto rico (tira scripts e links perigosos). |
+| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth` (entrar, sair, a minha conta), `PasswordReset`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `FormSubmission` (mensagens), `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity` | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`) e valida no próprio controlador ou na sua Action. |
 | `Http/Controllers/Api/V1/` | `ContentController` (coleções e registos), `SiteController` (páginas, menus, definições), `Concerns/PublicApiResponses` | A API pública, só de leitura. |
-| `Http/Controllers/` | `SitePageController` (site público), `PreviewController` (pré-visualização), `DemoSiteController` (site de demonstração antigo em `/`) | Páginas HTML. |
-| `Http/Middleware/` | `AuthenticateApiKey` | Lê a chave de API do cabeçalho e encontra o site. |
-| `Jobs/` | `SendWebhook` | Envia um webhook assinado, com novas tentativas. Corre no worker da fila. |
+| `Http/Controllers/` | `SitePageController` (site público), `PreviewController` (pré-visualização), `ContactFormController` (formulário de contacto), `SitemapController` (`sitemap.xml` e `robots.txt`) | Páginas e respostas do site. |
+| `Http/Middleware/` | `AuthenticateApiKey`, `SecurityHeaders` | Chave de API; cabeçalhos de segurança e CSP do painel. |
+| `Jobs/` | `SendWebhook`, `SendPasswordResetLink` | Trabalhos da fila: webhook assinado com novas tentativas; email de recuperação (em fila, para o tempo de resposta não revelar se a conta existe). |
 | `Models/` | `Site`, `User`, `Page`, `PageRevision`, `ContentCollection`, `Field`, `Entry`, `EntryRevision`, `Media`, `Menu`, `MenuItem`, `ApiKey`, `Webhook`, `WebhookDelivery`, `ActivityLog`, `FormSubmission` | Uma classe por tabela. |
-| `Providers/AppServiceProvider.php` | | Limites de pedidos (API pública e entrada no painel). |
+| `Notifications/` | `ContactFormSubmitted`, `ResetPassword` | Emails, com as views `resources/views/mail/notification*.blade.php`. |
+| `Providers/AppServiceProvider.php` | | Limites de pedidos (API pública, entrada no painel, recuperar a palavra-passe). |
 | `Settings/SiteSettings.php` | | Os campos das Definições do site, declarados no código. |
-| `Support/` | `SiteContent` (o que o site e a API pública mostram), `EntryQuery` (filtros da API), `EntryPresenter` (formato dos registos), `Activity` (histórico), `Role` (o que cada papel pode) | Peças partilhadas. |
-| `Webhooks/` | `WebhookEvents` (que evento disparar e quando), `WebhookUrlGuard` (impede webhooks para a rede interna) | |
+| `Support/` | `SiteContent` (o que o site e a API pública mostram), `EntryQuery` (filtros da API), `EntryPresenter` (formato dos registos), `Activity` (histórico e eventos de segurança), `MediaUsage` (onde um ficheiro é usado), `ErrorMessages` (erros em português), `PublicUrl` (endereço completo de uma página, sempre do `APP_URL`, para o sitemap e o `canonical`), `PasswordRules`, `Role` (o que cada papel pode) | Peças partilhadas. |
+| `Webhooks/` | `WebhookEvents` (que evento disparar e quando), `WebhookUrlGuard` (só endereços públicos, com o IP fixado no pedido), `QueuedDeliveries` (entregas à espera, para avisar quando o worker não corre) | |
 
 ## `resources/`: o que se vê
 
 | Pasta ou ficheiro | O que faz |
 | --- | --- |
-| `views/site/default.blade.php` | Layout das páginas do site: `<head>` com SEO, cabeçalho com o menu do topo, blocos, rodapé com contactos, menu do rodapé e redes sociais. |
-| `views/site/_menu-item.blade.php` | Uma ligação de menu e os seus submenus. |
+| `views/site/default.blade.php` | Layout das páginas do site, pensado primeiro para o telemóvel: `<head>` com SEO e as cores das Definições, "Saltar para o conteúdo", cabeçalho com botão de menu abaixo de 1024 px, blocos, rodapé com contactos, menu do rodapé e redes sociais. |
+| `views/site/_menu-item.blade.php` | Uma ligação de menu e os seus submenus (acordeão no telemóvel, lista suspensa no computador). |
 | `views/blocks/*.blade.php` | O HTML de cada componente. `_button` e `_image` são peças partilhadas. |
-| `views/demo.blade.php` | O site de demonstração antigo, de uma só página, feito a partir das coleções. |
-| `views/admin.blade.php` | A página vazia onde o painel Vue arranca. |
-| `css/app.css` | Tipos de letra e cores do site público. |
-| `css/admin.css` | Tokens do painel (cores, modo escuro, botões, campos). |
+| `views/no-home-page.blade.php` | O que `/` mostra enquanto não há página inicial publicada. |
+| `views/mail/` | Molde dos emails (HTML e texto). |
+| `views/admin.blade.php` | A página vazia onde o painel Vue arranca (com o nonce da CSP). |
+| `css/app.css` | Tipos de letra, cores, escala de letra fluída (`text-display`, `text-title`, `text-lead`), espaço entre blocos (`py-section`), foco visível e regras do menu do site. |
+| `js/app.js` | O menu do site (abrir, fechar, Esc, submenus). O site funciona sem ele. |
+| `css/admin.css` | Tokens do painel (cores, modo escuro, botões, campos, `.table-cards`, alvos de toque). |
 | `js/admin/main.js`, `App.vue`, `router.js` | Arranque do painel e lista de ecrãs. |
 | `js/admin/api.js` | Todos os pedidos ao servidor (cookie de sessão e CSRF). |
-| `js/admin/session.js` | Quem entrou, os seus papéis e avisos. |
-| `js/admin/views/` | Um ficheiro por ecrã: `LoginView`, `PagesView`, `PageEditorView`, `EntriesView`, `EntryEditView`, `CollectionsView`, `CollectionBuilderView`, `MediaView`, `MenusView`, `SettingsView`, `ApiKeysView`, `WebhooksView`, `MembersView`, `UsersView`, `HomeView` (só redireciona para Páginas). |
-| `js/admin/components/` | Campos reutilizáveis (`FieldInput`, `RichText`, `MediaPicker`, `RelationInput`, `RepeaterInput`, `BlocksInput`, `JsonInput`), `AppShell` (barra lateral e moldura) e `ui/` (ícones, janela, tema). |
-| `js/admin/page-builder/` | O editor de páginas: `editorState.js` (página em edição, desfazer), `PreviewFrame.vue`, `StructureList.vue`, `BlockCatalog.vue`, `pagesApi.js`. `demoBlocks.js` e `demoRenderer.js` são dados falsos a retirar (D4). |
+| `js/admin/session.js`, `theme.js`, `text.js`, `fieldTypes.js`, `activity.js` | Quem entrou e os seus papéis; tema claro, automático e escuro; textos partilhados; tipos de campo; frases do histórico ("Ana publicou a página Serviços"). |
+| `js/admin/views/` | Um ficheiro por ecrã: `HomeView` (Início, com atalhos e atividade), `PagesView`, `PageEditorView`, `EntriesView`, `EntryEditView`, `CollectionsView`, `CollectionBuilderView`, `MediaView`, `MessagesView`, `MenusView`, `SettingsView`, `ApiKeysView`, `WebhooksView`, `MembersView`, `UsersView`, `AccountView`, `LoginView`, `ForgotPasswordView`, `ResetPasswordView`. |
+| `js/admin/components/` | Campos reutilizáveis (`FieldInput`, `RichText`, `MediaPicker`, `RelationInput`, `RepeaterInput`, `BlocksInput`, `JsonInput`), `AppShell` (barra lateral, gaveta no telemóvel e moldura), ficheiros em uso (`MediaUsageList`, `MediaUsageDialog`, `MediaDeleteDialog`, `MediaSummary`), `GuestCard`, `StatusDot`, `ErrorText` e `ui/` (`Icon`, `Modal`, `MenuButton`, `ThemeSwitch`). |
+| `js/admin/page-builder/` | O editor de páginas: `editorState.js` (página em edição, desfazer), `PreviewFrame.vue`, `StructureList.vue`, `BlockCatalog.vue`, `BlockThumb.vue`, `pagesApi.js`. Tudo vem da API real. |
 
 ## Base de dados
 

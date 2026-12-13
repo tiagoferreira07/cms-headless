@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
 
@@ -27,7 +29,7 @@ class SiteManagementTest extends TestCase
         $this->getJson('/api/admin/sites')->assertJsonCount(2);
     }
 
-    public function test_an_owner_updates_the_site_settings(): void
+    public function test_an_owner_updates_the_site_name_slug_and_domains(): void
     {
         $owner = User::factory()->create();
         $site = $this->makeSite('s', $owner);
@@ -40,6 +42,33 @@ class SiteManagementTest extends TestCase
         $site->refresh();
         $this->assertSame('oficina-norte', $site->slug);
         $this->assertSame(['oficina.pt'], $site->domains);
+    }
+
+    public function test_site_settings_cannot_be_written_through_the_site_route(): void
+    {
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        $site->update(['settings' => ['instagram' => 'https://instagram.com/oficina']]);
+        Sanctum::actingAs($owner);
+
+        foreach ([['instagram' => 'javascript:alert(1)'], [], null] as $settings) {
+            $this->patchJson("/api/admin/sites/{$site->id}", ['name' => 'Novo', 'settings' => $settings])
+                ->assertJsonValidationErrors('settings');
+        }
+
+        $this->assertSame(['instagram' => 'https://instagram.com/oficina'], $site->fresh()->settings);
+    }
+
+    public function test_site_domains_must_be_host_names(): void
+    {
+        $owner = User::factory()->create();
+        $site = $this->makeSite('s', $owner);
+        Sanctum::actingAs($owner);
+
+        $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => ['oficina.pt', 'localhost:8000']])->assertOk();
+        foreach (['"><script>', 'https://oficina.pt', 'a..b', 'Oficina.pt'] as $domain) {
+            $this->patchJson("/api/admin/sites/{$site->id}", ['domains' => [$domain]])->assertJsonValidationErrors('domains.0');
+        }
     }
 
     public function test_the_site_slug_must_be_lowercase_words(): void
@@ -142,6 +171,11 @@ class SiteManagementTest extends TestCase
         $url = "/api/admin/sites/{$site->id}/api-keys";
 
         $this->postJson($url, ['name' => 'X', 'abilities' => ['write']])->assertJsonValidationErrors('abilities.0');
+        $this->postJson($url, ['name' => 'X', 'abilities' => ['preview']])
+            ->assertJsonValidationErrors(['abilities' => 'Uma chave precisa da permissão de leitura.']);
+        $this->postJson($url, ['name' => 'X', 'abilities' => []])
+            ->assertJsonValidationErrors(['abilities' => 'Uma chave precisa da permissão de leitura.']);
+        $this->assertSame(0, $site->apiKeys()->count());
         $this->postJson($url, ['name' => 'X', 'expires_at' => now()->subDay()->toIso8601String()])->assertJsonValidationErrors('expires_at');
 
         $this->postJson($url, ['name' => 'Preview', 'abilities' => ['read', 'preview'], 'expires_at' => now()->addMonth()->toIso8601String()])
@@ -158,5 +192,62 @@ class SiteManagementTest extends TestCase
 
         $this->deleteJson("/api/admin/sites/{$site->id}/api-keys/{$foreignKey->id}")->assertNotFound();
         $this->assertNull($foreignKey->fresh()->revoked_at);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function rolesThatDoNotManage(): array
+    {
+        return ['editor' => [Role::EDITOR], 'viewer' => [Role::VIEWER]];
+    }
+
+    #[DataProvider('rolesThatDoNotManage')]
+    public function test_only_who_manages_the_site_sees_or_changes_its_settings_keys_webhooks_and_members(string $role): void
+    {
+        Queue::fake();
+        $site = $this->makeSite();
+        $site->update(['name' => 'Acme', 'settings' => ['tagline' => 'Antes']]);
+        $owner = $this->member($site, Role::OWNER);
+        $outsider = User::factory()->create();
+        [$apiKey] = $this->makeKey($site);
+        $webhook = $site->webhooks()->make(['name' => 'Site', 'url' => 'https://example.com/hook', 'events' => ['page.published']]);
+        $webhook->secret = 'whsec_antes';
+        $webhook->save();
+        $user = $this->member($site, $role);
+        Sanctum::actingAs($user);
+        $base = "/api/admin/sites/{$site->id}";
+
+        $requests = [
+            ['PATCH', $base, ['name' => 'Outro nome']],
+            ['GET', "$base/settings", []],
+            ['PATCH', "$base/settings", ['values' => ['tagline' => 'Depois']]],
+            ['GET', "$base/api-keys", []],
+            ['POST', "$base/api-keys", ['name' => 'Minha']],
+            ['DELETE', "$base/api-keys/{$apiKey->id}", []],
+            ['GET', "$base/webhooks", []],
+            ['POST', "$base/webhooks", ['name' => 'Meu', 'url' => 'https://example.com/meu', 'events' => ['page.published']]],
+            ['PATCH', "$base/webhooks/{$webhook->id}", ['url' => 'https://example.com/outro']],
+            ['POST', "$base/webhooks/{$webhook->id}/rotate-secret", []],
+            ['POST', "$base/webhooks/{$webhook->id}/test", []],
+            ['GET', "$base/webhooks/{$webhook->id}/deliveries", []],
+            ['DELETE', "$base/webhooks/{$webhook->id}", []],
+            ['GET', "$base/members", []],
+            ['POST', "$base/members", ['email' => $outsider->email, 'role' => Role::OWNER]],
+            ['PATCH', "$base/members/{$user->id}", ['role' => Role::OWNER]],
+            ['PATCH', "$base/members/{$owner->id}", ['role' => Role::VIEWER]],
+            ['DELETE', "$base/members/{$owner->id}", []],
+        ];
+        foreach ($requests as [$method, $uri, $data]) {
+            $this->assertSame(403, $this->json($method, $uri, $data)->status(), "$method $uri");
+        }
+
+        $site->refresh();
+        $this->assertSame('Acme', $site->name);
+        $this->assertSame('Antes', $site->settings['tagline']);
+        $this->assertModelExists($apiKey);
+        $this->assertSame(1, $site->apiKeys()->count());
+        $this->assertSame(1, $site->webhooks()->count());
+        $this->assertSame(['https://example.com/hook', 'whsec_antes'], [$webhook->fresh()->url, $webhook->fresh()->secret]);
+        $this->assertEquals([$owner->id => Role::OWNER, $user->id => $role], $site->users->mapWithKeys(fn (User $member) => [$member->id => $member->pivot->role])->all());
+        Queue::assertNothingPushed();
     }
 }

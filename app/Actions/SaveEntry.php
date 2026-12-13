@@ -27,12 +27,12 @@ final class SaveEntry
     public function __invoke(ContentCollection $collection, ?Entry $entry, array $input, ?User $user): Entry
     {
         if (! $entry && $collection->isSingleton() && $collection->entries()->exists()) {
-            throw ValidationException::withMessages(['collection' => 'This singleton already has its entry; update it instead.']);
+            throw ValidationException::withMessages(['collection' => 'Este singleton já tem o seu registo: altere esse registo.']);
         }
 
         $meta = Validator::make($input, [
             'status' => ['sometimes', Rule::in(Entry::STATUSES)],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+            'slug' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*\z/',
                 Rule::unique('entries', 'slug')->where('collection_id', $collection->id)->ignore($entry?->id)],
             'published_at' => ['sometimes', 'nullable', 'date'],
             'data' => [$entry ? 'sometimes' : 'present', 'array'],

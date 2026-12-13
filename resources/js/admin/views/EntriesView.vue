@@ -21,7 +21,7 @@
                         v-for="tab in tabs"
                         :key="tab.value"
                         type="button"
-                        class="border-l border-line px-3 py-2 text-[13px] first:border-l-0"
+                        class="border-l border-line px-3 py-2 text-[13px] first:border-l-0 pointer-coarse:min-h-11"
                         :class="status === tab.value ? 'bg-ink text-on-ink' : 'hover:bg-hover'"
                         :aria-pressed="status === tab.value"
                         @click="setStatus(tab.value)"
@@ -34,11 +34,11 @@
             <label class="flex items-center gap-2 rounded-ui border border-control bg-surface px-3">
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
                 <span class="sr-only">Pesquisar</span>
-                <input v-model="q" type="search" placeholder="Pesquisar no conteúdo ou slug" class="flex-1 bg-transparent py-2.5 text-sm outline-none" />
+                <input v-model="q" type="search" enterkeyhint="search" placeholder="Pesquisar no conteúdo ou slug" class="flex-1 bg-transparent py-2.5 text-sm outline-none pointer-coarse:min-h-11" />
             </label>
 
             <div class="card overflow-x-auto">
-                <table class="w-full min-w-[720px] border-collapse text-sm">
+                <table class="table-cards w-full border-collapse text-sm md:min-w-[720px]">
                     <thead>
                         <tr>
                             <th class="th">{{ titleField?.label ?? 'Registo' }}</th>
@@ -50,12 +50,13 @@
                     <tbody>
                         <tr v-for="entry in entries" :key="entry.id" class="hover:bg-subtle">
                             <td class="td">
-                                <RouterLink :to="{ name: 'entry.edit', params: { siteId, collectionId, entryId: entry.id } }" class="flex flex-col gap-0.5">
+                                <RouterLink :to="{ name: 'entry.edit', params: { siteId, collectionId, entryId: entry.id } }" class="flex flex-col gap-0.5 pointer-coarse:min-h-11 pointer-coarse:justify-center">
                                     <span class="font-medium">{{ entryTitle(entry, collection.fields) }}</span>
                                     <span v-if="entry.slug" class="handle">/{{ entry.slug }}</span>
                                 </RouterLink>
                             </td>
                             <td v-for="f in columns" :key="f.handle" class="td">
+                                <span class="card-label">{{ f.label }}: </span>
                                 <span v-if="f.type === 'select'" class="tag">{{ cell(entry, f) }}</span>
                                 <span v-else :class="f.type === 'number' ? 'font-mono text-[13px]' : ''">{{ cell(entry, f) }}</span>
                             </td>

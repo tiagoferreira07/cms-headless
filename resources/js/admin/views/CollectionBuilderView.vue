@@ -7,7 +7,7 @@
         </template>
         <template #actions>
             <RouterLink v-if="!isNew" :to="{ name: 'entries', params: { siteId, collectionId } }" class="btn">Ver registos</RouterLink>
-            <button type="button" class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'A guardar…' : isNew ? 'Criar coleção' : 'Guardar alterações' }}</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'A gravar…' : isNew ? 'Criar coleção' : 'Gravar alterações' }}</button>
         </template>
 
         <div class="flex flex-wrap items-start gap-6">
@@ -20,7 +20,7 @@
                     </label>
                     <label class="label flex-[1_1_160px]">
                         Handle
-                        <input v-model="form.handle" class="input font-mono text-[13px] font-normal" placeholder="projetos" @input="handleTouched = true" />
+                        <input v-model="form.handle" autocomplete="off" autocapitalize="off" spellcheck="false" class="input font-mono text-[13px] font-normal" placeholder="projetos" @input="handleTouched = true" />
                         <ErrorText :message="error?.field('handle')" />
                     </label>
                     <label class="label flex-[1_1_160px]">
@@ -42,7 +42,7 @@
 
                 <div class="flex items-baseline justify-between">
                     <h2 class="text-[15px] font-semibold">Campos <span class="font-normal text-muted">{{ form.fields.length }}</span></h2>
-                    <span class="text-[13px] text-muted">Arrasta ou usa ↑ ↓ para mudar a ordem</span>
+                    <span class="text-[13px] text-muted">Arraste ou use ↑ ↓ para mudar a ordem</span>
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -57,31 +57,31 @@
                         @dragover.prevent="dragOver(index)"
                     >
                         <svg aria-hidden="true" width="12" height="16" viewBox="0 0 12 16" class="shrink-0 cursor-grab fill-muted"><circle cx="3" cy="3" r="1.3" /><circle cx="9" cy="3" r="1.3" /><circle cx="3" cy="8" r="1.3" /><circle cx="9" cy="8" r="1.3" /><circle cx="3" cy="13" r="1.3" /><circle cx="9" cy="13" r="1.3" /></svg>
-                        <button type="button" class="flex min-w-0 flex-1 items-center gap-3.5 text-left" @click="selectedKey = field.key">
+                        <button type="button" class="flex min-w-0 flex-1 items-center gap-3.5 self-stretch text-left pointer-coarse:min-h-11" @click="selectedKey = field.key">
                             <span class="min-w-0 flex-1 truncate font-medium">{{ field.label || 'Sem etiqueta' }}</span>
                             <span v-if="field.is_required" class="text-xs font-medium text-accent">obrigatório</span>
                             <span class="hidden min-w-24 font-mono text-xs text-muted sm:inline">{{ field.handle }}</span>
                             <span class="tag">{{ field.type }}</span>
                         </button>
                         <span class="flex gap-1">
-                            <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30" :disabled="index === 0" aria-label="Subir campo" @click="move(index, -1)">↑</button>
-                            <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30" :disabled="index === form.fields.length - 1" aria-label="Descer campo" @click="move(index, 1)">↓</button>
+                            <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30 pointer-coarse:size-11" :disabled="index === 0" aria-label="Subir campo" @click="move(index, -1)">↑</button>
+                            <button type="button" class="rounded px-1.5 text-muted hover:text-ink disabled:opacity-30 pointer-coarse:size-11" :disabled="index === form.fields.length - 1" aria-label="Descer campo" @click="move(index, 1)">↓</button>
                         </span>
                     </div>
-                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-surface p-6 text-center text-muted">Adiciona o primeiro campo abaixo.</p>
+                    <p v-if="!form.fields.length" class="rounded-ui border border-line bg-surface p-6 text-center text-muted">Adicione o primeiro campo abaixo.</p>
                     <ErrorText :message="error?.field('fields')" />
                 </div>
 
                 <div class="flex flex-col gap-2 rounded-ui border border-dashed border-control p-3.5">
                     <span class="text-[13px] text-muted">Adicionar campo</span>
                     <div class="flex flex-wrap gap-1.5">
-                        <button v-for="t in FIELD_TYPES" :key="t.type" type="button" class="rounded-ui border border-line bg-surface px-2.5 py-1.5 text-[13px] hover:border-ink" :title="t.type" @click="addField(t.type)">
+                        <button v-for="t in FIELD_TYPES" :key="t.type" type="button" class="rounded-ui border border-line bg-surface px-2.5 py-1.5 text-[13px] hover:border-ink pointer-coarse:min-h-11" :title="t.type" @click="addField(t.type)">
                             + {{ t.label }}
                         </button>
                     </div>
                 </div>
 
-                <button v-if="!isNew" type="button" class="self-start py-2 text-[13px] text-danger hover:underline" @click="destroy">Apagar coleção e todos os registos</button>
+                <button v-if="!isNew" type="button" class="self-start py-2 text-[13px] text-danger hover:underline pointer-coarse:min-h-11" @click="destroy">Apagar coleção e todos os registos</button>
             </section>
 
             <aside class="flex w-full min-w-0 flex-[1_1_300px] flex-col gap-4 md:max-w-90">
@@ -97,7 +97,7 @@
                     </label>
                     <label class="label font-normal text-muted">
                         Handle (nome na API)
-                        <input v-model="selected.handle" class="input font-mono text-[13px]" @input="selected.handleTouched = true" />
+                        <input v-model="selected.handle" autocomplete="off" autocapitalize="off" spellcheck="false" class="input font-mono text-[13px]" @input="selected.handleTouched = true" />
                         <ErrorText :message="fieldError('handle')" />
                     </label>
 
@@ -128,7 +128,7 @@
                         <label class="label font-normal text-muted">
                             Liga a registos de
                             <select v-model="selected.options.collection" class="input">
-                                <option value="" disabled>Escolhe uma coleção</option>
+                                <option value="" disabled>Escolha uma coleção</option>
                                 <option v-for="c in session.collections" :key="c.id" :value="c.handle">{{ c.name }}</option>
                             </select>
                             <ErrorText :message="fieldError('options.collection')" />
@@ -145,7 +145,7 @@
                     <label class="flex items-center gap-2 text-[13px]"><input v-model="selected.is_required" type="checkbox" /> Obrigatório</label>
                     <label v-if="['text', 'email', 'url', 'number'].includes(selected.type)" class="flex items-center gap-2 text-[13px]"><input v-model="selected.is_unique" type="checkbox" /> Valor único na coleção</label>
                     <p v-if="selected.saved && selected.type !== selected.originalType" class="text-[13px] text-accent">Mudar o tipo pode tornar inválidos os valores já guardados.</p>
-                    <button type="button" class="self-start py-1 text-[13px] text-danger hover:underline" @click="removeField(selected)">Remover campo</button>
+                    <button type="button" class="self-start py-1 text-[13px] text-danger hover:underline pointer-coarse:min-h-11" @click="removeField(selected)">Remover campo</button>
                 </section>
 
                 <section class="flex flex-col gap-2.5 rounded-ui bg-code p-4 text-[#e8e8e4]">
@@ -305,7 +305,7 @@ async function save() {
             ? await api(`/sites/${siteId.value}/collections`, { method: 'POST', body })
             : await api(`/sites/${siteId.value}/collections/${collectionId.value}`, { method: 'PUT', body });
         saved.value = JSON.stringify(form);
-        notify(isNew.value ? 'Coleção criada.' : 'Coleção guardada.');
+        notify(isNew.value ? 'Coleção criada.' : 'Coleção gravada.');
         await loadCollections(siteId.value, true);
         if (isNew.value) {
             router.replace({ name: 'collection.edit', params: { siteId: siteId.value, collectionId: c.id } });
@@ -325,7 +325,7 @@ async function save() {
 }
 
 async function destroy() {
-    if (prompt(`Isto apaga a coleção e todos os registos. Escreve «${form.handle}» para confirmar.`) !== form.handle) {
+    if (prompt(`Isto apaga a coleção e todos os registos. Escreva «${form.handle}» para confirmar.`) !== form.handle) {
         return;
     }
     await api(`/sites/${siteId.value}/collections/${collectionId.value}`, { method: 'DELETE' });
@@ -335,7 +335,7 @@ async function destroy() {
     router.push({ name: 'collections', params: { siteId: siteId.value } });
 }
 
-onBeforeRouteLeave(() => !dirty.value || confirm('Tens alterações por guardar. Sair mesmo assim?'));
+onBeforeRouteLeave(() => !dirty.value || confirm('Há alterações por gravar. Sair mesmo assim?'));
 
 watch(collectionId, () => load(), { immediate: true });
 </script>

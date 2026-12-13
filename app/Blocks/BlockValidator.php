@@ -37,7 +37,7 @@ final class BlockValidator
         $rules = [
             $key => ['present', 'array', 'list', 'max:'.self::MAX_BLOCKS],
             "$key.*" => ['array'],
-            "$key.*.id" => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/', 'distinct'],
+            "$key.*.id" => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+\z/', 'distinct'],
             "$key.*.type" => ['required', 'string', Rule::in($this->registry->types())],
             "$key.*.data" => ['present', 'array'],
             "$key.*.hidden" => ['sometimes', 'boolean'],
@@ -48,6 +48,9 @@ final class BlockValidator
             $type = is_array($block) ? ($block['type'] ?? null) : null;
             if (! is_string($type) || ! $this->registry->has($type)) {
                 continue;
+            }
+            if (is_array($block['data'] ?? null)) {
+                $blocks[$i]['data'] = FieldTypes::withoutMissingReferences($this->registry->get($type)->fieldModels(), $block['data'], (string) $site->id);
             }
             foreach ($this->registry->get($type)->fieldModels() as $field) {
                 $rules += FieldTypes::valueRules($field, $scope, "$key.$i.data.");

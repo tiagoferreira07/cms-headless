@@ -35,7 +35,7 @@ final class ReorderPages
         $pages = $site->pages()->get()->keyBy('id')->all();
         foreach ($valid['items'] as $item) {
             if ($item['parent_id'] && $pages[$item['parent_id']]->isHome()) {
-                throw ValidationException::withMessages(['items' => 'The home page cannot have sub-pages.']);
+                throw ValidationException::withMessages(['items' => 'A página inicial não pode ter subpáginas.']);
             }
             $pages[$item['id']]->parent_id = $item['parent_id'];
             $pages[$item['id']]->sort_order = $item['sort_order'];
@@ -45,13 +45,13 @@ final class ReorderPages
         foreach ($pages as $page) {
             $page->path = $this->pathOf($page, $pages);
             if ($page->parent_id === null && in_array($page->slug, SavePage::RESERVED_SLUGS, true)) {
-                throw ValidationException::withMessages(['items' => "The address {$page->path} is reserved by the CMS."]);
+                throw ValidationException::withMessages(['items' => "O endereço {$page->path} está reservado pelo CMS."]);
             }
             if ($page->path === '/' && $page->parent_id !== null) {
-                throw ValidationException::withMessages(['items' => 'The home page cannot be placed under another page.']);
+                throw ValidationException::withMessages(['items' => 'A página inicial não pode ficar dentro de outra página.']);
             }
             if (isset($paths[$page->path])) {
-                throw ValidationException::withMessages(['items' => "Two pages would use the address {$page->path}."]);
+                throw ValidationException::withMessages(['items' => "Duas páginas ficariam com o endereço {$page->path}."]);
             }
             $paths[$page->path] = true;
         }
@@ -78,7 +78,7 @@ final class ReorderPages
         $seen = [];
         for ($node = $page; $node !== null; $node = $node->parent_id ? ($pages[$node->parent_id] ?? null) : null) {
             if (isset($seen[$node->id])) {
-                throw ValidationException::withMessages(['items' => 'A page cannot be placed inside one of its own sub-pages.']);
+                throw ValidationException::withMessages(['items' => 'Uma página não pode ficar dentro de uma das suas subpáginas.']);
             }
             $seen[$node->id] = true;
             array_unshift($slugs, $node->slug);

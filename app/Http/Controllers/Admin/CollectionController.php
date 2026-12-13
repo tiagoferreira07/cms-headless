@@ -6,6 +6,7 @@ use App\Fields\FieldTypes;
 use App\Http\Controllers\Controller;
 use App\Models\ContentCollection;
 use App\Models\Site;
+use App\Support\Activity;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CollectionController extends Controller
 {
-    private const HANDLE = 'regex:/^[a-z][a-z0-9_]*$/';
+    private const HANDLE = 'regex:/^[a-z][a-z0-9_]*\z/';
 
     private const RESERVED_FIELDS = ['id', 'slug', 'status', 'published_at', 'created_at', 'updated_at', 'collection'];
 
@@ -39,7 +40,7 @@ class CollectionController extends Controller
         return response()->json($collection->load('fields'));
     }
 
-    public function store(Request $request, Site $site, WebhookEvents $events): JsonResponse
+    public function store(Request $request, Site $site, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
@@ -52,11 +53,12 @@ class CollectionController extends Controller
             return $collection;
         });
         $events->collection('collection.saved', $collection);
+        $activity->record($site, $request->user(), 'collection.saved', $collection);
 
         return response()->json($collection->load('fields'), 201);
     }
 
-    public function update(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events): JsonResponse
+    public function update(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
@@ -69,16 +71,18 @@ class CollectionController extends Controller
             }
         });
         $events->collection('collection.saved', $collection);
+        $activity->record($site, $request->user(), 'collection.saved', $collection);
 
         return response()->json($collection->refresh()->load('fields'));
     }
 
-    public function destroy(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events): JsonResponse
+    public function destroy(Request $request, Site $site, ContentCollection $collection, WebhookEvents $events, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::MANAGE);
 
         $events->collection('collection.deleted', $collection);
         $collection->delete(); // fields and entries go with it (cascade)
+        $activity->record($site, $request->user(), 'collection.deleted', $collection);
 
         return response()->json(null, 204);
     }
@@ -125,14 +129,14 @@ class CollectionController extends Controller
                 $target = $field['options']['collection'];
                 $exists = $target === $ownHandle || $site->collections()->where('handle', $target)->exists();
                 if (! $exists) {
-                    $errors["fields.$i.options.collection"] = ["No collection with handle \"$target\" in this site."];
+                    $errors["fields.$i.options.collection"] = ["Não há nenhuma coleção com o handle «{$target}» neste site."];
                 }
             }
         }
 
         $slugFrom = $data['settings']['slug_from'] ?? null;
         if ($slugFrom && isset($data['fields']) && ! collect($data['fields'])->contains('handle', $slugFrom)) {
-            $errors['settings.slug_from'] = ['It must be the handle of one of the fields.'];
+            $errors['settings.slug_from'] = ['Tem de ser o handle de um dos campos.'];
         }
 
         if ($errors) {
