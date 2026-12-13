@@ -165,7 +165,9 @@
         display: block;
     }
 
-    .site-submenu-toggle {
+    /* The chevron buttons go; an item that is only a label keeps its button, as plain text. */
+    .site-submenu-chevron,
+    .site-submenu-toggle > svg {
         display: none;
     }
 }

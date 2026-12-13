@@ -95,8 +95,8 @@
             </div>
             @if ($hasContacts)
                 <div>
-                    <h2 class="mb-2 text-sm font-medium text-ink">Contactos</h2>
-                    <ul>
+                    <h2 class="sr-only">Contactos</h2>
+                    <ul class="-mt-3">
                         @if ($settings['email'])<li><a href="mailto:{{ $settings['email'] }}" class="inline-flex min-h-11 items-center break-all hover:text-accent">{{ $settings['email'] }}</a></li>@endif
                         @if ($settings['phone'])<li><a href="tel:{{ preg_replace('/[^+0-9]/', '', $settings['phone']) }}" class="inline-flex min-h-11 items-center hover:text-accent">{{ $settings['phone'] }}</a></li>@endif
                         @if ($settings['address'])<li class="py-2.5 whitespace-pre-line">{{ $settings['address'] }}</li>@endif
@@ -107,7 +107,7 @@
             @endif
             @if ($footerItems)
                 <nav aria-label="Rodapé">
-                    <ul>
+                    <ul class="-mt-3">
                         @foreach ($footerItems as $item)
                             @include('site._menu-item', ['item' => $item, 'depth' => 0, 'place' => 'rodape'])
                         @endforeach
@@ -116,8 +116,8 @@
             @endif
             @if ($social)
                 <div>
-                    <h2 class="mb-2 text-sm font-medium text-ink">Redes sociais</h2>
-                    <ul>
+                    <h2 class="sr-only">Redes sociais</h2>
+                    <ul class="-mt-3">
                         @foreach ($social as $network => $link)
                             <li><a href="{{ $link }}" class="inline-flex min-h-11 items-center hover:text-accent" rel="noopener">{{ $network }}</a></li>
                         @endforeach
