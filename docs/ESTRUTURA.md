@@ -1,6 +1,6 @@
 # Estrutura do projeto: que ficheiro faz o quê
 
-Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11. As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
+Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11 e do passo 2.8 (API Resources). As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## A ideia em três peças
 
@@ -52,7 +52,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `routes/api.php` | Rotas da API pública (`/api/v1`) e da API do painel (`/api/admin`). |
 | `routes/console.php` | Tarefas agendadas: `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
-| `tests/Feature/` | 286 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
+| `tests/Feature/` | 300 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
 | `.github/workflows/ci.yml` | CI em cada PR: PHPUnit em SQLite e em PostgreSQL 17, Pint, testes do SDK e build do painel. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |
@@ -68,9 +68,10 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `Blocks/` | `Block` (base), `BlockRegistry` (encontra os componentes), `BlockValidator`, `BlockRenderer` e um ficheiro por componente (`HeroBlock`, `TextBlock`…) | Os componentes das páginas. Cada um declara nome, ícone, campos e um exemplo; a view tem o mesmo nome em `resources/views/blocks/`. |
 | `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`), `PurgeTrashedMedia` (`cms:media-purge`), `PurgeFailedSignIns` (`cms:activity-purge`) | Comandos de terminal. |
 | `Fields/` | `FieldTypes` (os 17 tipos de campo, as suas regras e a limpeza de referências a coisas apagadas), `EntryDataValidator`, `HtmlCleaner` | Validação de campos e limpeza do texto rico (tira scripts e links perigosos). |
-| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth` (entrar, sair, a minha conta), `PasswordReset`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `FormSubmission` (mensagens), `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity` | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`) e valida no próprio controlador ou na sua Action. |
+| `Http/Controllers/Admin/` | Um controlador por ecrã do painel: `Auth` (entrar, sair, a minha conta), `PasswordReset`, `Page`, `Entry`, `Collection`, `Media`, `Menu`, `SiteSettings`, `FormSubmission` (mensagens), `ApiKey`, `Webhook`, `SiteMember`, `User`, `Site`, `Block`, `Activity` | A API do painel. Cada método confirma o papel com `authorizeSite()` (em `Controller.php`), valida no próprio controlador ou na sua Action e responde com os Resources de `Http/Resources/`. |
 | `Http/Controllers/Api/V1/` | `ContentController` (coleções e registos), `SiteController` (páginas, menus, definições), `Concerns/PublicApiResponses` | A API pública, só de leitura. |
 | `Http/Controllers/` | `SitePageController` (site público), `PreviewController` (pré-visualização), `ContactFormController` (formulário de contacto), `SitemapController` (`sitemap.xml` e `robots.txt`) | Páginas e respostas do site. |
+| `Http/Resources/` | `SiteResource`, `UserResource`, `UserSummaryResource`, `ApiKeyResource`, `CollectionResource`, `FieldResource`, `EntryResource`, `EntryRevisionResource`, `PageResource`, `PageSummaryResource`, `PageRevisionResource`, `MenuResource`, `MenuItemResource`, `WebhookResource`, `WebhookDeliveryResource`, `ActivityResource` | O formato de cada modelo nas respostas do painel: a lista explícita de campos que sai (nunca o modelo inteiro). Uma coluna nova só aparece na API depois de entrar aqui. O `AdminResponsesTest` fixa estas listas. |
 | `Http/Middleware/` | `AuthenticateApiKey`, `SecurityHeaders` | Chave de API; cabeçalhos de segurança e CSP do painel. |
 | `Jobs/` | `SendWebhook`, `SendPasswordResetLink` | Trabalhos da fila: webhook assinado com novas tentativas; email de recuperação (em fila, para o tempo de resposta não revelar se a conta existe). |
 | `Models/` | `Site`, `User`, `Page`, `PageRevision`, `ContentCollection`, `Field`, `Entry`, `EntryRevision`, `Media`, `Menu`, `MenuItem`, `ApiKey`, `Webhook`, `WebhookDelivery`, `ActivityLog`, `FormSubmission` | Uma classe por tabela. |

@@ -4,17 +4,17 @@ Revisão do `main` (`dad62c4`) feita a 13 de dezembro de 2026, ficheiro a fichei
 
 ## Estado depois do PR 11 (manhã de 13/12)
 
-As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam como registo. O que o PR 11 resolveu:
+As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam como registo. O que o PR 11 resolveu (e, no S5, o PR 12, passo 2.8):
 
 | Problema | Estado |
 | --- | --- |
 | S1, S2, S3, S6, S8, S9, S10, S11 | Resolvidos. |
 | S4 | Em parte: CSP e cabeçalhos no painel. O painel num subdomínio próprio continua a ser a recomendação para produção (decisão 5). |
-| S5 | Por fazer: API Resources (passo 2.8) ficam para o PR seguinte. Os campos sensíveis (`password`, `remember_token`, hashes das chaves, segredo dos webhooks fora da criação, `settings` para quem não gere) já não saem nas respostas. |
+| S5 | Resolvido no passo 2.8 (PR 12): as respostas do painel saem por API Resources (`app/Http/Resources`), cada um com a lista explícita de campos, e o formato que o painel recebe não mudou. Uma coluna nova numa tabela já não sai sozinha (o `AdminResponsesTest` prova-o). Saíram também o `site` e a `collection` inteiros que algumas respostas de gravar traziam por arrasto. |
 | S7 | Em parte: "A minha conta" e recuperação por email feitas; 2FA espera pela decisão 3. |
 | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F13 | Resolvidos. No F11 ficou a regra da API: editores e owners mudam menus; Definições só para quem gere (também na API). |
 | F12 | Por fazer: o endereço de um registo apagado continua ocupado e o caixote não tem ecrã. |
-| F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entram no passo 2.8. `ARQUITETURA.md` foi atualizado. |
+| F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entraram no passo 2.8 (PR 12). `ARQUITETURA.md` foi atualizado. |
 | Mobile-first | Painel e site refeitos a partir de 390 px (passos 3.1 e 3.2). Falta o B11 (imagens em vários tamanhos). |
 
 Bugs encontrados e corrigidos pelo caminho: conteúdo que apontava para ficheiros, páginas ou registos apagados deixava de se gravar; editores e leitores conseguiam ler as Definições pela API; o botão da chamada para ação "claro" ficava invisível; o editor pedia a pré-visualização ao servidor também para quem só lê (ficava vazia); o botão principal do painel ficava ilegível ao passar o rato; confirmar um diálogo dentro de um formulário gravava também o formulário.
@@ -134,7 +134,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 |  | 2.5 | Ficheiros: avisar quando estão em uso, caixote | F4, F12 (parte) | Feito (PR 11), sem ecrã do caixote |
 |  | 2.6 | CI compila o painel | F6 | Feito (PR 11) |
 |  | 2.7 | "A minha conta" (mudar a palavra-passe) e recuperação por email | S7 (parte) | Feito (PR 11) |
-|  | 2.8 | API Resources e uma só regra para validar e autorizar | S5, F14 | PR seguinte |
+|  | 2.8 | API Resources nas respostas do painel; para validar e autorizar fica a regra do F14 (`authorizeSite`) | S5, F14 | Feito (PR 12) |
 |  | 2.9 | DB3: demonstração com páginas; retirar o site antigo e as coleções repetidas | F13 | Feito (PR 11) |
 |  | 2.10 | B10: sitemap e robots a partir das páginas publicadas | Funcionalidade em falta | Feito (PR 11) |
 |  | 2.11 | Testes de cada componente (valida e desenha com os dados de exemplo) e dos fluxos principais do painel na API | Previsibilidade | Feito (PR 11) |
