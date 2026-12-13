@@ -131,13 +131,15 @@ php artisan test
 | **Coleção** | Um tipo de conteúdo ("Projetos", "Blog"), do tipo `collection` (vários registos) ou `singleton` (um só, ex.: "Contactos"). |
 | **Campo** | `text`, `textarea`, `richtext`, `number`, `boolean`, `date`, `datetime`, `email`, `url`, `select`, `media`, `relation`, `json`, `blocks` |
 | **Registo** | O conteúdo de uma coleção. Fica em JSON (`entries.data`), validado pelos campos da coleção. Cada gravação cria uma revisão (guardam-se as últimas 50). |
-| **Chave de API** | Dá ao frontend acesso de leitura a um site. Habilidades: `read`, e `preview` para ver também rascunhos. |
+| **Chave de API** | Dá ao frontend acesso de leitura a um site. Habilidades: `read`, que todos os pedidos precisam, e `preview` para ver também rascunhos. |
 
 Criar uma coleção nova **não altera a base de dados**: só se acrescentam linhas em `collections` e `fields`.
 
 ## API pública (`/api/v1`)
 
-Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs.
+Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs. A chave precisa da habilidade `read`: sem ela, a resposta é `403`.
+
+As respostas levam `Cache-Control: private, max-age=60` (o tempo vem de `CMS_API_CACHE_SECONDS`). O navegador pode guardá-las, mas um CDN ou um proxy partilhado não, porque cada resposta foi pedida com uma chave. Os rascunhos (`preview=1`) nunca ficam em cache.
 
 ```
 GET /api/v1/collections                      coleções e campos do site
@@ -212,7 +214,7 @@ Avisam outros serviços quando o conteúdo muda: por exemplo, para reconstruir u
 - **Payload:** só ids e metadados (`site`, `entry.id`, `collection`, `slug`, `status`…), nunca o conteúdo, para que rascunhos não saiam por um webhook.
 - **Assinatura:** cabeçalhos `X-CMS-Event`, `X-CMS-Delivery` (igual nas novas tentativas), `X-CMS-Timestamp` e `X-CMS-Signature: sha256=HMAC_SHA256(segredo, "{timestamp}.{corpo}")`. O SDK verifica-a com `verifyWebhook()`.
 - **Entregas:** vão para uma fila, com 4 tentativas (depois de 30 s, 2 min e 10 min). Ficam registadas as últimas 100 por webhook, com código de resposta e tempo, e podes vê-las no painel.
-- **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
+- **Proteção:** só `https://` e endereços públicos, para que um webhook não possa ser usado para chegar à rede interna do servidor. O pedido liga-se ao IP que foi verificado, por isso o DNS não pode responder outro endereço entre a verificação e o envio. Um domínio sem endereço é recusado (numa entrega, tenta outra vez mais tarde). Em desenvolvimento, `CMS_WEBHOOKS_ALLOW_PRIVATE=true` permite `http://localhost`.
 
 Os webhooks precisam de um worker da fila e do agendador a correr. Com Docker já estão a correr (serviços `queue` e `scheduler`); sem Docker:
 

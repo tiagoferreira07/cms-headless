@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Media;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
 
@@ -38,6 +39,31 @@ class PublicApiTest extends TestCase
 
         $key->forceFill(['revoked_at' => null, 'expires_at' => now()->subDay()])->save();
         $this->withToken($plain)->getJson('/api/v1/collections')->assertUnauthorized();
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function publicApiPaths(): array
+    {
+        return [
+            'collections' => ['/api/v1/collections'],
+            'entry list' => ['/api/v1/content/projects?preview=1'],
+            'one entry' => ['/api/v1/content/projects/hello?preview=1'],
+            'pages' => ['/api/v1/pages?preview=1'],
+            'menu' => ['/api/v1/menus/topo'],
+            'settings' => ['/api/v1/settings'],
+        ];
+    }
+
+    #[DataProvider('publicApiPaths')]
+    public function test_a_key_without_the_read_ability_gets_403(string $path): void
+    {
+        $site = $this->makeSite();
+        $this->makeEntry($this->makeCollection($site), ['title' => 'Hello'], 'draft');
+        [, $previewOnly] = $this->makeKey($site, ['preview']);
+
+        $this->withToken($previewOnly)->getJson($path)
+            ->assertForbidden()
+            ->assertExactJson(['message' => 'Esta chave de API não tem a permissão "read" (leitura), necessária para usar a API.']);
     }
 
     public function test_the_key_is_stored_only_as_a_hash(): void
@@ -76,7 +102,7 @@ class PublicApiTest extends TestCase
         $this->withToken($key)->getJson('/api/v1/content/projects')
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.data.title', 'Live')
-            ->assertHeader('Cache-Control', 'max-age=60, public');
+            ->assertHeader('Cache-Control', 'max-age=60, private');
     }
 
     public function test_preview_needs_the_preview_ability(): void
