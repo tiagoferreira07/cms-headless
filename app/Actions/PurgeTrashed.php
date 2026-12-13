@@ -48,8 +48,8 @@ final class PurgeTrashed
     }
 
     /**
-     * The file of a media row in the trash leaves the disk. The row goes too, unless a page, an entry or the settings
-     * still name it: then it stays with file_deleted_at (out of the trash, cannot be restored), so that content still
+     * The file of a media row in the trash leaves the disk, once the transaction (if any) is committed. The row goes too,
+     * unless a page, an entry (also one in the trash, which can be restored) or the settings still name it: then it stays with file_deleted_at (out of the trash, cannot be restored), so that content still
      * knows the id was a deleted file and drops it the next time it is saved (FieldTypes::withoutMissingReferences).
      * cms:media-purge calls this every day for files 30 days in the trash, and for those rows, until nothing names them.
      *
@@ -58,10 +58,11 @@ final class PurgeTrashed
     public function media(Media $media): bool
     {
         if ($media->file_deleted_at === null) {
-            Storage::disk($media->disk)->delete($media->path);
+            [$disk, $path] = [$media->disk, $media->path];
+            DB::afterCommit(fn () => Storage::disk($disk)->delete($path));
         }
 
-        if ($media->site === null || $this->usage->of($media->site, $media) === []) {
+        if ($media->site === null || $this->usage->of($media->site, $media, includeTrashed: true) === []) {
             $media->forceDelete();
 
             return true;

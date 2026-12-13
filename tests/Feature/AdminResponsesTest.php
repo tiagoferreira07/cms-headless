@@ -260,7 +260,7 @@ class AdminResponsesTest extends TestCase
 
         $this->getJson("$url/trash")->assertOk()->assertExactJsonStructure([
             'data' => [self::TRASH_MEDIA, self::TRASH_ENTRY, self::TRASH_PAGE],
-            'meta' => ['total', 'counts' => ['page', 'entry', 'media']],
+            'meta' => ['total', 'counts' => ['page', 'entry', 'media'], 'media_trash_days'],
         ]);
         $this->postJson("$url/trash/page/$page/restore")->assertOk()
             ->assertExactJsonStructure(['message', 'address', 'data' => self::TRASH_PAGE]);

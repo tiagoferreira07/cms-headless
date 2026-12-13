@@ -111,7 +111,7 @@ class TrashTest extends TestCase
             ->assertJsonPath('data.2.collection.name', 'Projetos')
             ->assertJsonPath('data.3.path', '/servicos/web')
             ->assertJsonPath('data.3.parent', ['id' => $parent->id, 'title' => 'Serviços', 'in_trash' => true])
-            ->assertJsonPath('meta', ['total' => 4, 'counts' => ['page' => 2, 'entry' => 1, 'media' => 1]]);
+            ->assertJsonPath('meta', ['total' => 4, 'counts' => ['page' => 2, 'entry' => 1, 'media' => 1], 'media_trash_days' => 30]);
         $this->assertStringEndsWith("/sites/{$this->site->id}/equipa.jpg", $response->json('data.1.url'));
         $this->getJson("$this->url/trash?type=page")->assertOk()
             ->assertJsonPath('data.*.id', [$parent->id, $child->id])
@@ -406,5 +406,37 @@ class TrashTest extends TestCase
 
         $this->assertModelMissing($released);
         $this->assertSoftDeleted($kept);
+    }
+
+    public function test_a_page_restored_after_its_image_was_deleted_for_good_can_still_be_saved(): void
+    {
+        $this->signIn(Role::OWNER);
+        $image = $this->makeMedia('equipa.jpg');
+        $page = $this->savePage(['title' => 'Sobre', 'blocks' => [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => 'Olá', 'image' => $image->id]]]]);
+        $page->delete();
+        $image->delete();
+
+        // The page in the trash still names the file: the file leaves the disk, the row stays.
+        $this->deleteJson("$this->url/trash/media/{$image->id}")->assertNoContent();
+        $this->assertNotNull($image->fresh()->file_deleted_at);
+        Storage::disk('public')->assertMissing($image->path);
+
+        $this->postJson("$this->url/trash/page/{$page->id}/restore")->assertOk();
+        $sent = $this->getJson("$this->url/pages/{$page->id}")->assertOk()->json('blocks');
+        $this->patchJson("$this->url/pages/{$page->id}", ['blocks' => $sent])->assertOk()
+            ->assertJsonPath('blocks.0.data.image', null);
+    }
+
+    public function test_a_sub_page_whose_parent_became_the_home_page_comes_back_at_the_top(): void
+    {
+        $this->signIn(Role::EDITOR);
+        $parent = $this->savePage(['title' => 'Início provisório']);
+        $child = $this->savePage(['title' => 'Admin', 'slug' => 'admin-equipa', 'parent_id' => $parent->id]);
+        $child->delete();
+        $this->savePage(['slug' => ''], $parent->fresh());
+
+        $this->postJson("$this->url/trash/page/{$child->id}/restore")->assertOk()
+            ->assertJsonPath('data.path', '/admin-equipa')
+            ->assertJsonPath('data.parent', null);
     }
 }

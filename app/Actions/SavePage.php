@@ -131,6 +131,9 @@ final class SavePage
         if ($slug === '' && $parent) {
             throw ValidationException::withMessages(['slug' => 'Só a página inicial (uma página de topo) pode ter o endereço vazio.']);
         }
+        if ($slug === '' && $page->exists && $page->children()->exists()) {
+            throw ValidationException::withMessages(['slug' => 'Uma página com subpáginas não pode ser a página inicial. Mude primeiro as subpáginas de sítio.']);
+        }
         if (! $parent && in_array($slug, self::RESERVED_SLUGS, true)) {
             throw ValidationException::withMessages(['slug' => "O endereço /$slug está reservado pelo CMS."]);
         }

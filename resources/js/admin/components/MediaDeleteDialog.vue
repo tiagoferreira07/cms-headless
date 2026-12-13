@@ -11,7 +11,7 @@
         </template>
         <p v-else class="text-[13px]">O ficheiro sai da biblioteca e deixa de poder ser escolhido.</p>
         <p class="text-[13px] text-muted">
-            Fica 30 dias no
+            Fica no
             <RouterLink
                 :to="{ name: 'trash', params: { siteId } }"
                 :target="newTab ? '_blank' : undefined"

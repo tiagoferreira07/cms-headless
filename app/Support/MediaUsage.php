@@ -16,7 +16,8 @@ use App\Settings\SiteSettings;
  *  - pages: media fields of the blocks (also inside repeaters, also in hidden blocks) and seo.image;
  *  - entries: media fields, inside repeaters, and anywhere in the data of "blocks" fields;
  *  - the site settings (logo, icon, share image).
- * Pages and entries in the trash are left out.
+ * Pages and entries in the trash are left out, unless includeTrashed: they can be restored, so a file they name
+ * must keep its row when it is deleted for good (App\Actions\PurgeTrashed::media).
  *
  * Works the same on SQLite and PostgreSQL: a portable LIKE on the JSON as text finds the candidates,
  * and PHP checks that the id really is in a media field.
@@ -28,17 +29,18 @@ final class MediaUsage
     /**
      * @return list<array{type: 'page'|'entry'|'settings', id: string, label: string, collection_id?: string}>
      */
-    public function of(Site $site, Media $media): array
+    public function of(Site $site, Media $media, bool $includeTrashed = false): array
     {
         $id = strtolower((string) $media->getKey());
 
-        return [...$this->pages($site, $id), ...$this->entries($site, $id), ...$this->settingsUsing($site, $id)];
+        return [...$this->pages($site, $id, $includeTrashed), ...$this->entries($site, $id, $includeTrashed), ...$this->settingsUsing($site, $id)];
     }
 
     /** @return list<array{type: 'page', id: string, label: string}> */
-    private function pages(Site $site, string $id): array
+    private function pages(Site $site, string $id, bool $includeTrashed): array
     {
         return $site->pages()
+            ->when($includeTrashed, fn ($query) => $query->withTrashed())
             ->where(fn ($query) => $query->whereRaw(self::containsSql('blocks'), [self::pattern($id)])
                 ->orWhereRaw(self::containsSql('seo'), [self::pattern($id)]))
             ->orderBy('title')
@@ -50,9 +52,10 @@ final class MediaUsage
     }
 
     /** @return list<array{type: 'entry', id: string, collection_id: string, label: string}> */
-    private function entries(Site $site, string $id): array
+    private function entries(Site $site, string $id, bool $includeTrashed): array
     {
         return $site->entries()
+            ->when($includeTrashed, fn ($query) => $query->withTrashed())
             ->whereRaw(self::containsSql('data'), [self::pattern($id)])
             ->with('collection.fields')
             ->get()

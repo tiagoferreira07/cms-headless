@@ -214,14 +214,14 @@ Páginas, registos e ficheiros apagados no painel (o `DELETE` de cada um) vão p
   { "type": "media", "id": "<uuid>", "label": "equipa.jpg", "deleted_at": "2026-12-13T09:00:00.000000Z",
     "url": "https://…/storage/sites/…/equipa.jpg", "mime_type": "image/jpeg", "size": 48213,
     "purge_at": "2027-01-12T09:00:00.000000Z" } ],
-  "meta": { "total": 3, "counts": { "page": 1, "entry": 1, "media": 1 } } }
+  "meta": { "total": 3, "counts": { "page": 1, "entry": 1, "media": 1 }, "media_trash_days": 30 } }
 ```
 
 - `label`: o título da página, o nome do registo (como em "Onde é usado": o campo de `settings.slug_from`, o primeiro campo de texto preenchido ou o slug) ou o nome do ficheiro.
 - Páginas: `path` é o endereço que tinha. `parent` é a página-mãe (`null` numa página de topo), com `in_trash: true` quando também está no caixote: nesse caso a página só se repõe depois dela.
 - Registos: `collection` diz onde abrir o registo depois de reposto (`/admin/s/{site}/content/{collection.id}/{id}`).
 - Ficheiros: `url` serve para a miniatura (o ficheiro continua no disco enquanto está no caixote). `purge_at` é a partir de quando o `cms:media-purge` (todos os dias à meia-noite) o apaga de vez: 30 dias depois de apagado.
-- `meta.total` conta as linhas do filtro pedido, também as que passam das 200. `meta.counts` conta cada tipo, seja qual for o filtro (para os separadores).
+- `meta.total` conta as linhas do filtro pedido, também as que passam das 200. `meta.counts` conta cada tipo, seja qual for o filtro (para os separadores). `meta.media_trash_days` é o prazo dos ficheiros no caixote (`cms.media.trash_days`).
 
 ### Repor
 
@@ -247,7 +247,7 @@ POST /trash/page/<uuid>/restore
 
 - Página: sai com as versões. As ligações nos menus que apontavam para ela saem, e os seus subitens sobem para o lugar delas. Subpáginas que estejam no caixote ficam lá, sem mãe: ao repor, voltam ao topo. (Uma página com subpáginas fora do caixote não se apaga, por isso nenhuma página do site fica sem mãe.)
 - Registo: sai com as versões e com as ligações nos menus. Os registos (também os do caixote) e os blocos de páginas que o escolhiam num campo de relação deixam de o ter (um valor único passa a `null`, uma lista perde o id), sem versão nova: já não o mostravam e continuam a gravar-se.
-- Ficheiro: sai do disco logo, como o `cms:media-purge` faria ao fim dos 30 dias. Se uma página, um registo ou as Definições ainda o nomearem, a linha fica na base de dados (com `file_deleted_at`), fora do caixote e sem se poder repor, para esse conteúdo o tirar na gravação seguinte; o `cms:media-purge` apaga-a no primeiro dia em que já nada o nomear.
+- Ficheiro: sai do disco logo, como o `cms:media-purge` faria ao fim dos 30 dias. Se uma página, um registo (também no caixote, porque pode ser reposto) ou as Definições ainda o nomearem, a linha fica na base de dados (com `file_deleted_at`), fora do caixote e sem se poder repor, para esse conteúdo o tirar na gravação seguinte; o `cms:media-purge` apaga-a no primeiro dia em que já nada o nomear.
 - Histórico: `page.purged`, `entry.purged` ou `media.purged`. Sem webhook: o `*.deleted` saiu quando foi para o caixote, e o site e a API pública não mudam.
 
 ## Mensagens do formulário de contacto

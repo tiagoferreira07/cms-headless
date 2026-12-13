@@ -33,7 +33,7 @@ class TrashController extends Controller
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
-        $params = $request->validate(['type' => ['sometimes', Rule::in(self::TYPES)]]);
+        $params = $request->validate(['type' => ['sometimes', 'nullable', Rule::in(self::TYPES)]]);
         $types = isset($params['type']) ? [$params['type']] : self::TYPES;
 
         $counts = [];
@@ -52,7 +52,11 @@ class TrashController extends Controller
 
         return response()->json([
             'data' => TrashItemResource::collection($items),
-            'meta' => ['total' => array_sum(array_intersect_key($counts, array_flip($types))), 'counts' => $counts],
+            'meta' => [
+                'total' => array_sum(array_intersect_key($counts, array_flip($types))),
+                'counts' => $counts,
+                'media_trash_days' => (int) config('cms.media.trash_days'),
+            ],
         ]);
     }
 

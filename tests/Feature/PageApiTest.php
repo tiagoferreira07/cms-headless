@@ -94,6 +94,17 @@ class PageApiTest extends TestCase
         $this->postJson($this->url(), ['title' => 'Início', 'slug' => ''])->assertCreated()->assertJsonPath('path', '/');
     }
 
+    public function test_a_page_with_sub_pages_cannot_become_the_home_page(): void
+    {
+        $this->actingAsRole(Role::EDITOR);
+        $parent = $this->savePage(['title' => 'Serviços']);
+        $this->savePage(['title' => 'Web', 'parent_id' => $parent->id]);
+
+        $this->patchJson($this->url("/{$parent->id}"), ['slug' => ''])
+            ->assertJsonValidationErrors(['slug' => 'Uma página com subpáginas não pode ser a página inicial.']);
+        $this->assertSame('/servicos', $parent->fresh()->path);
+    }
+
     public function test_renaming_a_slug_moves_the_sub_pages(): void
     {
         $this->actingAsRole(Role::EDITOR);

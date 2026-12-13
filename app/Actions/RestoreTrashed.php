@@ -59,12 +59,17 @@ final class RestoreTrashed
         if ($parent?->trashed()) {
             abort(409, "A página-mãe «{$parent->title}» também está no caixote. Reponha-a primeiro.");
         }
+        // A parent that has since become the home page cannot have sub-pages: the page comes back at the top.
+        if ($parent?->isHome()) {
+            $parent = null;
+        }
 
         $oldPath = $page->path;
         $wanted = SavePage::joinPath($parent?->path, $page->slug);
         $slug = $this->freePageSlug($site, $parent, $page->slug);
 
         $page->parent_id = $parent?->id;
+        $page->setRelation('parent', $parent);
         $page->slug = $slug;
         $page->path = SavePage::joinPath($parent?->path, $slug);
         $page->restore();

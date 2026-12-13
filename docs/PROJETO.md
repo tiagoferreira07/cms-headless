@@ -95,6 +95,7 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 ## Notas por resolver
 
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
+- Repor uma versão antiga que nomeie um registo apagado de vez, ou um ficheiro cuja linha já saiu, dá 422: as versões não são limpas. Correção prevista: ao repor uma versão, tirar as referências a coisas que já não existem.
 - Um `.env` antigo com `APP_LOCALE=en` mostra as mensagens do servidor em inglês: muda para `pt_PT` (como no `.env.example`).
 - Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 

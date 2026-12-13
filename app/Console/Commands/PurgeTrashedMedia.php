@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  * disk and the database, as "Apagar de vez" in the trash does. Until then they can be restored from the trash.
  * Scheduled daily in routes/console.php.
  *
- * A file deleted with "Apagar mesmo assim" may still be named by a page, an entry or the settings. Its file
+ * A file deleted with "Apagar mesmo assim" may still be named by a page, an entry (also one in the trash, which can be restored) or the settings. Its file
  * leaves the disk, but its row stays, out of the trash (file_deleted_at), so that content still knows the id was a
  * deleted file: saving it again drops the reference instead of failing (FieldTypes::withoutMissingReferences).
  * Every run looks at those rows again and deletes the ones nothing names any more (PurgeTrashed::media).

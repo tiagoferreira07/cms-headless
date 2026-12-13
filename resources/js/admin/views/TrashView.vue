@@ -8,7 +8,7 @@
             <div class="flex max-w-xl flex-col gap-1">
                 <h1 ref="heading" tabindex="-1" class="text-[22px] font-semibold tracking-[-0.01em] outline-none">Caixote</h1>
                 <p class="text-[13px] text-muted">
-                    Páginas, registos e ficheiros apagados. Os ficheiros saem sozinhos ao fim de 30 dias; as páginas e os registos ficam aqui até alguém os apagar de vez.
+                    Páginas, registos e ficheiros apagados. Os ficheiros saem sozinhos ao fim de {{ trashDays }} dias; as páginas e os registos ficam aqui até alguém os apagar de vez.
                 </p>
             </div>
             <div v-if="canEdit" role="group" aria-label="Mostrar" class="flex rounded-ui bg-hover p-0.5 max-md:w-full">
@@ -195,6 +195,7 @@ const canManage = computed(() => can(siteId.value, 'manage'));
 const filter = ref('');
 const items = ref([]);
 const total = ref(0);
+const trashDays = ref(30);
 const counts = reactive({ page: 0, entry: 0, media: 0 });
 const loading = ref(false);
 const loadError = ref(null);
@@ -314,6 +315,7 @@ async function load() {
         }
         items.value = result.data;
         total.value = result.meta?.total ?? result.data.length;
+        trashDays.value = result.meta?.media_trash_days ?? trashDays.value;
         Object.assign(counts, { page: 0, entry: 0, media: 0 }, result.meta?.counts ?? {});
     } catch (e) {
         if (current === request) {
