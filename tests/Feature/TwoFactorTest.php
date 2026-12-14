@@ -55,6 +55,8 @@ class TwoFactorTest extends TestCase
         $ana = $this->ana();
         Sanctum::actingAs($ana);
 
+        $this->postJson('/api/admin/me/two-factor/confirm', ['code' => '123456'])
+            ->assertJsonValidationErrors(['code' => 'Comece por carregar em «Ligar», em A minha conta.']);
         $this->postJson('/api/admin/me/two-factor')->assertJsonValidationErrors(['current_password' => 'Escreva a sua palavra-passe atual.']);
         $this->postJson('/api/admin/me/two-factor', ['current_password' => 'errada'])
             ->assertJsonValidationErrors(['current_password' => 'A palavra-passe atual não está certa.']);
@@ -147,7 +149,8 @@ class TwoFactorTest extends TestCase
         $ana = $this->ana();
         $this->withTwoFactor($ana);
 
-        $this->login(['recovery_code' => ' AAAAA-11111 '])->assertOk()->assertJsonPath('user.recovery_codes_left', 1);
+        // Capitals, spaces and the hyphen do not matter.
+        $this->login(['recovery_code' => ' AAAAA11111 '])->assertOk()->assertJsonPath('user.recovery_codes_left', 1);
         $this->login(['recovery_code' => 'aaaaa-11111'])
             ->assertJsonValidationErrors(['recovery_code' => 'O código de recuperação não está certo ou já foi usado.']);
 

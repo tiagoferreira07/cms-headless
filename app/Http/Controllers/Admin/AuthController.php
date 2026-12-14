@@ -10,11 +10,13 @@ use App\Support\PasswordRules;
 use App\Support\TwoFactor;
 use Closure;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -64,22 +66,14 @@ class AuthController extends Controller
                 return response()->json(['two_factor' => true]);
             }
 
-            // Only wrong codes after the right password count, so a stranger cannot lock anyone out.
-            $limiterKey = "two-factor:{$user->id}";
-            if (RateLimiter::tooManyAttempts($limiterKey, self::WRONG_CODES_ALLOWED)) {
-                throw new ThrottleRequestsException(headers: ['Retry-After' => RateLimiter::availableIn($limiterKey)]);
-            }
-
             $usesRecoveryCode = filled($recoveryCode);
-            if ($usesRecoveryCode ? ! $twoFactor->useRecoveryCode($user, $recoveryCode) : ! $twoFactor->verifyCode($user, $code)) {
-                RateLimiter::hit($limiterKey, self::WRONG_CODES_DECAY_SECONDS);
+            if (! $this->checkSecondStep($user, $twoFactor, $usesRecoveryCode ? $recoveryCode : $code, $usesRecoveryCode)) {
                 $activity->recordForInstall(null, 'auth.failed', changes: ['email' => mb_substr($credentials['email'], 0, 255), 'reason' => 'two_factor']);
 
                 throw ValidationException::withMessages($usesRecoveryCode
                     ? ['recovery_code' => 'O código de recuperação não está certo ou já foi usado.']
                     : ['code' => 'O código não está certo ou já foi usado. Confirme que a hora do telemóvel está certa.']);
             }
-            RateLimiter::clear($limiterKey);
             $signedInWith = ['two_factor' => $usesRecoveryCode ? 'recovery' : 'code'];
         }
 
@@ -101,6 +95,34 @@ class AuthController extends Controller
             'expires_at' => $token->accessToken->expires_at,
             'user' => new AccountResource($user),
         ]);
+    }
+
+    /**
+     * Whether the code from the app (or the recovery code) is right. Only wrong codes after the right password count,
+     * so a stranger cannot lock anyone out: after WRONG_CODES_ALLOWED of them, 429 until the time is up.
+     * One code at a time per account, under a lock, so requests sent together cannot all get past the limit.
+     *
+     * @throws ThrottleRequestsException
+     */
+    private function checkSecondStep(User $user, TwoFactor $twoFactor, #[\SensitiveParameter] string $code, bool $isRecoveryCode): bool
+    {
+        $limiterKey = "two-factor:{$user->id}";
+
+        try {
+            return Cache::lock("two-factor-login:{$user->id}", 10)->block(5, function () use ($limiterKey, $user, $twoFactor, $code, $isRecoveryCode): bool {
+                if (RateLimiter::tooManyAttempts($limiterKey, self::WRONG_CODES_ALLOWED)) {
+                    throw new ThrottleRequestsException(headers: ['Retry-After' => RateLimiter::availableIn($limiterKey)]);
+                }
+
+                $isRight = $isRecoveryCode ? $twoFactor->useRecoveryCode($user, $code) : $twoFactor->verifyCode($user, $code);
+                $isRight ? RateLimiter::clear($limiterKey) : RateLimiter::hit($limiterKey, self::WRONG_CODES_DECAY_SECONDS);
+
+                return $isRight;
+            });
+        } catch (LockTimeoutException) {
+            // Many requests for the same account at once: the others wait their turn, these try again later.
+            throw new ThrottleRequestsException(headers: ['Retry-After' => 5]);
+        }
     }
 
     public function me(Request $request): JsonResponse

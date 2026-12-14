@@ -185,7 +185,7 @@ const { data, meta } = await res.json();
 
 ## API de administração (`/api/admin`)
 
-É a API que o painel usa. Começa com `POST /api/admin/login` (`email`, `password`), que devolve um token Sanctum válido por 7 dias. Os pedidos seguintes levam `Authorization: Bearer <token>`.
+É a API que o painel usa. Começa com `POST /api/admin/login` (`email`, `password`), que devolve um token Sanctum válido por 7 dias. Os pedidos seguintes levam `Authorization: Bearer <token>`. Se a conta tiver a verificação em dois passos ligada, a primeira resposta é só `{"two_factor": true}`: repete-se o pedido com `code` (os 6 algarismos da aplicação) ou `recovery_code`.
 
 ```
 GET  me · PATCH me (a minha conta) · POST logout

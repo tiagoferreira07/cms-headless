@@ -34,11 +34,11 @@ final class TwoFactor
     public function start(User $user, string $issuer): array
     {
         $secret = $this->google2fa->generateSecretKey(32);
-        $user->forceFill([
+        $this->locked($user, fn () => $user->forceFill([
             'two_factor_secret' => $secret,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
-        ])->save();
+        ])->save());
 
         $url = $this->google2fa->getQRCodeUrl($issuer, $user->email, $secret);
         $svg = (new Writer(new ImageRenderer(new RendererStyle(192, 1), new SvgImageBackEnd)))->writeString($url);
@@ -63,7 +63,7 @@ final class TwoFactor
         }
 
         $codes = $this->newRecoveryCodes();
-        $user->forceFill(['two_factor_recovery_codes' => $codes, 'two_factor_confirmed_at' => now()])->save();
+        $this->locked($user, fn () => $user->forceFill(['two_factor_recovery_codes' => $codes, 'two_factor_confirmed_at' => now()])->save());
 
         return $codes;
     }
@@ -85,16 +85,17 @@ final class TwoFactor
     }
 
     /**
-     * Uses up one recovery code. Whether it was one of the user's codes (capitals and spaces do not matter).
-     * Under a lock, reading the codes again: two requests at the same time with the same code cannot both pass.
+     * Uses up one recovery code. Whether it was one of the user's codes (capitals, spaces and the hyphen do not
+     * matter). Under the user's lock, reading the codes again: two requests at the same time with the same code
+     * cannot both pass, and new codes made meanwhile are not overwritten with the old ones.
      */
     public function useRecoveryCode(User $user, #[\SensitiveParameter] string $code): bool
     {
-        $code = Str::lower(preg_replace('/\s+/', '', $code));
+        $code = self::normalise($code);
 
-        return Cache::lock("two-factor-recovery:{$user->id}", 10)->block(5, function () use ($user, $code): bool {
+        return $this->locked($user, function () use ($user, $code): bool {
             $codes = collect($user->newQuery()->findOrFail($user->getKey())->two_factor_recovery_codes ?? []);
-            $match = $codes->first(fn (string $known): bool => hash_equals($known, $code));
+            $match = $codes->first(fn (string $known): bool => hash_equals(self::normalise($known), $code));
             if ($match === null) {
                 return false;
             }
@@ -113,7 +114,7 @@ final class TwoFactor
     public function regenerateRecoveryCodes(User $user): array
     {
         $codes = $this->newRecoveryCodes();
-        $user->forceFill(['two_factor_recovery_codes' => $codes])->save();
+        $this->locked($user, fn () => $user->forceFill(['two_factor_recovery_codes' => $codes])->save());
 
         return $codes;
     }
@@ -121,11 +122,29 @@ final class TwoFactor
     /** Turns two-step verification off and forgets the secret and the codes. */
     public function disable(User $user): void
     {
-        $user->forceFill([
+        $this->locked($user, fn () => $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
-        ])->save();
+        ])->save());
+    }
+
+    /**
+     * Every change to a user's secret or recovery codes runs under the same lock as useRecoveryCode().
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    private function locked(User $user, callable $callback): mixed
+    {
+        return Cache::lock("two-factor-recovery:{$user->id}", 10)->block(5, $callback);
+    }
+
+    private static function normalise(#[\SensitiveParameter] string $code): string
+    {
+        return Str::lower(preg_replace('/[\s-]+/', '', $code));
     }
 
     /** @return list<string> */

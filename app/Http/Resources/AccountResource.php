@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Attributes\PreserveKeys;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
@@ -11,6 +12,7 @@ use Illuminate\Support\Collection;
  * "two_factor" says whether two-step verification is on, and "recovery_codes_left" how many recovery codes are
  * still unused (0 when it is off). Never the password, the secret or the codes themselves.
  */
+#[PreserveKeys]
 class AccountResource extends JsonResource
 {
     /**
