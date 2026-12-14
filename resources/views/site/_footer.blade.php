@@ -56,7 +56,7 @@
                             <a href="{{ $cta['button']['url'] }}" class="inline-flex h-12 items-center justify-center rounded-button bg-(--ft-btn-bg) px-[22px] font-medium text-(--ft-btn-fg) hover:opacity-85">{{ $cta['button']['label'] }}</a>
                         @endif
                         @if ($ctaEmail)
-                            <a href="mailto:{{ $ctaEmail }}" class="text-xl break-all text-(--ft-fg) underline decoration-1 underline-offset-[5px] hover:decoration-2">{{ $ctaEmail }}</a>
+                            <a href="mailto:{{ $ctaEmail }}" class="inline-flex min-h-11 items-center text-xl break-all text-(--ft-fg) underline decoration-1 underline-offset-[5px] hover:decoration-2">{{ $ctaEmail }}</a>
                         @endif
                     </div>
                 </div>

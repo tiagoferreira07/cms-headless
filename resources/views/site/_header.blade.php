@@ -29,7 +29,7 @@
         <div class="site-container flex min-h-10 flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-2 text-center">
             <p>{{ $announcement['text'] }}</p>
             @if ($announcement['link'])
-                <a href="{{ $announcement['link']['url'] }}" class="font-medium underline decoration-1 underline-offset-[3px] hover:decoration-2">{{ $announcement['link']['label'] }}</a>
+                <a href="{{ $announcement['link']['url'] }}" class="relative font-medium underline decoration-1 underline-offset-[3px] before:absolute before:-inset-x-2 before:-inset-y-3 hover:decoration-2">{{ $announcement['link']['label'] }}</a>
             @endif
         </div>
     </div>
@@ -50,7 +50,7 @@
                 @include('site._logo', ['size' => 'large', 'class' => 'lg:justify-self-center'])
                 <div class="flex items-center justify-end gap-2">
                     @if ($button)
-                        <a href="{{ $button['url'] }}" @class([$barButtonClass, 'hidden lg:inline-flex' => $hasMenu])>{{ $button['label'] }}</a>
+                        <a href="{{ $button['url'] }}" @class([$barButtonClass, 'max-lg:hidden' => $hasMenu])>{{ $button['label'] }}</a>
                     @elseif ($settings['email'])
                         <a href="mailto:{{ $settings['email'] }}" class="hidden min-h-11 items-center text-sm break-all text-(--hd-muted) hover:text-(--hd-fg) lg:inline-flex">{{ $settings['email'] }}</a>
                     @endif
@@ -141,7 +141,7 @@
                     @include('site._header-menu', ['ulClass' => 'lg:flex lg:flex-wrap lg:items-center lg:gap-x-7'])
                 @endif
                 @if ($button)
-                    <a href="{{ $button['url'] }}" @class([$barButtonClass, 'hidden lg:inline-flex' => $hasMenu])>{{ $button['label'] }}</a>
+                    <a href="{{ $button['url'] }}" @class([$barButtonClass, 'max-lg:hidden' => $hasMenu])>{{ $button['label'] }}</a>
                 @endif
             </div>
         </div>

@@ -99,6 +99,15 @@
     background: rgb(0 0 0 / calc(var(--overlay, 0.3) + 0.08));
 }
 
+/* Under a transparent header the top gets darker too, so its white text stays readable on a light photo (AA). */
+:root:has([data-site-header][data-transparent]) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow-shade::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--header-h) + 5rem);
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent);
+    content: '';
+}
+
 .slideshow-controls {
     position: absolute;
     right: 0;

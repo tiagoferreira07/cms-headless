@@ -88,6 +88,11 @@
         margin-top: calc(-1 * var(--header-h));
     }
 
+    /* Behind the header, "Ecrã inteiro" fills the screen under the announcement bar. */
+    :root:has([data-site-header][data-overlay]) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow {
+        --slideshow-offset: var(--announcement-h);
+    }
+
     :root:has([data-cms-blocks] > [data-block-type='slideshow']:first-child) [data-site-header][data-transparent]:not([data-scrolled], [data-menu-open]) {
         --hd-fg: #ffffff;
         --hd-muted: rgb(255 255 255 / 0.82);
@@ -125,6 +130,10 @@
      */
     :root:has([data-site-header][data-nav-mode='overlay']) [data-cms-blocks] > [data-block-type='slideshow']:first-child {
         margin-top: 0;
+    }
+
+    :root:has([data-site-header][data-nav-mode='overlay']) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow {
+        --slideshow-offset: calc(var(--announcement-h) + var(--header-h));
     }
 
     :root:has([data-cms-blocks] > [data-block-type='slideshow']:first-child) [data-site-header][data-transparent][data-nav-mode='overlay']:not([data-scrolled], [data-menu-open]) {
