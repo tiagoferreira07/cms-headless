@@ -163,6 +163,7 @@ class DemoContentSeeder extends Seeder
     /**
      * Five published pages (Início, Serviços, Trabalhos, Sobre, Contactos) and a published sub-page of Serviços,
      * a sub-page scheduled for next week and a draft. Together they use every block at least once.
+     * Início opens with a slideshow of three photos (there is no demo video: it would be a big binary in the repository).
      *
      * @return array<string, Page>
      */
@@ -171,13 +172,30 @@ class DemoContentSeeder extends Seeder
         $pages = [];
 
         $pages['inicio'] = $this->page($site, $author, 'Início', '', [
-            ['type' => 'hero', 'data' => [
-                'eyebrow' => 'Estúdio de design no Porto',
-                'title' => 'Marcas e sites para negócios que fazem as coisas bem',
-                'subtitle' => 'Trabalhamos com padarias, quintas, clubes e restaurantes que querem uma presença online à altura do que fazem. Do primeiro esboço ao dia do lançamento, com a mesma equipa.',
-                'image' => $this->images['estudio'],
-                'button_label' => 'Ver trabalhos',
-                'button_url' => '/trabalhos',
+            ['type' => 'slideshow', 'data' => [
+                'slides' => [
+                    ['kind' => 'Fotografia', 'image' => $this->images['estudio'], 'align' => 'Esquerda',
+                        'eyebrow' => 'Estúdio de design no Porto',
+                        'title' => 'Marcas e sites para negócios que fazem as coisas bem',
+                        'text' => 'Do primeiro esboço ao dia do lançamento, com a mesma equipa.',
+                        'button_label' => 'Ver trabalhos', 'button_url' => '/trabalhos',
+                        'button2_label' => 'Falar connosco', 'button2_url' => '/contactos'],
+                    ['kind' => 'Fotografia', 'image' => $this->images['quinta'], 'align' => 'Esquerda',
+                        'eyebrow' => 'Trabalho recente · Identidade',
+                        'title' => 'Rótulos à altura do vinho de uma quinta do Douro',
+                        'text' => 'Identidade, rótulos e site da Quinta do Vale Escuro.',
+                        'button_label' => 'Ver o projeto', 'button_url' => '/trabalhos'],
+                    ['kind' => 'Fotografia', 'image' => $this->images['mesa'], 'align' => 'Centro',
+                        'eyebrow' => 'Trabalho recente · App',
+                        'title' => 'Reservas de restaurante em três toques',
+                        'text' => 'A Mesa Já liga os restaurantes do Porto a quem quer jantar fora hoje.',
+                        'button_label' => 'Ver o projeto', 'button_url' => '/trabalhos',
+                        'button2_label' => 'Todos os trabalhos', 'button2_url' => '/trabalhos'],
+                ],
+                'height' => 'Ecrã inteiro',
+                'autoplay' => true,
+                'interval' => 6,
+                'overlay' => 40,
             ]],
             ['type' => 'cards', 'data' => [
                 'title' => 'O que fazemos',
@@ -208,7 +226,7 @@ class DemoContentSeeder extends Seeder
             ['type' => 'cta', 'data' => [
                 'title' => 'Tem um projeto em mente?',
                 'text' => 'Conte-nos a ideia num email curto. Respondemos em dois dias úteis.',
-                'button_label' => 'Marcar uma conversa',
+                'button_label' => 'Pedir orçamento',
                 'button_url' => '/contactos',
                 'style' => 'escuro',
             ]],
@@ -385,10 +403,23 @@ class DemoContentSeeder extends Seeder
         ]]);
     }
 
-    /** Identity, contacts, social networks and default SEO. Logo, icon and colors stay empty: the design's own apply. */
+    /**
+     * Identity, contacts, social networks, default SEO, and the header and footer of the "Aparência" screen.
+     * Logo, icon and colors stay empty: the design's own apply. The header is the classic one, fixed and transparent
+     * over the slideshow, without a button; the footer is in columns. Its call to action shows in the "grande" footer.
+     */
     private function siteSettings(Site $site): void
     {
         $this->settings->update($site, [
+            'header_layout' => 'classico',
+            'header_sticky' => true,
+            'header_transparent' => true,
+            'header_button' => false,
+            'footer_layout' => 'colunas',
+            'footer_cta_title' => 'Tem um projeto em mente?',
+            'footer_cta_text' => 'Conte-nos a ideia num email curto. Respondemos em dois dias úteis.',
+            'footer_cta_button_label' => 'Pedir orçamento',
+            'footer_cta_button_url' => '/contactos',
             'tagline' => 'Estúdio de design e desenvolvimento no Porto.',
             'email' => $this->email($site),
             'phone' => '+351 222 000 000',

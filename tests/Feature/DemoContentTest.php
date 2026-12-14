@@ -7,8 +7,11 @@ use App\Models\ApiKey;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Site;
+use App\Support\Appearance;
+use App\Support\SiteContent;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -69,10 +72,26 @@ class DemoContentTest extends TestCase
         $this->assertTrue($this->site->media()->whereKey($settings['seo_image'])->exists());
     }
 
+    public function test_the_header_is_the_classic_one_without_a_button_and_the_footer_has_columns_and_a_call_to_action(): void
+    {
+        $appearance = Appearance::from(app(SiteContent::class)->settings($this->site));
+
+        $this->assertSame(
+            ['layout' => 'classico', 'sticky' => true, 'transparent' => true, 'button' => null],
+            Arr::only($appearance['header'], ['layout', 'sticky', 'transparent', 'button']),
+        );
+        $this->assertSame('colunas', $appearance['footer']['layout']);
+        $this->assertSame([
+            'title' => 'Tem um projeto em mente?',
+            'text' => 'Conte-nos a ideia num email curto. Respondemos em dois dias úteis.',
+            'button' => ['label' => 'Pedir orçamento', 'url' => '/contactos'],
+        ], $appearance['footer']['cta']);
+    }
+
     public function test_a_visitor_can_go_through_every_published_page_and_the_sitemap(): void
     {
         $published = $this->site->pages()->published()->get();
-        $hero = Media::find($this->site->pages()->firstWhere('path', '/')->blocks[0]['data']['image']);
+        $cover = Media::find($this->site->pages()->firstWhere('path', '/')->blocks[0]['data']['slides'][0]['image']);
 
         foreach ($published as $page) {
             $this->get($page->path)->assertOk()
@@ -81,7 +100,7 @@ class DemoContentTest extends TestCase
                 ->assertDontSee(url('/servicos/formacao'))
                 ->assertSee('ola@oficinanorte.example');
         }
-        $this->get('/')->assertSee($hero->url())->assertSee('Encomendas de pão feitas na véspera');
+        $this->get('/')->assertSee($cover->url())->assertSee('Encomendas de pão feitas na véspera');
         $this->get('/trabalhos')->assertSee('Identidade para um festival de música à beira-rio');
         $this->get('/contactos')->assertSee('action="'.route('forms.contact').'"', false);
         $this->get('/recrutamento')->assertNotFound();
@@ -101,8 +120,11 @@ class DemoContentTest extends TestCase
         // Encoded like real clients send it: the test client would cut a bare trailing "/" from the URL.
         $this->withToken($key)->getJson('/api/v1/pages?'.http_build_query(['path' => '/']))->assertOk()
             ->assertJsonPath('data.title', 'Início')
-            ->assertJsonPath('data.blocks.0.type', 'hero')
-            ->assertJsonPath('data.blocks.0.data.image.mime_type', 'image/png');
+            ->assertJsonPath('data.blocks.0.type', 'slideshow')
+            ->assertJsonCount(3, 'data.blocks.0.data.slides')
+            ->assertJsonPath('data.blocks.0.data.slides.0.title', 'Marcas e sites para negócios que fazem as coisas bem')
+            ->assertJsonPath('data.blocks.0.data.slides.0.button2_url', '/contactos')
+            ->assertJsonPath('data.blocks.0.data.slides.0.image.mime_type', 'image/png');
 
         $this->withToken($key)->getJson('/api/v1/menus/topo')->assertOk()
             ->assertJsonPath('data.items.0.label', 'Serviços')
