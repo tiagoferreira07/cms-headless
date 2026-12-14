@@ -48,7 +48,7 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 
 | Tabela | Para que serve | Colunas |
 | --- | --- | --- |
-| pages | Páginas do site, em árvore | id (uuid), site\_id, parent\_id, title, slug, path (único por site), template, status (draft, published, archived), blocks (JSON), seo (JSON: título, descrição, imagem, noindex), sort\_order, published\_at, created\_by, updated\_by, timestamps, deleted\_at |
+| pages | Páginas do site, em árvore | id (uuid), site\_id, parent\_id, title, slug, path (único por site), template, status (draft, published, archived), blocks (JSON), seo (JSON: título, descrição, imagem, noindex), draft (JSON: as alterações por publicar de uma página visível, ou nulo; PR 18), sort\_order, published\_at, created\_by, updated\_by, timestamps, deleted\_at |
 | page\_revisions | Histórico e reposição de páginas | page\_id, status, title, blocks, seo, user\_id, created\_at |
 | menus | Menus do site (topo, rodapé) | site\_id, handle (único por site), name |
 | menu\_items | Ligações de cada menu, com submenus | menu\_id, parent\_id, label, type (page, entry, url), page\_id, entry\_id, url, open\_in\_new\_tab, sort\_order |

@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * blocks: ordered list of {id, type, data, hidden}; see App\Blocks\BlockRegistry.
  * seo:    {title, description, image, noindex}
+ * draft:  while the page is live, what "Gravar" kept and the site does not show yet: {title, template, blocks, seo,
+ *         saved_at, saved_by}, or null. "Publicar" moves it into the columns above (App\Actions\SavePage).
  */
 class Page extends Model
 {
@@ -24,9 +26,12 @@ class Page extends Model
 
     public const STATUSES = ['draft', 'published', 'archived'];
 
+    /** The fields that wait in the draft while the page is live. The address and the place in the tree do not. */
+    public const DRAFT_FIELDS = ['title', 'template', 'blocks', 'seo'];
+
     protected $fillable = ['title', 'slug', 'template', 'status', 'blocks', 'seo', 'sort_order', 'published_at'];
 
-    protected $hidden = ['published_event_at'];
+    protected $hidden = ['published_event_at', 'draft'];
 
     protected $attributes = ['status' => 'draft', 'template' => 'default', 'slug' => '', 'blocks' => '[]', 'seo' => '{}'];
 
@@ -35,6 +40,7 @@ class Page extends Model
         return [
             'blocks' => 'array',
             'seo' => 'array',
+            'draft' => 'array',
             'sort_order' => 'integer',
             'published_at' => 'datetime',
             'published_event_at' => 'datetime',
@@ -67,6 +73,37 @@ class Page extends Model
         $query->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
+    }
+
+    /**
+     * Title, template, blocks and SEO as the site shows them.
+     *
+     * @return array{title: string, template: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>}
+     */
+    public function liveContent(): array
+    {
+        return ['title' => $this->title, 'template' => $this->template, 'blocks' => $this->blocks ?? [], 'seo' => $this->seo ?? []];
+    }
+
+    /**
+     * Title, template, blocks and SEO as the editor shows them: the draft's, when there is one.
+     *
+     * @return array{title: string, template: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>}
+     */
+    public function workingContent(): array
+    {
+        return array_replace($this->liveContent(), array_intersect_key($this->draft ?? [], array_flip(self::DRAFT_FIELDS)));
+    }
+
+    /** A copy of the page with the draft in place, for the signed preview. Never saved. */
+    public function withDraftApplied(): static
+    {
+        $copy = clone $this;
+        if ($this->draft !== null) {
+            $copy->forceFill($this->workingContent());
+        }
+
+        return $copy;
     }
 
     public function isLive(): bool

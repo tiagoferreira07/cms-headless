@@ -11,6 +11,8 @@ const ACTIONS = {
     'page.created': ['criou a página', 'Página criada'],
     'page.updated': ['alterou a página', 'Página alterada'],
     'page.published': ['publicou a página', 'Página publicada'],
+    'page.draft_saved': ['gravou alterações por publicar na página', 'Alterações por publicar gravadas na página'],
+    'page.draft_discarded': ['descartou as alterações por publicar da página', 'Alterações por publicar descartadas na página'],
     'page.unpublished': ['despublicou a página', 'Página despublicada'],
     'page.deleted': ['apagou a página', 'Página apagada'],
     'page.restored': ['repôs a página', 'Página reposta'],

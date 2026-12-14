@@ -11,12 +11,14 @@ use Illuminate\Support\Facades\URL;
 /**
  * A whole page, for the page editor: the fields of the list, plus blocks, SEO, authors and dates, a signed
  * preview link (valid for 30 minutes, for this page only) and the public address while the page is live.
+ * "draft": what "Gravar" kept on a live page and the site does not show yet ({title, template, blocks, seo,
+ * saved_at, saved_by}), or null; the editor opens it in place of the published fields.
  */
 #[PreserveKeys]
 class PageResource extends JsonResource
 {
     /**
-     * @return array{id: string, site_id: string, parent_id: ?string, title: string, slug: string, path: string, template: string, status: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>, sort_order: int, published_at: ?Carbon, created_by: ?int, updated_by: ?int, created_at: ?Carbon, updated_at: ?Carbon, deleted_at: ?Carbon, preview_url: string, url: ?string}
+     * @return array{id: string, site_id: string, parent_id: ?string, title: string, slug: string, path: string, template: string, status: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>, draft: ?array{title: string, template: string, blocks: list<array<string, mixed>>, seo: array<string, mixed>, saved_at: string, saved_by: ?int}, sort_order: int, published_at: ?Carbon, created_by: ?int, updated_by: ?int, created_at: ?Carbon, updated_at: ?Carbon, deleted_at: ?Carbon, preview_url: string, url: ?string}
      */
     public function toArray(Request $request): array
     {
@@ -31,6 +33,7 @@ class PageResource extends JsonResource
             'status' => $this->status,
             'blocks' => $this->blocks,
             'seo' => $this->seo,
+            'draft' => $this->draft,
             'sort_order' => $this->sort_order,
             'published_at' => $this->published_at,
             'created_by' => $this->created_by,

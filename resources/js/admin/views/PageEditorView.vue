@@ -76,6 +76,15 @@
             </template>
         </div>
 
+        <div v-if="page?.draft && live" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-subtle px-4 py-2 text-[13px]" role="status">
+            <Icon name="history" :size="15" class="text-accent" />
+            <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">
+                Alterações gravadas {{ page.draft.saved_at ? `às ${formatTime(page.draft.saved_at)}` : '' }}, ainda por publicar. O site mostra a versão publicada até carregar em
+                «{{ publishLabel }}».
+            </span>
+            <button v-if="canEdit" type="button" class="btn btn-ghost h-7" :disabled="busy" @click="discardServerDraft">Descartar alterações</button>
+        </div>
+
         <div v-if="localDraft" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-notice-line bg-notice px-4 py-2 text-[13px]">
             <Icon name="clock" :size="15" class="text-warn" />
             <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">Este navegador tem alterações a esta página que não foram gravadas ({{ formatDate(localDraft.at) }}).</span>
@@ -323,7 +332,9 @@ import BlockCatalog from '../page-builder/BlockCatalog.vue';
 import { createEditor } from '../page-builder/editorState';
 import {
     deletePage,
+    discardPageDraft,
     duplicatePage,
+    editablePage,
     getPage,
     isLive,
     isScheduled,
@@ -597,6 +608,35 @@ watch(
     },
 );
 
+/** The time of day of a date, "14:05", for the draft's notice (with the day too when it is not today). */
+function formatTime(value) {
+    const date = new Date(value);
+    const today = new Date().toDateString() === date.toDateString();
+    return new Intl.DateTimeFormat('pt-PT', today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+/** Forgets the changes kept by "Gravar" on this live page; the editor shows the published page again. */
+async function discardServerDraft() {
+    const lost = editor.dirty.value ? ' As alterações por gravar também se perdem.' : '';
+    if (!window.confirm(`Descartar as alterações por publicar? A página volta a ser a que o site mostra.${lost}`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        const fresh = await discardPageDraft(siteId.value, pageId.value);
+        editor.load({ ...fresh, preview_url: page.value.preview_url });
+        localStorage.removeItem(draftKey.value);
+        localDraft.value = null;
+        validation.value = null;
+        notify('Alterações descartadas.');
+        render();
+    } catch (error) {
+        notify(error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
 function recoverDraft() {
     const draft = localDraft.value.page;
     editor.state.past.push(JSON.parse(JSON.stringify(editor.snapshot())));
@@ -609,9 +649,19 @@ function discardDraft() {
     localDraft.value = null;
 }
 
-/** Status, address and dates as the server stored them. Leaves the draft (title, blocks, SEO) alone. */
+/**
+ * Status, address, dates and the server's draft as the server stored them. Leaves the editor's title, blocks and
+ * SEO alone.
+ */
 function applySaved(saved) {
-    Object.assign(editor.state.page, { status: saved.status, path: saved.path, published_at: saved.published_at, url: saved.url, updated_at: saved.updated_at });
+    Object.assign(editor.state.page, {
+        status: saved.status,
+        path: saved.path,
+        published_at: saved.published_at,
+        url: saved.url,
+        updated_at: saved.updated_at,
+        draft: saved.draft,
+    });
     now.value = new Date();
 }
 
@@ -626,7 +676,8 @@ async function save(extra = {}) {
         localStorage.removeItem(draftKey.value);
         savedAt.value = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(new Date());
         if (extra.status !== 'published') {
-            notify('Página gravada.');
+            // On a live page "Gravar" keeps the changes aside: the site changes with "Publicar alterações".
+            notify(saved.draft ? 'Alterações gravadas. O site só muda quando carregar em «Publicar alterações».' : 'Página gravada.', 'ok', saved.draft ? 6000 : 4000);
         } else {
             notify(isScheduled(saved) ? `Publicação agendada para ${formatLong(saved.published_at)}.` : 'Página publicada.');
         }
@@ -730,7 +781,7 @@ async function openRevisions() {
 
 async function restore(revision) {
     const lost = editor.dirty.value ? ' As alterações por gravar perdem-se.' : '';
-    const online = live.value ? ' A página está publicada: o site muda já.' : '';
+    const online = live.value ? ' A página está publicada: a versão fica por publicar até carregar em «Publicar alterações».' : '';
     if (!window.confirm(`Repor a versão de ${formatDate(revision.created_at)}?${lost}${online} A versão atual fica no histórico.`)) {
         return;
     }
@@ -738,7 +789,7 @@ async function restore(revision) {
     try {
         const restored = await restorePageRevision(siteId.value, pageId.value, revision.id);
         // Keep the open preview link, so the iframe does not reload.
-        editor.load({ ...restored, preview_url: page.value.preview_url });
+        editor.load({ ...editablePage(restored), preview_url: page.value.preview_url });
         localStorage.removeItem(draftKey.value);
         localDraft.value = null;
         validation.value = null;
@@ -850,7 +901,7 @@ async function open(id) {
         }
         catalog.value = blocks;
         allPages.value = pages;
-        editor.load(loaded);
+        editor.load(editablePage(loaded));
         const stored = canEdit.value ? JSON.parse(localStorage.getItem(draftKey.value) ?? 'null') : null;
         if (stored && (!loaded.updated_at || stored.at > loaded.updated_at)) {
             localDraft.value = stored;

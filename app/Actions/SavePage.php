@@ -20,6 +20,11 @@ use Illuminate\Validation\ValidationException;
  * Creates or updates a page: validates its fields, blocks and SEO, builds its path from its parent,
  * keeps the paths of its sub-pages in step, records a revision and sends the page webhooks.
  * The admin API, the demo seeder and the tests all save pages through here.
+ *
+ * A page that is live keeps what the site shows: a save that sends neither "status" nor "published_at" ("Gravar"
+ * in the editor) puts the title, template, blocks and SEO in the page's draft, and the site goes on showing the
+ * published ones. A save with a status ("Publicar", "Despublicar", "Arquivar", a schedule) moves the draft, with what
+ * it sends on top, into the page. The address, the parent and the order apply at once, as before.
  */
 final class SavePage
 {
@@ -72,20 +77,32 @@ final class SavePage
         $path = $this->pathFor($site, $page, $parent, $slug);
 
         $wasLive = $page->exists && $page->isLive();
+        $toDraft = $wasLive && ! array_key_exists('status', $valid) && ! array_key_exists('published_at', $valid);
 
-        return DB::transaction(function () use ($site, $page, $valid, $blocks, $parent, $slug, $path, $user, $wasLive) {
+        $content = array_intersect_key($valid, array_flip(['title', 'template']));
+        if ($blocks !== null) {
+            $content['blocks'] = $blocks;
+        }
+        if (array_key_exists('seo', $valid)) {
+            $content['seo'] = $this->cleanSeo($valid['seo']);
+        }
+
+        return DB::transaction(function () use ($site, $page, $valid, $content, $parent, $slug, $path, $user, $wasLive, $toDraft) {
             $isNew = ! $page->exists;
             $oldPath = $page->path;
+            $hadDraft = $page->draft !== null;
+            $before = $page->workingContent();
 
-            $page->fill(array_intersect_key($valid, array_flip(['title', 'template', 'status', 'published_at', 'sort_order'])));
+            $page->fill(array_intersect_key($valid, array_flip(['status', 'published_at', 'sort_order'])));
             $page->parent_id = $parent?->id;
             $page->slug = $slug;
             $page->path = $path;
-            if ($blocks !== null) {
-                $page->blocks = $blocks;
-            }
-            if (array_key_exists('seo', $valid)) {
-                $page->seo = $this->cleanSeo($valid['seo']);
+            if ($toDraft) {
+                $this->keepInDraft($page, $content, $user);
+            } else {
+                // The draft (if any) with what this save sends on top becomes the page.
+                $page->forceFill(array_replace($page->workingContent(), $content));
+                $page->draft = null;
             }
             if ($page->status === 'published' && ! $page->published_at) {
                 $page->published_at = now();
@@ -94,29 +111,61 @@ final class SavePage
             $page->updated_by = $user?->id;
             $page->save();
             $changes = $this->activity->changedFields($page);
+            $liveChanged = $isNew || array_diff($changes['fields'] ?? [], ['draft']) !== [];
 
             if (! $isNew && $oldPath !== $path) {
                 $this->movePaths($page);
             }
 
+            // The version as the editor now shows it: the draft's, marked "draft", while there is one.
+            $working = $page->workingContent();
             $page->revisions()->create([
-                'status' => $page->status, 'title' => $page->title, 'blocks' => $page->blocks, 'seo' => $page->seo, 'user_id' => $user?->id,
+                'status' => $page->draft !== null ? 'draft' : $page->status,
+                'title' => $working['title'], 'blocks' => $working['blocks'], 'seo' => $working['seo'], 'user_id' => $user?->id,
             ]);
             $this->pruneRevisions($page);
 
-            $this->events->page($isNew ? 'page.created' : 'page.updated', $page);
-            $this->events->pageVisibility($page, $wasLive);
+            // A save that only changed the draft of a live page changes nothing on the site: no webhook.
+            if (! $toDraft || $liveChanged) {
+                $this->events->page($isNew ? 'page.created' : 'page.updated', $page);
+                $this->events->pageVisibility($page, $wasLive);
+            }
 
             $action = match (true) {
                 $isNew => 'page.created',
                 ! $wasLive && $page->isLive() => 'page.published',
                 $wasLive && ! $page->isLive() => 'page.unpublished',
+                $hadDraft && ! $toDraft && $page->isLive() => 'page.published',
+                $toDraft && ! $liveChanged => 'page.draft_saved',
                 default => 'page.updated',
             };
-            $this->activity->record($site, $user, $action, $page, $isNew ? [] : $changes);
+            $draftFields = array_keys(array_filter($content, fn ($value, $field) => $before[$field] != $value, ARRAY_FILTER_USE_BOTH));
+            $this->activity->record($site, $user, $action, $page, match ($action) {
+                'page.created' => [],
+                'page.draft_saved' => ['fields' => $draftFields],
+                default => $changes,
+            });
 
             return $page->refresh();
         });
+    }
+
+    /**
+     * Puts what this save sends into the draft of a live page. A draft that ends up the same as what the site
+     * shows (every change undone) is dropped.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    private function keepInDraft(Page $page, array $content, ?User $user): void
+    {
+        if ($content === []) {
+            return;
+        }
+
+        $working = array_replace($page->workingContent(), $content);
+        $page->draft = $working == $page->liveContent()
+            ? null
+            : [...$working, 'saved_at' => now()->toIso8601String(), 'saved_by' => $user?->id];
     }
 
     /** Builds the page's full path and checks it is free, not reserved, and not inside the page itself. */

@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 class PageSummaryResource extends JsonResource
 {
     /**
-     * @return array{id: string, parent_id: ?string, title: string, slug: string, path: string, template: string, status: string, sort_order: int, published_at: ?Carbon, updated_at: ?Carbon}
+     * @return array{id: string, parent_id: ?string, title: string, slug: string, path: string, template: string, status: string, has_draft: bool, sort_order: int, published_at: ?Carbon, updated_at: ?Carbon}
      */
     public function toArray(Request $request): array
     {
@@ -24,6 +24,8 @@ class PageSummaryResource extends JsonResource
             'path' => $this->path,
             'template' => $this->template,
             'status' => $this->status,
+            // A live page with changes kept by "Gravar" that the site does not show yet.
+            'has_draft' => (bool) $this->has_draft,
             'sort_order' => $this->sort_order,
             'published_at' => $this->published_at,
             'updated_at' => $this->updated_at,

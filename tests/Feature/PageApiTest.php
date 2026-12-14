@@ -270,19 +270,23 @@ class PageApiTest extends TestCase
         Queue::assertPushed(SendWebhook::class, 1);
     }
 
-    public function test_restoring_an_older_version_of_a_live_page_puts_it_back_on_the_site(): void
+    public function test_restoring_an_older_version_of_a_live_page_waits_in_the_draft_until_it_is_published(): void
     {
         $this->actingAsRole(Role::EDITOR);
         $text = fn (string $body) => [['id' => 't1', 'type' => 'text', 'data' => ['body' => "<p>$body</p>"]]];
         $id = $this->postJson($this->url(), ['title' => 'Sobre', 'status' => 'published', 'blocks' => $text('Primeira versão')])
             ->assertCreated()->json('id');
-        $this->patchJson($this->url("/$id"), ['blocks' => $text('Segunda versão')])->assertOk();
+        $this->patchJson($this->url("/$id"), ['blocks' => $text('Segunda versão'), 'status' => 'published'])->assertOk();
         $this->get('/sobre')->assertSee('Segunda versão');
 
         $first = collect($this->getJson($this->url("/$id/revisions"))->assertOk()->json())
             ->firstWhere(fn (array $revision) => $revision['blocks'][0]['data']['body'] === '<p>Primeira versão</p>');
-        $this->postJson($this->url("/$id/revisions/{$first['id']}/restore"))->assertOk()->assertJsonPath('status', 'published');
+        $this->postJson($this->url("/$id/revisions/{$first['id']}/restore"))->assertOk()
+            ->assertJsonPath('status', 'published')
+            ->assertJsonPath('draft.blocks.0.data.body', '<p>Primeira versão</p>');
+        $this->get('/sobre')->assertOk()->assertSee('Segunda versão');
 
+        $this->patchJson($this->url("/$id"), ['status' => 'published'])->assertOk()->assertJsonPath('draft', null);
         $this->get('/sobre')->assertOk()->assertSee('Primeira versão')->assertDontSee('Segunda versão');
     }
 

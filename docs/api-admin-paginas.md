@@ -81,6 +81,7 @@ Os campos da lista, mais `blocks`, `seo`, `created_by`, `updated_by`, `created_a
 - `seo`: `{ "title": null, "description": null, "image": null, "noindex": false }` (`image` é um uuid de ficheiro)
 - `preview_url`: link assinado para o iframe, válido 30 minutos e só para esta página
 - `url`: endereço público quando a página está publicada e visível, senão `null`
+- `draft`: as alterações por publicar de uma página visível (`{ title, template, blocks, seo, saved_at, saved_by }`), ou `null`. O editor abre-as em vez dos campos publicados; a pré-visualização assinada (`preview_url`) também as mostra. Na lista, cada página traz `has_draft`.
 
 ### Corpo de POST / PATCH
 
@@ -96,7 +97,13 @@ Os campos da lista, mais `blocks`, `seo`, `created_by`, `updated_by`, `created_a
 - Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam); o slug vazio numa página com subpáginas fora do caixote, porque uma página com subpáginas não pode passar a página inicial ("Uma página com subpáginas não pode ser a página inicial. Mude primeiro as subpáginas de sítio."); e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
 - `parent_id` não pode ser a própria página nem uma sub-página dela (422 em `parent_id`).
 - Publicar sem data usa a data atual; uma data futura agenda (o `cms:publish-scheduled` envia o webhook na hora).
-- Webhooks: `page.created`, `page.updated`, `page.published`, `page.unpublished`, `page.deleted`.
+- **Página visível ("Gravar" e "Publicar alterações").** Um PATCH sem `status` nem `published_at` a uma página publicada e visível não muda o site: `title`, `template`, `blocks` e `seo` vão para o `draft` (juntos ao que já lá estava), e o site, a API pública e o sitemap continuam com a versão publicada. O `slug`, a `parent_id` e o `sort_order` aplicam-se logo, como antes. Um rascunho que volta a ficar igual ao publicado desaparece (`draft: null`).
+- Um PATCH com `status` (publicar, despublicar, arquivar) ou `published_at` (agendar) passa o rascunho, com o que o pedido trouxer por cima, para a página, e o `draft` fica `null`. "Publicar alterações" no editor manda `{ …, "status": "published" }`.
+- `DELETE /api/admin/sites/{site}/pages/{page}/draft` (editor): "Descartar alterações", esquece o rascunho e devolve a página publicada. Histórico: `page.draft_discarded`.
+- Repor uma versão (`…/revisions/{revision}/restore`) numa página visível também vai para o rascunho. Cada gravação guarda uma versão: as do rascunho ficam com `status: "draft"`.
+- Duplicar copia o que o editor mostra (o rascunho, se houver).
+- Webhooks: `page.created`, `page.updated`, `page.published`, `page.unpublished`, `page.deleted`. Uma gravação que só muda o rascunho de uma página visível não envia nenhum (o site não mudou); "Publicar alterações" envia `page.updated`.
+- Histórico: `page.draft_saved` (com `{ "fields": [...] }`, os campos que mudaram no rascunho) e, ao publicar um rascunho, `page.published`.
 
 ### Reordenar
 
@@ -399,7 +406,7 @@ Palavra-passe atual errada: 422 em `current_password`. Os códigos de recuperaç
 
 As linhas com `subject_type: "entry"` trazem também `collection_id` (o registo pode estar no caixote), ou `null` se o registo já não existir; o painel liga a `/admin/s/{site}/content/{collection_id}/{entry_id}`. As outras linhas não trazem a chave. Tudo carregado numa só consulta.
 
-Ações: `page.created|updated|published|unpublished|deleted|restored|purged`, `entry.*` (as mesmas), `media.uploaded|deleted|restored|purged`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
+Ações: `page.created|updated|published|unpublished|draft_saved|draft_discarded|deleted|restored|purged`, `entry.*` (as mesmas), `media.uploaded|deleted|restored|purged`, `menu.created|updated|deleted`, `settings.updated`, `collection.saved|deleted`.
 
 Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin):
 

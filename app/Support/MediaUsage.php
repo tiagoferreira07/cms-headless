@@ -13,7 +13,8 @@ use App\Settings\SiteSettings;
 
 /**
  * Where a file of the media library is used, so the admin can warn before it is deleted:
- *  - pages: media fields of the blocks (also inside repeaters, also in hidden blocks) and seo.image;
+ *  - pages: media fields of the blocks (also inside repeaters, also in hidden blocks) and seo.image, in what the
+ *    site shows and in the draft of a live page (changes not published yet);
  *  - entries: media fields, inside repeaters, and anywhere in the data of "blocks" fields;
  *  - the site settings (logo, icon, share image, light logo: every media field of App\Settings\SiteSettings).
  * Pages and entries in the trash are left out, unless includeTrashed: they can be restored, so a file they name
@@ -42,10 +43,12 @@ final class MediaUsage
         return $site->pages()
             ->when($includeTrashed, fn ($query) => $query->withTrashed())
             ->where(fn ($query) => $query->whereRaw(self::containsSql('blocks'), [self::pattern($id)])
-                ->orWhereRaw(self::containsSql('seo'), [self::pattern($id)]))
+                ->orWhereRaw(self::containsSql('seo'), [self::pattern($id)])
+                ->orWhereRaw(self::containsSql('draft'), [self::pattern($id)]))
             ->orderBy('title')
-            ->get(['id', 'title', 'blocks', 'seo'])
-            ->filter(fn (Page $page) => $this->holds($page->seo['image'] ?? null, $id) || $this->blocksUse($page->blocks ?? [], $id))
+            ->get(['id', 'title', 'blocks', 'seo', 'draft'])
+            ->filter(fn (Page $page) => $this->pageUses($page->blocks ?? [], $page->seo ?? [], $id)
+                || ($page->draft !== null && $this->pageUses($page->draft['blocks'] ?? [], $page->draft['seo'] ?? [], $id)))
             ->map(fn (Page $page) => ['type' => 'page', 'id' => $page->id, 'label' => $page->title])
             ->values()
             ->all();
@@ -82,6 +85,15 @@ final class MediaUsage
         }
 
         return $usage;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $blocks
+     * @param  array<string, mixed>  $seo
+     */
+    private function pageUses(array $blocks, array $seo, string $id): bool
+    {
+        return $this->holds($seo['image'] ?? null, $id) || $this->blocksUse($blocks, $id);
     }
 
     /** @param  array<int, array<string, mixed>>  $blocks */

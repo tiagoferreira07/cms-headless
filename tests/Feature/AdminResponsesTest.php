@@ -46,9 +46,11 @@ class AdminResponsesTest extends TestCase
 
     private const ENTRY_REVISION = ['id', 'entry_id', 'status', 'data', 'user_id', 'created_at', 'user' => ['id', 'name']];
 
-    private const PAGE_SUMMARY = ['id', 'parent_id', 'title', 'slug', 'path', 'template', 'status', 'sort_order', 'published_at', 'updated_at'];
+    private const PAGE_FIELDS = ['id', 'parent_id', 'title', 'slug', 'path', 'template', 'status', 'sort_order', 'published_at', 'updated_at'];
 
-    private const PAGE = [...self::PAGE_SUMMARY, 'site_id', 'blocks', 'seo', 'created_by', 'updated_by', 'created_at', 'deleted_at', 'preview_url', 'url'];
+    private const PAGE_SUMMARY = [...self::PAGE_FIELDS, 'has_draft'];
+
+    private const PAGE = [...self::PAGE_FIELDS, 'site_id', 'blocks', 'seo', 'draft', 'created_by', 'updated_by', 'created_at', 'deleted_at', 'preview_url', 'url'];
 
     private const PAGE_REVISION = ['id', 'page_id', 'status', 'title', 'blocks', 'seo', 'user_id', 'created_at', 'user' => ['id', 'name']];
 
