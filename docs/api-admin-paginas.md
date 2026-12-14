@@ -348,7 +348,7 @@ Com uma aplicação de autenticação (Google Authenticator, Microsoft Authentic
 
 - O servidor não guarda nada entre os dois pedidos: funciona igual com sessão e com token.
 - Código errado ou já usado: 422 em `code` (ou `recovery_code`) e `auth.failed` com `{ "reason": "two_factor" }` no histórico. Contam para o limite do login (5 por minuto por email e IP) e, além disso, cada conta aceita 5 códigos errados, venham de onde vierem: depois, 429 com `Retry-After` durante 5 minutos. Só contam os códigos errados depois da palavra-passe certa, por isso quem não a sabe não bloqueia a conta de ninguém. Um código certo põe a contagem a zero.
-- Cada código da aplicação serve uma só vez (vale cerca de 90 segundos: o período de 30 s e um de cada lado). Cada código de recuperação serve uma vez e sai da lista; maiúsculas, espaços e o hífen não contam. Os 5 códigos errados por conta contam-se um pedido de cada vez, mesmo quando chegam vários ao mesmo tempo.
+- Cada código da aplicação serve uma só vez (vale cerca de 90 segundos: o período de 30 s e um de cada lado). Cada código de recuperação serve uma vez e sai da lista; maiúsculas, espaços e o hífen não contam. Os 5 códigos errados por conta contam-se um pedido de cada vez, mesmo quando chegam vários ao mesmo tempo; se a mesma conta tiver tantos pedidos que um espera mais de 5 s, esse recebe 429 com `Retry-After: 5`, sem contar como código errado.
 - `auth.login` leva `{ "two_factor": "code" }` ou `{ "two_factor": "recovery" }`.
 
 **Ligar, em A minha conta** (qualquer utilizador com sessão; 10 pedidos por minuto, como `PATCH /me`):
