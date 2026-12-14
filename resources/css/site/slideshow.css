@@ -1,6 +1,8 @@
 /*
  * Slideshow block (resources/views/blocks/slideshow.blade.php, behaviour in resources/js/site/slideshow.js).
- * The slides sit on top of each other; only the one with data-current shows. Without JavaScript that is the
+ * The slides sit on top of each other in one grid cell; only the one with data-current shows. The heights are
+ * minimums: on a low screen (a small laptop, a phone on its side) the slideshow grows to fit the tallest slide,
+ * so its text never runs up under the header. Without JavaScript that is the
  * first slide, and the controls stay hidden. slideshow.js sets on the <section>:
  *   data-rotating  it moves on its own ("Passar sozinho", not paused, no reduced motion);
  *   data-held      the mouse is over it or a control has focus: the progress bar (and so the timer) waits.
@@ -13,18 +15,19 @@
 
     position: relative;
     isolation: isolate;
+    display: grid;
     overflow: hidden;
-    height: max(36rem, calc(100svh - var(--slideshow-offset)));
+    min-height: max(36rem, calc(100svh - var(--slideshow-offset)));
     background-color: #1c1c1e;
     color: #ffffff;
 }
 
 .slideshow[data-height='grande'] {
-    height: clamp(32rem, 80svh, 56rem);
+    min-height: clamp(32rem, 80svh, 56rem);
 }
 
 .slideshow[data-height='media'] {
-    height: clamp(26rem, 60svh, 40rem);
+    min-height: clamp(26rem, 60svh, 40rem);
 }
 
 /* As the first block it starts under the announcement bar and the header (or behind the header: header.css). */
@@ -33,14 +36,13 @@
 }
 
 .slideshow-track {
-    position: absolute;
-    inset: 0;
+    display: grid;
     touch-action: pan-y;
 }
 
 .slideshow-slide {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;

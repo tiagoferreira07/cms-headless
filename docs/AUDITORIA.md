@@ -142,7 +142,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 | 3. Mobile-first | 3.1 | Painel: menu em gaveta, tabelas que viram cartões, alvos de 44 px, editor em separadores abaixo de 1024 px, ordenar por toque | Secção 3 | Feito (PR 11) |
 |  | 3.2 | Site: layout a partir do telemóvel, botão de menu, submenus | Secção 3 | Feito (PR 11) |
 |  | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Precisa do Playwright (decisão 2 abaixo) | Espera pela decisão 2 |
-| 4. Design | 4.1 | Novo visual do painel e do site com as referências (apple.com/pt, vercel.com): primeiro um protótipo de um ecrã e de uma página para aprovar, só depois aplicar | Design | Espera pelo protótipo |
+| 4. Design | 4.1 | Novo visual do painel e do site com as referências (apple.com/pt, vercel.com): primeiro um protótipo de um ecrã e de uma página para aprovar, só depois aplicar | Design | Protótipo aprovado a 14/12; aplicado no PR 14 (site, ecrã Aparência, Slideshow). O painel manteve o visual aprovado no PR 6 |
 
 **Decisões que são do Tiago** (cada uma tem uma recomendação; a equipa segue-a até ele dizer o contrário, exceto onde é preciso instalar):
 

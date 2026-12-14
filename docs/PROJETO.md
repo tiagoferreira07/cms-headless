@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **13 de dezembro de 2026** (PR 12 no `main` e o caixote, F12, no PR 13). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PR 13 no `main` e o design novo, fase 4, no PR 14). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -8,7 +8,7 @@ Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `mai
 
 O Tiago quer um CMS base para mostrar a clientes. Quando um cliente avança, a base é copiada para um projeto só dele, com o seu design, a sua base de dados e o seu servidor. Não é uma instalação partilhada por vários sites. A cópia está explicada em [`NOVO-CLIENTE.md`](../NOVO-CLIENTE.md).
 
-Hoje a base tem páginas montadas com 10 componentes e um editor com pré-visualização ao vivo, menus, Definições, formulário de contacto com ecrã Mensagens, coleções com campos tipados, registos com versões e agendamento, ficheiros (com "onde é usado" e caixote), histórico de atividade no ecrã Início, sitemap e robots, "A minha conta" e recuperação da palavra-passe, chaves de API, webhooks, membros e utilizadores, o comando `cms:novo-cliente`, o site público em Blade e a API pública. Tudo em português, painel e site pensados primeiro para o telemóvel, com uma demonstração completa. O estado de cada funcionalidade está em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md).
+Hoje a base tem páginas montadas com 11 componentes (entre eles um Slideshow com fotografias e vídeos) e um editor com pré-visualização ao vivo, menus, Definições, o ecrã Aparência (forma do cabeçalho e do rodapé, com pré-visualização), formulário de contacto com ecrã Mensagens, coleções com campos tipados, registos com versões e agendamento, ficheiros (com "onde é usado" e caixote), histórico de atividade no ecrã Início, sitemap e robots, "A minha conta" e recuperação da palavra-passe, chaves de API, webhooks, membros e utilizadores, o comando `cms:novo-cliente`, o site público em Blade e a API pública. Tudo em português, painel e site pensados primeiro para o telemóvel, com uma demonstração completa. O estado de cada funcionalidade está em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md).
 
 O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para que, a partir da maqueta de um cliente, um agente desenvolva o site sem surpresas. O caminho está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
@@ -30,8 +30,10 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. As respostas do painel saem por API Resources (`app/Http/Resources`), nunca o modelo inteiro. | Gestor, PR 11 (F14); Resources no PR 12 (passo 2.8) |
 | Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
 | Caixote | Páginas e registos apagados ficam no caixote até alguém os repor ou apagar de vez; os ficheiros saem do disco ao fim de 30 dias. O caixote não guarda endereços: ao repor, um endereço ocupado passa ao primeiro livre (`-2`). Ver e repor: editores e owners; apagar de vez: só quem gere. | Backend, PR 13 (F12) |
+| Aparência do site | Protótipo aprovado pelo Tiago (14/12). Inter Tight nos títulos e Inter no texto, fundo branco, uma cor de destaque (`color_accent`). O cabeçalho tem 4 formas (clássico, centrado, flutuante, ecrã inteiro) e o rodapé 3 (simples, colunas, grande), escolhidas no ecrã Aparência (grupos `header` e `footer` das Definições, `App\Support\Appearance`). Botão de destaque no cabeçalho desligado por omissão; nunca usar "Marcar uma conversa". | Tiago, PR 14 |
+| Vídeos | MP4 e WebM na biblioteca, até 20 MB (`CMS_MEDIA_MAX_KB`). Um campo de ficheiro aceita `image`, `video` ou `any`, e o servidor confirma-o. Nos slides, sem som, em ciclo e com imagem de capa. | PR 14 |
 
-**Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o protótipo do design novo (fase 4).
+**Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o resto das notas da AUDITORIA.
 
 ## Regras de trabalho
 
@@ -57,11 +59,11 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | Gestor de projeto | sessão principal | Divide o trabalho, segue a ordem do plano e só começa uma tarefa com as dependências no `main` | Ativo |
 | Arquiteto | `arquiteto` | Mantém `docs/ARQUITETURA.md` e revê os contratos entre áreas | Plano feito |
 | Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
-| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12; API do caixote (F12) no PR 13 |
-| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito; ecrã Caixote (F12) no PR 13 |
+| Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12; API do caixote (F12) no PR 13; pré-visualização da Aparência e vídeos no PR 14 |
+| Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito; ecrã Caixote (F12) no PR 13; ecrã Aparência no PR 14 |
 | Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
-| Front-end | `frontend` | F1–F2 | Site mobile-first feito no PR 11 com o aspeto neutro; F1–F2 (design) esperam pelo protótipo da fase 4 |
+| Front-end | `frontend` | F1–F2 | Design novo da fase 4 aplicado no PR 14 (cabeçalhos, rodapés, Slideshow e os componentes); o design de cada cliente parte daqui ([`GUIA-AGENTES.md`](GUIA-AGENTES.md)) |
 
 ## Estado dos PRs
 
@@ -79,7 +81,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [10](https://github.com/tiagoferreira07/cms-headless/pull/10) | Funcionalidades, mapa de ficheiros, auditoria e plano; PostgreSQL por omissão em todo o lado | No `main` (`dd79294`) |
 | [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | No `main` (`e4c390e`) |
 | [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | No `main` (`cff6dbd`) |
-| [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | Aberto |
+| [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | No `main` (`1cc1fb3`) |
+| [14](https://github.com/tiagoferreira07/cms-headless/pull/14) | Fase 4: design novo do site, ecrã Aparência (cabeçalho e rodapé), bloco Slideshow com fotografias e vídeos, vídeos na biblioteca | Aberto |
 
 **Ramo antigo que importa**
 
@@ -87,16 +90,17 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 13 (caixote) falta:
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 14 (design novo) falta:
 
 1. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
-2. Fase 4: protótipo do design novo (um ecrã do painel e uma página do site) para o Tiago aprovar, e só depois aplicar.
+2. As decisões em aberto no fim da AUDITORIA (2FA, imagens em vários tamanhos, "Gravar" numa página publicada).
 
 ## Notas por resolver
 
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
 - Repor uma versão antiga que nomeie um registo apagado de vez, ou um ficheiro cuja linha já saiu, dá 422: as versões não são limpas. Correção prevista: ao repor uma versão, tirar as referências a coisas que já não existem.
 - Um `.env` antigo com `APP_LOCALE=en` mostra as mensagens do servidor em inglês: muda para `pt_PT` (como no `.env.example`).
+- Com `php artisan serve`, os vídeos de 20 MB precisam de `upload_max_filesize` e `post_max_size` maiores no `php.ini` (costumam ser 2M e 8M) e de `CMS_MEDIA_MAX_KB=20480` num `.env` antigo.
 - Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 
 ## Ambiente local

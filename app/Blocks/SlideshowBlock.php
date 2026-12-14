@@ -43,7 +43,7 @@ class SlideshowBlock extends Block
                     ['handle' => 'kind', 'label' => 'Tipo', 'type' => 'select', 'options' => ['choices' => ['Fotografia', 'Vídeo']]],
                     ['handle' => 'image', 'label' => 'Imagem (a fotografia, ou a capa do vídeo)', 'type' => 'media', 'options' => ['accept' => 'image']],
                     ['handle' => 'image_mobile', 'label' => 'Imagem para telemóvel (opcional, ao alto)', 'type' => 'media', 'options' => ['accept' => 'image']],
-                    ['handle' => 'video', 'label' => 'Vídeo (MP4 ou WebM)', 'type' => 'media', 'options' => ['accept' => 'video']],
+                    ['handle' => 'video', 'label' => 'Vídeo (MP4 ou WebM)', 'type' => 'media', 'options' => ['accept' => 'video', 'show_if' => ['kind' => 'Vídeo']]],
                     ['handle' => 'eyebrow', 'label' => 'Antetítulo', 'type' => 'text', 'options' => ['max' => 80]],
                     ['handle' => 'title', 'label' => 'Título', 'type' => 'text', 'is_required' => true, 'options' => ['max' => 160]],
                     ['handle' => 'text', 'label' => 'Texto', 'type' => 'textarea', 'options' => ['max' => 300]],
