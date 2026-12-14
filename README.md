@@ -104,6 +104,12 @@ Em produção, cria o primeiro admin assim (se o site ainda não existir, é cri
 php artisan cms:admin tu@exemplo.pt --name="O teu nome"
 ```
 
+Se alguém perder o telemóvel da verificação em dois passos e os códigos de recuperação, um super admin desliga-a em Utilizadores. Se for o único super admin, no servidor:
+
+```bash
+php artisan cms:two-factor-off tu@exemplo.pt
+```
+
 ## A base de dados
 
 É PostgreSQL. Vês as tabelas no DBeaver (sem Docker: `127.0.0.1:5432`; com Docker: `localhost:5433` ou o Adminer em http://localhost:8081). As principais:
@@ -126,7 +132,7 @@ php artisan test     # PHPUnit: SQLite na memória, não mexe na tua base de dad
 npm run e2e          # ponta a ponta (Playwright): o painel e o site num navegador, a 1280 e a 390 px
 ```
 
-Os testes ponta a ponta (`tests/e2e`, configuração em `playwright.config.js`) arrancam o CMS em http://127.0.0.1:8123 com uma base SQLite só deles (`database/e2e.sqlite`), carregam a demonstração e usam o Chromium. Precisam do `npm run build` antes e, uma vez por computador, de `npx playwright install chromium` (descarrega o navegador, cerca de 150 MB). No CI correm sempre. Com `E2E_BASE_URL` usam um CMS que já esteja a correr noutro endereço (atenção: os testes mudam os dados dele), e com `PLAYWRIGHT_CHROMIUM_EXECUTABLE` outro Chromium já instalado. Cada volta deixa as imagens da demonstração numa pasta nova em `storage/app/public/sites/`; podes apagar as antigas.
+Os testes ponta a ponta (`tests/e2e`, configuração em `playwright.config.js`) arrancam o CMS em http://127.0.0.1:8123 com uma base SQLite só deles (`database/e2e.sqlite`), carregam a demonstração e usam o Chromium. Precisam do `npm run build` antes e, uma vez por computador, de `npx playwright install chromium` (descarrega o navegador, cerca de 150 MB). No CI correm sempre. Com `E2E_BASE_URL` usam um CMS que já esteja a correr noutro endereço, com a demonstração carregada com `CMS_DEMO_PASSWORD=e2e-Demo-Senha-2026` (atenção: os testes mudam os dados dele), e com `PLAYWRIGHT_CHROMIUM_EXECUTABLE` outro Chromium já instalado. Cada volta deixa as imagens da demonstração numa pasta nova em `storage/app/public/sites/`; podes apagar as antigas.
 
 ## Conceitos
 
@@ -292,7 +298,7 @@ tests/Feature/                       testes da API pública, de administração 
 ## Próximos marcos
 
 - [x] Painel de administração (Vue 3)
-- [ ] 2FA no login do painel
+- [x] Verificação em dois passos (2FA) no login do painel
 - [ ] Redimensionamento de imagens e disco S3
 - [ ] Registo de atividade, backups, documentação OpenAPI, imagem Docker de produção
 - [x] SDK em JS e webhooks

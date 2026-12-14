@@ -30,7 +30,7 @@ class AdminResponsesTest extends TestCase
 
     private const SITE = ['id', 'name', 'slug', 'domains', 'created_at', 'updated_at', 'deleted_at'];
 
-    private const USER = ['id', 'name', 'email', 'email_verified_at', 'is_super_admin', 'created_at', 'updated_at'];
+    private const USER = ['id', 'name', 'email', 'email_verified_at', 'is_super_admin', 'two_factor', 'created_at', 'updated_at'];
 
     private const API_KEY = ['id', 'site_id', 'name', 'prefix', 'abilities', 'last_used_at', 'expires_at', 'revoked_at', 'created_at', 'updated_at'];
 
@@ -266,19 +266,19 @@ class AdminResponsesTest extends TestCase
             ->assertExactJsonStructure(['message', 'address', 'data' => self::TRASH_PAGE]);
     }
 
-    /** S5: a column added to a table later (here, what 2FA would add to users) never goes out by itself. */
+    /** S5: a column added to a table later (here, private notes on users and sites) never goes out by itself. */
     public function test_a_column_added_to_a_table_later_stays_out_of_the_responses(): void
     {
-        Schema::table('users', fn (Blueprint $table) => $table->text('two_factor_secret')->nullable());
+        Schema::table('users', fn (Blueprint $table) => $table->text('internal_notes')->nullable());
         Schema::table('sites', fn (Blueprint $table) => $table->text('billing_notes')->nullable());
         $owner = User::factory()->create();
         $site = $this->makeSite('acme', $owner);
-        DB::table('users')->update(['two_factor_secret' => 'segredo-2fa']);
+        DB::table('users')->update(['internal_notes' => 'nota-da-conta']);
         DB::table('sites')->update(['billing_notes' => 'nota-interna']);
         Sanctum::actingAs($this->superAdmin());
 
-        $this->getJson('/api/admin/users')->assertOk()->assertDontSee('segredo-2fa');
-        $this->patchJson("/api/admin/users/{$owner->id}", ['name' => 'Olga'])->assertOk()->assertDontSee('segredo-2fa');
+        $this->getJson('/api/admin/users')->assertOk()->assertDontSee('nota-da-conta');
+        $this->patchJson("/api/admin/users/{$owner->id}", ['name' => 'Olga'])->assertOk()->assertDontSee('nota-da-conta');
         $this->getJson('/api/admin/sites')->assertOk()->assertDontSee('nota-interna');
         $this->getJson("/api/admin/sites/{$site->id}")->assertOk()->assertDontSee('nota-interna');
     }

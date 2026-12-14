@@ -31,10 +31,18 @@ Route::prefix('admin')->group(function () {
         Route::get('me', [Admin\AuthController::class, 'me']);
         // Ten tries a minute per user: a session left open cannot be used to guess the current password.
         Route::patch('me', [Admin\AuthController::class, 'update'])->middleware('throttle:10,1');
+        // Two-step verification of the signed-in user: the same limit, for the current password and the code.
+        Route::prefix('me/two-factor')->middleware('throttle:10,1')->controller(Admin\TwoFactorController::class)->group(function () {
+            Route::post('/', 'store');
+            Route::post('confirm', 'confirm');
+            Route::post('recovery-codes', 'recoveryCodes');
+            Route::delete('/', 'destroy');
+        });
         Route::get('blocks', [Admin\BlockController::class, 'index']);
         Route::post('logout', [Admin\AuthController::class, 'logout']);
 
         Route::apiResource('users', Admin\UserController::class)->except('show');
+        Route::delete('users/{user}/two-factor', [Admin\TwoFactorController::class, 'disableFor']);
         // One site per install: it is created by the seeder or by cms:admin, never through the API.
         Route::apiResource('sites', Admin\SiteController::class)->only(['index', 'show', 'update']);
 

@@ -30,7 +30,7 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | Recuperar a palavra-passe por email | ✅ | "Esqueci-me da palavra-passe" no ecrã de entrada. A resposta é sempre igual, exista a conta ou não; o link vale 60 minutos e uma só vez. Precisa do worker da fila e do email configurado. |
 | Utilizadores (criar, editar, apagar) | ✅ | Só o super admin. Palavra-passe com 12+ caracteres, letras e números. |
 | Membros do site e papéis (owner, editor, viewer) | ✅ | Só o owner. O site nunca fica sem owner. |
-| Segundo fator (2FA) | ❌ | Decisão do Tiago (Laravel Fortify é uma dependência nova). |
+| Verificação em dois passos (2FA) | ✅ | Em A minha conta: liga-se com a palavra-passe e um código lido do QR com uma aplicação de autenticação; dá 8 códigos de recuperação (mostrados uma vez). Na entrada, depois da palavra-passe, pede o código de 6 algarismos ou um código de recuperação. Cada código serve uma vez. O super admin desliga-a a quem perdeu o telemóvel (Utilizadores); o único super admin, com `php artisan cms:two-factor-off email`. |
 | Tokens para scripts (Sanctum) | 🔌 | `POST /api/admin/login` sem sessão devolve um token de 7 dias. |
 
 ### Páginas e editor
@@ -90,6 +90,7 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | SDK JavaScript (`packages/cms-client`) | ✅ | `list`, `get`, `single`, `pages`, `page`, `menu`, `settings` e verificação de webhooks. Não está publicado no npm. |
 | `php artisan cms:novo-cliente "Nome" --seed` | ✅ | Base de dados e utilizador PostgreSQL só do cliente, `.env`, `APP_KEY`, migrações e demonstração. |
 | `php artisan cms:admin email` | ✅ | Primeiro admin em produção. |
+| `php artisan cms:two-factor-off email` | ✅ | Desliga a verificação em dois passos de uma conta (telemóvel e códigos de recuperação perdidos). |
 | Tarefas agendadas | ✅ | `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | Mensagens de erro em português | ✅ | Validação com os nomes dos campos do painel, e 401, 403, 404, 419, 429. Um `.env` antigo com `APP_LOCALE=en` mostra-as em inglês: muda para `pt_PT`. |
 | Segurança | ✅ | Cabeçalhos de segurança em tudo, CSP no painel, HSTS em HTTPS, proxies de confiança (`TRUSTED_PROXIES`). Lista de verificação de produção em `NOVO-CLIENTE.md` §7. |
