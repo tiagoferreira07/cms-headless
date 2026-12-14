@@ -56,7 +56,7 @@ export function exampleValue(field) {
 /**
  * Whether a field shows, given the values next to it. A field with options.show_if
  * ({ handle: value } or { handle: [values] }) only shows while each named field has one of those
- * values: a slide's video only when its "kind" is "Vídeo". The value it may have is kept.
+ * values: a slide's video only when its "kind" is "vídeo". The value it may have is kept.
  */
 export function isShown(field, values) {
     const conditions = field.options?.show_if;

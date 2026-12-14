@@ -28,7 +28,7 @@
 <footer class="site-footer text-[15px] leading-normal" data-footer-layout="{{ $layout }}" @if ($footer['dark']) data-dark @endif>
     @if ($layout === 'simples')
         <div class="site-container flex flex-col items-start gap-x-10 gap-y-3 py-7 md:flex-row md:flex-wrap md:items-center md:justify-between">
-            <a href="{{ url('/') }}" class="font-display text-lg font-semibold tracking-[-0.025em] text-(--ft-fg) hover:text-(--ft-fg-hover)">{{ $site->name }}</a>
+            <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center font-display text-lg font-semibold tracking-[-0.025em] text-(--ft-fg) hover:text-(--ft-fg-hover)">{{ $site->name }}</a>
             @if ($showMenu)
                 <nav aria-label="Rodapé">
                     <ul class="flex flex-wrap gap-x-7">
@@ -70,7 +70,7 @@
             ])>
                 @if ($layout === 'colunas')
                     <div class="flex flex-col gap-3">
-                        <a href="{{ url('/') }}" class="self-start font-display text-xl font-semibold tracking-[-0.025em] text-(--ft-fg) hover:text-(--ft-fg-hover)">{{ $site->name }}</a>
+                        <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center self-start font-display text-xl font-semibold tracking-[-0.025em] text-(--ft-fg) hover:text-(--ft-fg-hover)">{{ $site->name }}</a>
                         @if ($settings['tagline'])<p class="max-w-65 text-(--ft-soft)">{{ $settings['tagline'] }}</p>@endif
                         @if ($social)
                             <ul class="mt-1 flex flex-wrap gap-2">

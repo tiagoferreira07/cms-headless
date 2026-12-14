@@ -49,7 +49,7 @@ class SiteBlockViewsTest extends TestCase
     {
         $slides = [['title' => 'Primeiro'], ['title' => 'Segundo']];
 
-        $moving = $this->homeWith('slideshow', ['slides' => $slides, 'autoplay' => true, 'interval' => 8, 'overlay' => 50, 'height' => 'Grande']);
+        $moving = $this->homeWith('slideshow', ['slides' => $slides, 'autoplay' => true, 'interval' => 8, 'overlay' => 50, 'height' => 'grande']);
         $still = $this->homeWith('slideshow', ['slides' => $slides]);
 
         $this->assertStringContainsString('data-height="grande" data-interval="8" data-autoplay style="--overlay: 0.5; --interval: 8s"', $moving);
@@ -64,7 +64,7 @@ class SiteBlockViewsTest extends TestCase
         $cover = $this->media('estudio.jpg', 'image/jpeg');
         $video = $this->media('estudio.webm', 'video/webm');
 
-        $html = $this->homeWith('slideshow', ['slides' => [['kind' => 'Vídeo', 'title' => 'O estúdio por dentro', 'image' => $cover->id, 'video' => $video->id]]]);
+        $html = $this->homeWith('slideshow', ['slides' => [['kind' => 'vídeo', 'title' => 'O estúdio por dentro', 'image' => $cover->id, 'video' => $video->id]]]);
 
         $this->assertStringContainsString('<video muted loop playsinline preload="metadata" poster="'.e($cover->url()).'"', $html);
         $this->assertStringContainsString('<source src="'.e($video->url()).'" type="video/webm">', $html);
@@ -76,7 +76,7 @@ class SiteBlockViewsTest extends TestCase
     {
         $cover = $this->media('estudio.jpg', 'image/jpeg');
 
-        $html = $this->homeWith('slideshow', ['slides' => [['kind' => 'Vídeo', 'title' => 'O estúdio por dentro', 'image' => $cover->id]]]);
+        $html = $this->homeWith('slideshow', ['slides' => [['kind' => 'vídeo', 'title' => 'O estúdio por dentro', 'image' => $cover->id]]]);
 
         $this->assertStringContainsString('<img src="'.e($cover->url()).'"', $html);
         $this->assertStringNotContainsString('<video', $html);

@@ -7,10 +7,12 @@ use App\Models\ActivityLog;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\Site;
+use App\Models\User;
 use App\Support\Appearance;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
 
@@ -149,14 +151,29 @@ class AppearanceTest extends TestCase
             ->assertExactJson(['message' => 'O site ainda não tem página inicial.']);
     }
 
-    public function test_only_who_manages_the_site_can_preview_its_appearance(): void
+    #[DataProvider('membersWhoDoNotManage')]
+    public function test_only_who_manages_the_site_can_preview_its_appearance(string $role): void
     {
         $this->homePage('Início');
-        Sanctum::actingAs($this->member($this->site, Role::EDITOR));
+        Sanctum::actingAs($this->member($this->site, $role));
 
         $this->postJson($this->url(), ['values' => ['header_layout' => 'centrado']])
             ->assertForbidden()
             ->assertJsonMissingPath('html');
+    }
+
+    /** @return array<string, array{string}> */
+    public static function membersWhoDoNotManage(): array
+    {
+        return ['editor' => [Role::EDITOR], 'viewer' => [Role::VIEWER]];
+    }
+
+    public function test_someone_who_is_not_a_member_cannot_tell_the_site_exists(): void
+    {
+        $this->homePage('Início');
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson($this->url(), ['values' => ['header_layout' => 'centrado']])->assertNotFound();
     }
 
     private function homePage(string $title): Page

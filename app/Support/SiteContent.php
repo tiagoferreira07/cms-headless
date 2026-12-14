@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Blocks\BlockRenderer;
+use App\Fields\FieldTypes;
 use App\Models\Field;
 use App\Models\Menu;
 use App\Models\MenuItem;
@@ -115,9 +116,14 @@ final class SiteContent
         $values = $this->settings->values($site);
 
         // Links are validated when saved; checking again here means a value stored any other way
-        // can never reach the site or the API as a javascript: (or other non-web) link.
+        // can never reach the site or the API as a javascript: (or other unsafe) link.
         foreach ($fields as $field) {
-            if ($field->type === 'url' && ! self::isWebAddress($values[$field->handle])) {
+            $unsafe = match ($field->type) {
+                'url' => ! self::isWebAddress($values[$field->handle]),
+                'link' => $values[$field->handle] !== null && ! FieldTypes::isSafeLink($values[$field->handle]),
+                default => false,
+            };
+            if ($unsafe) {
                 $values[$field->handle] = null;
             }
         }

@@ -4,7 +4,7 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 
 ## Resumo em quatro frases
 
-1. O servidor está completo para um site de cliente e bem testado: 317 testes passam no CI em PostgreSQL 17 (314 em SQLite, porque 3 são só de PostgreSQL), incluindo um teste por componente e um por fluxo principal.
+1. O servidor está completo para um site de cliente e bem testado: 374 testes passam no CI em PostgreSQL 17 (371 em SQLite, porque 3 são só de PostgreSQL), incluindo um teste por componente e um por fluxo principal.
 2. O painel (`/admin`) mostra tudo o que o servidor faz, em português, e funciona num telemóvel de 390 px.
 3. Há um só site público, montado com páginas. A demonstração cria um site completo (páginas, menus, Definições, imagens e coleções) com uma palavra-passe aleatória.
 4. O Tiago aprovou o protótipo do design novo (fase 4) a 14 de dezembro. O painel já tem o ecrã Aparência (a forma do cabeçalho e do rodapé, com pré-visualização ao vivo) e o bloco Slideshow, com vídeos.
@@ -44,10 +44,10 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | Despublicar, arquivar, agendar | ✅ | No menu "⋯" do editor. Agendar publica numa data futura; o agendador põe-na no site. |
 | Versões e repor uma versão antiga | ✅ | |
 | Imagem de partilha (SEO) por página | ✅ | Tem prioridade sobre a das Definições. |
-| Slideshow com fotografias e vídeos | ✅ | Até 6 slides; cada um é uma fotografia ou um vídeo (MP4 ou WebM, sem som e em ciclo), com imagem de capa, imagem para telemóvel (opcional), antetítulo, título, texto e dois botões. No bloco: altura, passar sozinho, segundos em cada slide e escurecer as imagens. O campo do vídeo só mostra e aceita vídeos, com a primeira imagem, o tamanho e a duração. O campo do vídeo só aparece num slide do tipo "Vídeo". |
+| Slideshow com fotografias e vídeos | ✅ | Até 6 slides; cada um é uma fotografia ou um vídeo (MP4 ou WebM, sem som e em ciclo), com imagem de capa, imagem para telemóvel (opcional), antetítulo, título, texto e dois botões. No bloco: altura, passar sozinho, segundos em cada slide e escurecer as imagens. O campo do vídeo só mostra e aceita vídeos, com a primeira imagem, o tamanho e a duração. O campo do vídeo só aparece num slide do tipo "vídeo". |
 | Erros junto ao campo | ✅ | Um 422 do servidor aparece no campo do bloco certo, em português. |
 
-**Os 10 componentes** (`app/Blocks/`): Herói, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto e Lista de coleção. Todos têm campos validados, um exemplo e uma view Blade pensada primeiro para o telemóvel. Um teste percorre todos (incluindo os que forem criados depois): o exemplo valida, a view desenha, o texto sai escapado e os links perigosos são recusados.
+**Os 11 componentes** (`app/Blocks/`): Herói, Slideshow, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto e Lista de coleção. Todos têm campos validados, um exemplo e uma view Blade pensada primeiro para o telemóvel. Um teste percorre todos (incluindo os que forem criados depois): o exemplo valida, a view desenha, o texto sai escapado e os links perigosos são recusados.
 
 ### Conteúdo
 
@@ -119,7 +119,7 @@ O viewer só lê. O editor cria e muda conteúdo, ficheiros e menus. O owner mud
 
 **4. Páginas.** A lista mostra as páginas em árvore, com estado e endereço. "Nova página" pede título, endereço e página-mãe, e abre o editor. Cada linha tem as ações (abrir, duplicar, subir, descer, apagar).
 
-**5. Editor de página.** Ao centro vês a página como o visitante a vai ver. À esquerda, "Estrutura" lista os blocos (arrastar ou setas para ordenar) e "Adicionar" mostra os 11 componentes. Clicas num bloco e os campos dele aparecem à direita; cada alteração redesenha a pré-visualização sem gravar. Sem bloco escolhido, a direita mostra o título, o endereço, a página-mãe e o SEO (incluindo a imagem de partilha). Os botões de cima mudam a largura (computador, tablet, telemóvel). "Gravar" grava as alterações sem mudar o estado; "Publicar" põe a página no site; o menu "⋯" tem agendar, despublicar, arquivar, versões, duplicar e apagar. Se fechares sem gravar, o navegador guarda o rascunho e pergunta se o queres recuperar. No telemóvel, o editor fica em três separadores e os botões de gravar ficam numa barra em baixo. No **Slideshow**, cada slide abre com um clique na lista (o nome é o título), "Adicionar" junta outro e o contador diz quantos há ("3 de 6"). Num slide "Vídeo" escolhes o vídeo e a imagem de capa, que o site mostra enquanto o vídeo carrega e a quem prefere menos movimento.
+**5. Editor de página.** Ao centro vês a página como o visitante a vai ver. À esquerda, "Estrutura" lista os blocos (arrastar ou setas para ordenar) e "Adicionar" mostra os 11 componentes. Clicas num bloco e os campos dele aparecem à direita; cada alteração redesenha a pré-visualização sem gravar. Sem bloco escolhido, a direita mostra o título, o endereço, a página-mãe e o SEO (incluindo a imagem de partilha). Os botões de cima mudam a largura (computador, tablet, telemóvel). "Gravar" grava as alterações sem mudar o estado; "Publicar" põe a página no site; o menu "⋯" tem agendar, despublicar, arquivar, versões, duplicar e apagar. Se fechares sem gravar, o navegador guarda o rascunho e pergunta se o queres recuperar. No telemóvel, o editor fica em três separadores e os botões de gravar ficam numa barra em baixo. No **Slideshow**, cada slide abre com um clique na lista (o nome é o título), "Adicionar" junta outro e o contador diz quantos há ("3 de 6"). Num slide "vídeo" escolhes o vídeo e a imagem de capa, que o site mostra enquanto o vídeo carrega e a quem prefere menos movimento.
 
 **6. Coleções e registos.** Cada coleção aparece na barra lateral. Abres a lista, filtras por estado ou pesquisas, e "Novo registo" abre o formulário com os campos da coleção. Cada registo tem estado (rascunho, publicado, arquivado), data de publicação (que pode ser no futuro) e um histórico de versões com "Repor".
 

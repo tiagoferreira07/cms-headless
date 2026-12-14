@@ -37,6 +37,15 @@ final class FieldTypes
      */
     public const MEDIA_ACCEPT = ['image', 'video', 'any'];
 
+    /** A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:. */
+    public const LINK_PATTERN = '/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)\z/i';
+
+    /** Whether a value is a link the site may show (see LINK_PATTERN). */
+    public static function isSafeLink(mixed $value): bool
+    {
+        return is_string($value) && strlen($value) <= 2048 && preg_match(self::LINK_PATTERN, $value) === 1;
+    }
+
     /** Rules for the field's options, keyed relative to "options". */
     public static function optionRules(string $type): array
     {
@@ -87,8 +96,7 @@ final class FieldTypes
             'datetime' => [$key => ['date']],
             'email' => [$key => ['string', 'email:rfc', 'max:255']],
             'url' => [$key => ['string', 'url:http,https', 'max:2048']],
-            // A link on the site: a full http(s) URL, an internal path (/contactos), an anchor, mailto: or tel:.
-            'link' => [$key => ['string', 'max:2048', 'regex:/^(https?:\/\/[^\s]+|\/(?![\/\\\\])[^\s]*|#[^\s]*|mailto:[^\s]+|tel:[+0-9 ()-]+)\z/i']],
+            'link' => [$key => ['string', 'max:2048', 'regex:'.self::LINK_PATTERN]],
             'color' => [$key => ['string', 'regex:/^#[0-9a-fA-F]{6}\z/']],
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]

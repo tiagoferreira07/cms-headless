@@ -33,7 +33,7 @@
                         :key="option.value"
                         type="button"
                         role="tab"
-                        class="h-[38px] flex-1 rounded-[8px] text-[15px] font-medium transition-colors md:-mb-px md:h-10 md:flex-none md:rounded-none md:border-b-2 md:text-[14px]"
+                        class="h-11 flex-1 rounded-[8px] text-[15px] font-medium transition-colors md:-mb-px md:h-10 md:flex-none md:rounded-none md:border-b-2 md:text-[14px]"
                         :class="tab === option.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)] md:border-ink md:bg-transparent md:shadow-none' : 'text-muted hover:text-ink md:border-transparent'"
                         :aria-selected="tab === option.value ? 'true' : 'false'"
                         aria-controls="appearance-panel"
@@ -273,8 +273,8 @@ const BEHAVIOUR = [
     {
         handle: 'header_transparent',
         title: 'Transparente sobre a primeira imagem',
-        description: 'Nas páginas que abrem com um slideshow ou uma imagem grande. Ao descer, passa a branco.',
-        short: 'Quando a página abre com um slideshow ou uma imagem grande.',
+        description: 'Nas páginas que abrem com um Slideshow. Ao descer, passa a branco.',
+        short: 'Quando a página abre com um Slideshow.',
     },
 ];
 const BUTTON_FIELDS = [

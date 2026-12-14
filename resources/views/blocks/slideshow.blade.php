@@ -2,7 +2,7 @@
     Slideshow. Variables: $data (slides: [{kind, image, image_mobile, video, eyebrow, title, text, button_label,
     button_url, button2_label, button2_url, align}], height, autoplay, interval, overlay). App\Blocks\SlideshowBlock.
     Runs edge to edge. A slide is a photo (with an optional portrait photo for phones) or a video, which plays
-    muted and in a loop with the photo as its cover. Empty values: height "Ecrã inteiro", autoplay off,
+    muted and in a loop with the photo as its cover. Empty values: height "ecrã inteiro", autoplay off,
     6 seconds a slide, 30 % darker.
 
     Without JavaScript the first slide shows and works; the controls stay hidden. resources/js/site/slideshow.js
@@ -16,14 +16,14 @@
     $slides = array_values(array_filter($data['slides'] ?? [], 'is_array'));
     $count = count($slides);
     $height = match ($data['height'] ?? null) {
-        'Grande' => 'grande',
-        'Média' => 'media',
+        'grande' => 'grande',
+        'média' => 'media',
         default => 'ecra-inteiro',
     };
     $interval = max(3, min(15, (int) ($data['interval'] ?? 6)));
     $overlay = max(0, min(80, (int) ($data['overlay'] ?? 30))) / 100;
     $autoplay = (bool) ($data['autoplay'] ?? false) && $count > 1;
-    $isVideo = fn (array $slide): bool => ($slide['kind'] ?? null) === 'Vídeo' && ! empty($slide['video']['url']);
+    $isVideo = fn (array $slide): bool => ($slide['kind'] ?? null) === 'vídeo' && ! empty($slide['video']['url']);
     $hasVideo = collect($slides)->contains($isVideo);
     $what = $autoplay ? 'o slideshow' : 'o vídeo';
     $iconButton = 'inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/45 text-white hover:border-white hover:bg-white/10';
@@ -73,7 +73,7 @@
                     $mobileImage = $slide['image_mobile'] ?? null;
                     $cover = $image ?? $mobileImage;
                     $isFirst = $index === 0;
-                    $centered = ($slide['align'] ?? null) === 'Centro';
+                    $centered = ($slide['align'] ?? null) === 'centro';
                     $buttons = array_filter([
                         ['label' => $slide['button_label'] ?? null, 'url' => $slide['button_url'] ?? null, 'variant' => 'light'],
                         ['label' => $slide['button2_label'] ?? null, 'url' => $slide['button2_url'] ?? null, 'variant' => 'outline-light'],

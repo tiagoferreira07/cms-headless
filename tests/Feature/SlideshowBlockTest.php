@@ -33,7 +33,7 @@ class SlideshowBlockTest extends TestCase
 
         return [
             'no slides' => [['slides' => []], 'blocks.0.data.slides'],
-            'a slide without a title' => [['slides' => [$slide, ['kind' => 'Fotografia', 'text' => 'Sem título']]], 'blocks.0.data.slides.1.title'],
+            'a slide without a title' => [['slides' => [$slide, ['kind' => 'fotografia', 'text' => 'Sem título']]], 'blocks.0.data.slides.1.title'],
             'seven slides' => [['slides' => array_fill(0, 7, $slide)], 'blocks.0.data.slides'],
             'two seconds a slide' => [['slides' => [$slide], 'interval' => 2], 'blocks.0.data.interval'],
             'sixteen seconds a slide' => [['slides' => [$slide], 'interval' => 16], 'blocks.0.data.interval'],
@@ -71,9 +71,9 @@ class SlideshowBlockTest extends TestCase
         $pdf = $this->makeMedia('precos.pdf', 'application/pdf');
 
         $this->savePage(['slides' => [
-            ['kind' => 'Vídeo', 'title' => 'Uma imagem no lugar do vídeo', 'video' => $photo->id],
-            ['kind' => 'Vídeo', 'title' => 'Um vídeo QuickTime', 'video' => $mov->id],
-            ['kind' => 'Vídeo', 'title' => 'Um vídeo como capa', 'image' => $mp4->id, 'image_mobile' => $pdf->id, 'video' => $webm->id],
+            ['kind' => 'vídeo', 'title' => 'Uma imagem no lugar do vídeo', 'video' => $photo->id],
+            ['kind' => 'vídeo', 'title' => 'Um vídeo QuickTime', 'video' => $mov->id],
+            ['kind' => 'vídeo', 'title' => 'Um vídeo como capa', 'image' => $mp4->id, 'image_mobile' => $pdf->id, 'video' => $webm->id],
         ]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -86,8 +86,8 @@ class SlideshowBlockTest extends TestCase
         $this->assertSame(0, $this->site->pages()->count());
 
         $this->savePage(['slides' => [
-            ['kind' => 'Vídeo', 'title' => 'MP4', 'image' => $photo->id, 'image_mobile' => $photo->id, 'video' => $mp4->id],
-            ['kind' => 'Vídeo', 'title' => 'WebM', 'video' => $webm->id],
+            ['kind' => 'vídeo', 'title' => 'MP4', 'image' => $photo->id, 'image_mobile' => $photo->id, 'video' => $mp4->id],
+            ['kind' => 'vídeo', 'title' => 'WebM', 'video' => $webm->id],
         ]])
             ->assertCreated()
             ->assertJsonPath('blocks.0.data.slides.0.video', $mp4->id)
@@ -98,7 +98,7 @@ class SlideshowBlockTest extends TestCase
     {
         $poster = $this->makeMedia('estudio.jpg', 'image/jpeg');
         $video = $this->makeMedia('estudio.webm', 'video/webm');
-        $this->savePage(['slides' => [['kind' => 'Vídeo', 'title' => 'O estúdio por dentro', 'image' => $poster->id, 'video' => $video->id]]], slug: '')
+        $this->savePage(['slides' => [['kind' => 'vídeo', 'title' => 'O estúdio por dentro', 'image' => $poster->id, 'video' => $video->id]]], slug: '')
             ->assertCreated();
         [, $key] = $this->makeKey($this->site);
 

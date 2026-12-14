@@ -33,7 +33,7 @@ class BlockComponentsTest extends TestCase
 
     /**
      * Fields a view shows only in another state: the contact form's thank-you appears after sending,
-     * and a slide's video plays only on a slide of kind "Vídeo" (the filled slides are photos).
+     * and a slide's video plays only on a slide of kind "vídeo" (the filled slides are photos).
      */
     private const SHOWN_ELSEWHERE = ['contact-form' => ['success_message'], 'slideshow' => ['video']];
 

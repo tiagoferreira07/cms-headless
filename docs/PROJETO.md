@@ -30,7 +30,7 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Validar e autorizar | `authorizeSite()` e validação no controlador ou na Action, como o código já fazia. As respostas do painel saem por API Resources (`app/Http/Resources`), nunca o modelo inteiro. | Gestor, PR 11 (F14); Resources no PR 12 (passo 2.8) |
 | Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
 | Caixote | Páginas e registos apagados ficam no caixote até alguém os repor ou apagar de vez; os ficheiros saem do disco ao fim de 30 dias. O caixote não guarda endereços: ao repor, um endereço ocupado passa ao primeiro livre (`-2`). Ver e repor: editores e owners; apagar de vez: só quem gere. | Backend, PR 13 (F12) |
-| Aparência do site | Protótipo aprovado pelo Tiago (14/12). Inter Tight nos títulos e Inter no texto, fundo branco, uma cor de destaque (`color_accent`). O cabeçalho tem 4 formas (clássico, centrado, flutuante, ecrã inteiro) e o rodapé 3 (simples, colunas, grande), escolhidas no ecrã Aparência (grupos `header` e `footer` das Definições, `App\Support\Appearance`). Botão de destaque no cabeçalho desligado por omissão; nunca usar "Marcar uma conversa". | Tiago, PR 14 |
+| Aparência do site | Protótipo aprovado pelo Tiago (14/12). Inter Tight nos títulos e Inter no texto, fundo branco, uma cor de destaque (`color_accent`). O cabeçalho tem 4 formas (clássico, centrado, flutuante, ecrã inteiro) e o rodapé 3 (simples, colunas, grande), escolhidas no ecrã Aparência (grupos `header` e `footer` das Definições, `App\Support\Appearance`). Botão de destaque no cabeçalho desligado por omissão: o Tiago recusou o convite a reunião que a demonstração tinha. Nos botões, "Pedir orçamento" ou "Falar connosco". | Tiago, PR 14 |
 | Vídeos | MP4 e WebM na biblioteca, até 20 MB (`CMS_MEDIA_MAX_KB`). Um campo de ficheiro aceita `image`, `video` ou `any`, e o servidor confirma-o. Nos slides, sem som, em ciclo e com imagem de capa. | PR 14 |
 
 **Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o resto das notas da AUDITORIA.
@@ -67,7 +67,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Estado dos PRs
 
-| PR | O que traz | Estado a 13/12 |
+| PR | O que traz | Estado a 14/12 |
 | --- | --- | --- |
 | [1](https://github.com/tiagoferreira07/cms-headless/pull/1) | CI: PHPUnit em SQLite e PostgreSQL 17, Pint, testes do SDK | No `main` (pelo PR 4) |
 | [2](https://github.com/tiagoferreira07/cms-headless/pull/2) | Worker da fila e agendador no Docker | No `main` (pelo PR 4) |
@@ -100,6 +100,8 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 - O campo `blocks` das coleções ainda não usa o `BlockRegistry`.
 - Repor uma versão antiga que nomeie um registo apagado de vez, ou um ficheiro cuja linha já saiu, dá 422: as versões não são limpas. Correção prevista: ao repor uma versão, tirar as referências a coisas que já não existem.
 - Um `.env` antigo com `APP_LOCALE=en` mostra as mensagens do servidor em inglês: muda para `pt_PT` (como no `.env.example`).
+- Desde o PR 14 o servidor confirma o `accept` dos campos de ficheiro também nos campos antigos (logótipo, imagem do Herói…): um registo antigo com um PDF num campo só de imagens dá 422 ao voltar a gravar ou ao repor uma versão, até se escolher uma imagem.
+- O painel escreve "até 20 MB" no seletor e em Ficheiros: se um cliente mudar `CMS_MEDIA_MAX_KB`, convém mudar também esse texto (a API ainda não devolve o limite).
 - Com `php artisan serve`, os vídeos de 20 MB precisam de `upload_max_filesize` e `post_max_size` maiores no `php.ini` (costumam ser 2M e 8M) e de `CMS_MEDIA_MAX_KB=20480` num `.env` antigo.
 - Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 
