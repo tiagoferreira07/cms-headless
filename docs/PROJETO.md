@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PR 13 no `main` e o design novo, fase 4, no PR 14). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PR 14, o design novo, no `main`; testes ponta a ponta no PR 15). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 

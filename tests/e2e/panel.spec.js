@@ -1,6 +1,7 @@
 // The panel, signed in as the demonstration's administrator, on a computer (1280 px).
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { SESSIONS, openPanel, watchForErrors } from './support.js';
+import { SESSIONS, expectNotice, fixture, openPanel, watchForErrors } from './support.js';
 
 test.use({ storageState: SESSIONS.admin });
 test.skip(({ isMobile }) => isMobile, 'No telemóvel: panel-telemovel.spec.js');
@@ -22,47 +23,58 @@ test('criar uma página com um bloco e publicá-la', async ({ page }, testInfo) 
     await expect(page.frameLocator('iframe').getByText(heading)).toBeVisible();
 
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Página publicada.' })).toBeVisible();
+    await expectNotice(page, 'Página publicada.');
 
-    const path = await page.locator('header').getByText(/^\//).first().textContent();
-    await page.goto(path.trim());
+    const address = await page.getByRole('link', { name: 'Ver no site' }).getAttribute('href');
+    await page.goto(address);
     await expect(page.getByText(heading)).toBeVisible();
     errors.assertNone();
 });
 
 test('mudar a forma do cabeçalho na Aparência', async ({ page }) => {
+    const save = async (layout) => {
+        await page.getByText(layout, { exact: true }).click();
+        const button = page.getByRole('button', { name: 'Gravar' }).first();
+        if (await button.isEnabled()) {
+            await button.click();
+            await expectNotice(page, 'Aparência gravada');
+        }
+    };
+
     await openPanel(page, 'appearance');
-    const preview = page.frameLocator('iframe');
-    await expect(preview.locator('[data-header-layout="classico"]')).toBeAttached();
+    try {
+        await page.getByText('Centrado', { exact: true }).click();
+        await expect(page.frameLocator('iframe').locator('[data-header-layout="centrado"]')).toBeAttached();
+        await save('Centrado');
 
-    await page.getByText('Centrado', { exact: true }).click();
-    await expect(preview.locator('[data-header-layout="centrado"]')).toBeAttached();
-    await page.getByRole('button', { name: 'Gravar' }).first().click();
-    await expect(page.getByRole('button', { name: 'Gravar' }).first()).toBeDisabled();
-
-    await page.goto('/');
-    await expect(page.locator('[data-site-header]')).toHaveAttribute('data-header-layout', 'centrado');
-
-    // Back to the demonstration's header, for the other tests.
-    await openPanel(page, 'appearance');
-    await page.getByText('Clássico', { exact: true }).click();
-    await page.getByRole('button', { name: 'Gravar' }).first().click();
-    await expect(page.getByRole('button', { name: 'Gravar' }).first()).toBeDisabled();
+        await page.goto('/');
+        await expect(page.locator('[data-site-header]')).toHaveAttribute('data-header-layout', 'centrado');
+    } finally {
+        // Back to the demonstration's header, for the other tests and the next run.
+        await openPanel(page, 'appearance');
+        await save('Clássico');
+    }
 });
 
 test('enviar um ficheiro, apagá-lo e repô-lo do caixote', async ({ page }) => {
+    // A new name each run, so a file restored by an earlier run is never mistaken for this one.
+    const name = `e2e-foto-${Date.now()}.png`;
+    const card = page.locator('figure').filter({ hasText: name });
+
     await openPanel(page, 'media');
-    await page.locator('input[type="file"]').setInputFiles('tests/e2e/fixtures/e2e-foto.png');
-    const card = page.locator('figure').filter({ hasText: 'e2e-foto.png' }).first();
+    await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/png', buffer: readFileSync(fixture('e2e-foto.png')) });
     await expect(card).toBeVisible();
 
-    await card.getByRole('button', { name: 'Ações de «e2e-foto.png»' }).click();
+    await card.getByRole('button', { name: `Ações de «${name}»` }).click();
     await page.getByRole('menuitem', { name: 'Apagar' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
-    await expect(page.locator('figure').filter({ hasText: 'e2e-foto.png' })).toHaveCount(0);
+    await expect(card).toHaveCount(0);
 
     await openPanel(page, 'trash');
-    await page.getByRole('button', { name: /^Repor «e2e-foto\.png»/ }).first().click();
+    const restore = page.getByRole('button', { name: `Repor «${name}»` });
+    await restore.click();
+    await expect(restore).toHaveCount(0);
+
     await openPanel(page, 'media');
-    await expect(page.locator('figure').filter({ hasText: 'e2e-foto.png' }).first()).toBeVisible();
+    await expect(card).toBeVisible();
 });

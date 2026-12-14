@@ -12,6 +12,9 @@ const PORT = 8123;
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
 const DATABASE = fileURLToPath(new URL('./database/e2e.sqlite', import.meta.url));
+// A config cache that never exists: with `php artisan config:cache` done, Laravel would read the cached
+// database settings and not the ones below, and migrate:fresh would empty that database instead.
+const NO_CONFIG_CACHE = fileURLToPath(new URL('./bootstrap/cache/e2e-never-cached-config.php', import.meta.url));
 
 export default defineConfig({
     testDir: 'tests/e2e',
@@ -52,13 +55,16 @@ export default defineConfig({
             `php artisan serve --host=127.0.0.1 --port=${PORT}`,
         ].join(' && '),
         url: `${BASE_URL}/up`,
-        reuseExistingServer: true,
+        // Locally a server already on that address is used as it is (and its data kept); in CI, never.
+        reuseExistingServer: !process.env.CI,
         timeout: 120_000,
         env: {
             APP_ENV: 'local',
             APP_URL: BASE_URL,
+            APP_CONFIG_CACHE: NO_CONFIG_CACHE,
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: DATABASE,
+            DB_URL: '',
             CMS_DEMO_PASSWORD: DEMO_PASSWORD,
             MAIL_MAILER: 'log',
             QUEUE_CONNECTION: 'sync',

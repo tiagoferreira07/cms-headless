@@ -1,4 +1,5 @@
 // Shared by the end-to-end tests (playwright.config.js).
+import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 
 /** The demonstration's password for admin@example.test and editor@example.test, the same in every run. */
@@ -6,9 +7,17 @@ export const DEMO_PASSWORD = 'e2e-Demo-Senha-2026';
 
 /** Signed-in sessions saved by auth.setup.js, one per demonstration account. */
 export const SESSIONS = {
-    admin: 'tests/e2e/.auth/admin.json',
-    editor: 'tests/e2e/.auth/editor.json',
+    admin: fileURLToPath(new URL('./.auth/admin.json', import.meta.url)),
+    editor: fileURLToPath(new URL('./.auth/editor.json', import.meta.url)),
 };
+
+/** A file in tests/e2e/fixtures, by its name. */
+export const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
+
+/** Waits for the panel's notice (the toast in the corner) with this text: the save or restore is done. */
+export async function expectNotice(page, text) {
+    await expect(page.getByRole('status').filter({ hasText: text })).toBeVisible();
+}
 
 /** The id of the demonstration site, read from the panel's own links (the panel must be open). */
 export async function siteId(page) {

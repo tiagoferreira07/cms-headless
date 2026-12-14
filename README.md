@@ -126,7 +126,7 @@ php artisan test     # PHPUnit: SQLite na memória, não mexe na tua base de dad
 npm run e2e          # ponta a ponta (Playwright): o painel e o site num navegador, a 1280 e a 390 px
 ```
 
-Os testes ponta a ponta (`tests/e2e`, configuração em `playwright.config.js`) arrancam o CMS em http://127.0.0.1:8123 com uma base SQLite só deles (`database/e2e.sqlite`), carregam a demonstração e usam o Chromium. Precisam do `npm run build` antes e, uma vez por computador, de `npx playwright install chromium` (descarrega o navegador, cerca de 150 MB). No CI correm sempre.
+Os testes ponta a ponta (`tests/e2e`, configuração em `playwright.config.js`) arrancam o CMS em http://127.0.0.1:8123 com uma base SQLite só deles (`database/e2e.sqlite`), carregam a demonstração e usam o Chromium. Precisam do `npm run build` antes e, uma vez por computador, de `npx playwright install chromium` (descarrega o navegador, cerca de 150 MB). No CI correm sempre. Com `E2E_BASE_URL` usam um CMS que já esteja a correr noutro endereço (atenção: os testes mudam os dados dele), e com `PLAYWRIGHT_CHROMIUM_EXECUTABLE` outro Chromium já instalado. Cada volta deixa as imagens da demonstração numa pasta nova em `storage/app/public/sites/`; podes apagar as antigas.
 
 ## Conceitos
 

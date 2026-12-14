@@ -148,10 +148,10 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 
 1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim. **Feito no PR 11, seguindo a recomendação.**
 2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. **Sim do Tiago a 14/12; feito no PR 15.**
-3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. Precisa do sim antes de instalar.
-4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3.
+3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. **Sim do Tiago a 14/12; a fazer depois do PR 15.**
+4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
 5. Em produção, painel num subdomínio próprio (`admin.cliente.pt`). Recomendação: sim, para cada cliente que for para produção.
-6. "Gravar" numa página já publicada muda logo o site. Alternativa: guardar as alterações como rascunho até carregar em "Publicar" (precisa de uma versão de trabalho separada da publicada). Recomendação: sim, antes de entregar a um cliente que edita sozinho.
-7. Um ficheiro no caixote continua acessível no seu endereço durante os 30 dias. Alternativa: um "Apagar já" que tira o ficheiro do disco logo (útil para dados pessoais). Recomendação: sim, como opção ao lado de "Apagar". **Em parte no PR 13:** "Apagar de vez" no caixote tira o ficheiro do disco logo (só quem gere o site).
+6. "Gravar" numa página já publicada muda logo o site. Alternativa: guardar as alterações como rascunho até carregar em "Publicar" (precisa de uma versão de trabalho separada da publicada). Recomendação: sim, antes de entregar a um cliente que edita sozinho. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
+7. Um ficheiro no caixote continua acessível no seu endereço durante os 30 dias. Alternativa: um "Apagar já" que tira o ficheiro do disco logo (útil para dados pessoais). Recomendação: sim, como opção ao lado de "Apagar". **Em parte no PR 13:** "Apagar de vez" no caixote tira o ficheiro do disco logo (só quem gere o site). **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
 8. Palavras do painel: ficou o tratamento formal ("Escolha", "Indique"), "gravar" em vez de "guardar" e os estados das páginas no feminino ("Publicada"). Recomendação: manter.
 9. Páginas sem Herói não têm `h1` (o título do bloco Texto é `h2`). Alternativa: um campo "título visível" na página, ou o primeiro título passa a `h1`. Recomendação: o primeiro título da página passa a `h1`, no passo do design.
