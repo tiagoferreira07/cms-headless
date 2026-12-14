@@ -111,9 +111,9 @@ final class PurgeTrashed
     }
 
     /**
-     * Entries (in the trash too) and page blocks that name the entry in a relation field lose its id, without a new
-     * version and without changing their "updated" date: saving them would do the same (withoutMissingReferences),
-     * and what they show does not change. Without this, they would fail validation once the entry is gone for good.
+     * Entries (in the trash too) and page blocks (also those in a page's draft) that name the entry in a relation field
+     * lose its id, without a new version and without changing their "updated" date: saving them would do the same
+     * (withoutMissingReferences), and what they show does not change. Without this, they would fail validation once the entry is gone for good.
      * The same portable LIKE as MediaUsage finds the candidates; the field types decide.
      */
     private function dropRelationsTo(Entry $entry): void
@@ -135,25 +135,32 @@ final class PurgeTrashed
                 }
             });
 
+        $withoutEntry = fn (array $blocks): array => array_map(function (mixed $block) use ($entry) {
+            $type = is_array($block) ? ($block['type'] ?? null) : null;
+            if (! is_string($type) || ! $this->blocks->has($type) || ! is_array($block['data'] ?? null)) {
+                return $block;
+            }
+            $block['data'] = FieldTypes::withoutIds($this->blocks->get($type)->fieldModels(), $block['data'], 'relation', [$entry->id]);
+
+            return $block;
+        }, $blocks);
+
+        // The changes kept by "Gravar" on a live page (Page::$draft) are published later: they lose the id too.
         Page::withTrashed()
             ->where('site_id', $entry->site_id)
-            ->whereRaw('LOWER(CAST(blocks AS TEXT)) LIKE ?', [$pattern])
+            ->where(fn ($query) => $query->whereRaw('LOWER(CAST(blocks AS TEXT)) LIKE ?', [$pattern])
+                ->orWhereRaw('LOWER(CAST(draft AS TEXT)) LIKE ?', [$pattern]))
             ->lazyById(100)
-            ->each(function (Page $page) use ($entry) {
-                $blocks = array_map(function (mixed $block) use ($entry) {
-                    $type = is_array($block) ? ($block['type'] ?? null) : null;
-                    if (! is_string($type) || ! $this->blocks->has($type) || ! is_array($block['data'] ?? null)) {
-                        return $block;
-                    }
-                    $block['data'] = FieldTypes::withoutIds($this->blocks->get($type)->fieldModels(), $block['data'], 'relation', [$entry->id]);
+            ->each(function (Page $page) use ($withoutEntry) {
+                $blocks = $withoutEntry($page->blocks ?? []);
+                $draft = $page->draft;
+                if (is_array($draft['blocks'] ?? null)) {
+                    $draft['blocks'] = $withoutEntry($draft['blocks']);
+                }
 
-                    return $block;
-                }, $page->blocks ?? []);
-
-                if ($blocks !== $page->blocks) {
+                if ($blocks !== $page->blocks || $draft !== $page->draft) {
                     $page->timestamps = false;
-                    $page->blocks = $blocks;
-                    $page->saveQuietly();
+                    $page->forceFill(['blocks' => $blocks, 'draft' => $draft])->saveQuietly();
                 }
             });
     }

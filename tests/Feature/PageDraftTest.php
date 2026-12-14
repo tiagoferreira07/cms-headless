@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Actions\SavePage;
+use App\Blocks\Block;
+use App\Blocks\BlockRegistry;
 use App\Jobs\SendWebhook;
 use App\Models\ActivityLog;
 use App\Models\Page;
@@ -150,6 +152,40 @@ class PageDraftTest extends TestCase
         $this->postJson($this->url('/duplicate'))->assertCreated()
             ->assertJsonPath('title', 'Quem somos (cópia)')
             ->assertJsonPath('blocks.0.data.body', '<p>Versão nova</p>')
+            ->assertJsonPath('draft', null);
+    }
+
+    public function test_an_entry_deleted_for_good_leaves_the_draft_so_that_it_can_still_be_published(): void
+    {
+        app(BlockRegistry::class)->register(new class extends Block
+        {
+            public function type(): string
+            {
+                return 'destaque-equipa';
+            }
+
+            public function name(): string
+            {
+                return 'Destaque da equipa';
+            }
+
+            public function fields(): array
+            {
+                return [['handle' => 'person', 'label' => 'Pessoa', 'type' => 'relation', 'options' => ['collection' => 'equipa']]];
+            }
+        });
+        $team = $this->makeCollection($this->site, 'equipa', [['handle' => 'name', 'label' => 'Nome', 'type' => 'text']]);
+        $ana = $this->makeEntry($team, ['name' => 'Ana']);
+        $this->patchJson($this->url(), ['blocks' => [['id' => 'd1', 'type' => 'destaque-equipa', 'data' => ['person' => $ana->id]]]])
+            ->assertOk()->assertJsonPath('draft.blocks.0.data.person', $ana->id);
+        $ana->delete();
+
+        Sanctum::actingAs($this->member($this->site, Role::OWNER));
+        $this->deleteJson("/api/admin/sites/{$this->site->id}/trash/entry/{$ana->id}")->assertNoContent();
+
+        $draft = $this->page->fresh()->draft;
+        $this->assertNull($draft['blocks'][0]['data']['person']);
+        $this->patchJson($this->url(), ['status' => 'published', 'blocks' => $draft['blocks']])->assertOk()
             ->assertJsonPath('draft', null);
     }
 }
