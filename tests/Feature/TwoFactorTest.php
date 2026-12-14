@@ -121,6 +121,27 @@ class TwoFactorTest extends TestCase
         $this->assertSame(1, $ana->tokens()->count());
     }
 
+    public function test_each_account_takes_five_wrong_codes_from_any_address_and_then_waits(): void
+    {
+        $ana = $this->ana();
+        $secret = $this->withTwoFactor($ana);
+
+        // Each try from another address: the route's limit per email and IP never stops them.
+        foreach (range(1, 5) as $try) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$try}"])->login(['code' => '000000'])->assertUnprocessable();
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.6'])->login(['code' => $this->codeFor($secret)])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After');
+
+        // A wrong password does not count: a stranger cannot lock the account.
+        $this->travel(301)->seconds();
+        foreach (range(1, 5) as $try) {
+            $this->withServerVariables(['REMOTE_ADDR' => "198.51.100.{$try}"])->login(['password' => 'errada'])->assertJsonValidationErrors('email');
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->login(['code' => $this->codeFor($secret)])->assertOk();
+    }
+
     public function test_a_recovery_code_signs_in_once(): void
     {
         $ana = $this->ana();
@@ -183,7 +204,12 @@ class TwoFactorTest extends TestCase
         $this->assertTrue($ana->fresh()->hasTwoFactor());
 
         $admin = $this->superAdmin();
+        $this->withTwoFactor($admin);
         Sanctum::actingAs($admin);
+        // Their own goes off in A minha conta, with the password.
+        $this->deleteJson("/api/admin/users/{$admin->id}/two-factor")->assertUnprocessable();
+        $this->assertTrue($admin->fresh()->hasTwoFactor());
+
         $listed = collect($this->getJson('/api/admin/users')->assertOk()->json('data'))->firstWhere('id', $ana->id);
         $this->assertTrue($listed['two_factor']);
         $this->deleteJson("/api/admin/users/{$ana->id}/two-factor")->assertOk()->assertJsonPath('two_factor', false);
@@ -193,10 +219,12 @@ class TwoFactorTest extends TestCase
         $this->assertSame([$admin->id, (string) $ana->id], [$log->user_id, $log->subject_id]);
     }
 
-    public function test_the_console_turns_it_off_for_a_lost_phone(): void
+    public function test_the_console_turns_it_off_for_a_lost_phone_even_after_the_app_key_changed(): void
     {
         $ana = $this->ana();
         $this->withTwoFactor($ana);
+        // The secret was encrypted with another key: it can no longer be read.
+        DB::table('users')->where('id', $ana->id)->update(['two_factor_secret' => 'eyJpdiI6ImNoYXZlLWFudGlnYSJ9']);
 
         $this->artisan('cms:two-factor-off', ['email' => 'ninguem@example.test'])->assertFailed();
         $this->artisan('cms:two-factor-off', ['email' => 'ana@example.test'])

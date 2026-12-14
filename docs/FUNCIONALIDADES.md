@@ -30,8 +30,8 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | Recuperar a palavra-passe por email | ✅ | "Esqueci-me da palavra-passe" no ecrã de entrada. A resposta é sempre igual, exista a conta ou não; o link vale 60 minutos e uma só vez. Precisa do worker da fila e do email configurado. |
 | Utilizadores (criar, editar, apagar) | ✅ | Só o super admin. Palavra-passe com 12+ caracteres, letras e números. |
 | Membros do site e papéis (owner, editor, viewer) | ✅ | Só o owner. O site nunca fica sem owner. |
-| Verificação em dois passos (2FA) | ✅ | Em A minha conta: liga-se com a palavra-passe e um código lido do QR com uma aplicação de autenticação; dá 8 códigos de recuperação (mostrados uma vez). Na entrada, depois da palavra-passe, pede o código de 6 algarismos ou um código de recuperação. Cada código serve uma vez. O super admin desliga-a a quem perdeu o telemóvel (Utilizadores); o único super admin, com `php artisan cms:two-factor-off email`. |
-| Tokens para scripts (Sanctum) | 🔌 | `POST /api/admin/login` sem sessão devolve um token de 7 dias. |
+| Verificação em dois passos (2FA) | ✅ | Em A minha conta: liga-se com a palavra-passe e um código lido do QR com uma aplicação de autenticação; dá 8 códigos de recuperação (mostrados uma vez). Na entrada, depois da palavra-passe, pede o código de 6 algarismos ou um código de recuperação. Cada código serve uma vez, e cada conta aceita 5 códigos errados antes de esperar 5 minutos. O super admin desliga-a a quem perdeu o telemóvel (Utilizadores); o único super admin, com `php artisan cms:two-factor-off email`. |
+| Tokens para scripts (Sanctum) | 🔌 | `POST /api/admin/login` sem sessão devolve um token de 7 dias. Com a verificação em dois passos ligada, o pedido leva também o `code` da aplicação. |
 
 ### Páginas e editor
 

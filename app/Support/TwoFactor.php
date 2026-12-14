@@ -56,7 +56,7 @@ final class TwoFactor
      *
      * @return list<string>|null the recovery codes, or null when the code is wrong (or nothing was started)
      */
-    public function confirm(User $user, string $code): ?array
+    public function confirm(User $user, #[\SensitiveParameter] string $code): ?array
     {
         if ($user->two_factor_secret === null || ! $this->verifyCode($user, $code)) {
             return null;
@@ -69,7 +69,7 @@ final class TwoFactor
     }
 
     /** Whether the code from the app is right for this user, now. A code that was already used is refused. */
-    public function verifyCode(User $user, string $code): bool
+    public function verifyCode(User $user, #[\SensitiveParameter] string $code): bool
     {
         $code = preg_replace('/\s+/', '', $code);
         if ($user->two_factor_secret === null || preg_match('/^\d{6}\z/', $code) !== 1) {
@@ -84,19 +84,25 @@ final class TwoFactor
         return Cache::add("two-factor-used:{$user->id}:{$code}", true, now()->addMinutes(3));
     }
 
-    /** Uses up one recovery code. Whether it was one of the user's codes (capitals and spaces do not matter). */
-    public function useRecoveryCode(User $user, string $code): bool
+    /**
+     * Uses up one recovery code. Whether it was one of the user's codes (capitals and spaces do not matter).
+     * Under a lock, reading the codes again: two requests at the same time with the same code cannot both pass.
+     */
+    public function useRecoveryCode(User $user, #[\SensitiveParameter] string $code): bool
     {
         $code = Str::lower(preg_replace('/\s+/', '', $code));
-        $codes = collect($user->two_factor_recovery_codes ?? []);
-        $match = $codes->first(fn (string $known): bool => hash_equals($known, $code));
-        if ($match === null) {
-            return false;
-        }
 
-        $user->forceFill(['two_factor_recovery_codes' => $codes->reject(fn (string $known): bool => $known === $match)->values()->all()])->save();
+        return Cache::lock("two-factor-recovery:{$user->id}", 10)->block(5, function () use ($user, $code): bool {
+            $codes = collect($user->newQuery()->findOrFail($user->getKey())->two_factor_recovery_codes ?? []);
+            $match = $codes->first(fn (string $known): bool => hash_equals($known, $code));
+            if ($match === null) {
+                return false;
+            }
 
-        return true;
+            $user->forceFill(['two_factor_recovery_codes' => $codes->reject(fn (string $known): bool => $known === $match)->values()->all()])->save();
+
+            return true;
+        });
     }
 
     /**

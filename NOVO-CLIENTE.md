@@ -148,7 +148,7 @@ MAIL_FROM_NAME="Padaria Central"
 - [ ] `CMS_WEBHOOKS_ALLOW_PRIVATE=false`: os webhooks só chamam endereços públicos com `https://`.
 - [ ] `MAIL_*`: o servidor de email que envia as mensagens do formulário de contacto e os links para redefinir a palavra-passe. Com o `MAIL_MAILER=log` do `.env.example`, os emails só ficam escritos em `storage/logs` e ninguém os recebe. No painel, em **Definições → Contactos**, o campo **Email** é o endereço que recebe as mensagens do site.
 - [ ] No PostgreSQL, a base de dados e o utilizador são só deste cliente, com uma palavra-passe longa e aleatória.
-- [ ] Depois do passo 7.3, que gera a `APP_KEY`, guarda uma cópia do `.env` num gestor de palavras-passe. Sem a `APP_KEY`, os segredos dos webhooks guardados na base de dados deixam de se poder ler.
+- [ ] Depois do passo 7.3, que gera a `APP_KEY`, guarda uma cópia do `.env` num gestor de palavras-passe. Sem a `APP_KEY`, os segredos dos webhooks e os da verificação em dois passos guardados na base de dados deixam de se poder ler (para a verificação em dois passos, `php artisan cms:two-factor-off email` desliga-a a cada conta, que a volta a ligar em A minha conta).
 - [ ] Só tu e o PHP podem ler o `.env`: `sudo chown "$USER":www-data .env && chmod 640 .env` (com `www-data`, o utilizador que corre o PHP).
 
 ### 7.2 Só HTTPS

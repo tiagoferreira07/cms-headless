@@ -347,7 +347,7 @@ Com uma aplicação de autenticação (Google Authenticator, Microsoft Authentic
 ```
 
 - O servidor não guarda nada entre os dois pedidos: funciona igual com sessão e com token.
-- Código errado ou já usado: 422 em `code` (ou `recovery_code`) e `auth.failed` com `{ "reason": "two_factor" }` no histórico. Contam para o limite de 5 tentativas por minuto do login.
+- Código errado ou já usado: 422 em `code` (ou `recovery_code`) e `auth.failed` com `{ "reason": "two_factor" }` no histórico. Contam para o limite do login (5 por minuto por email e IP) e, além disso, cada conta aceita 5 códigos errados, venham de onde vierem: depois, 429 com `Retry-After` durante 5 minutos. Só contam os códigos errados depois da palavra-passe certa, por isso quem não a sabe não bloqueia a conta de ninguém. Um código certo põe a contagem a zero.
 - Cada código da aplicação serve uma só vez (vale cerca de 90 segundos: o período de 30 s e um de cada lado). Cada código de recuperação serve uma vez e sai da lista; maiúsculas e espaços não contam.
 - `auth.login` leva `{ "two_factor": "code" }` ou `{ "two_factor": "recovery" }`.
 
@@ -362,7 +362,7 @@ Com uma aplicação de autenticação (Google Authenticator, Microsoft Authentic
 
 Palavra-passe atual errada: 422 em `current_password`. Os códigos de recuperação só se veem na resposta que os cria.
 
-**Telemóvel perdido.** O super admin desliga a verificação de outra conta em Utilizadores (`DELETE /api/admin/users/{user}/two-factor`, devolve o utilizador com `two_factor: false`). Se for o único super admin, no servidor: `php artisan cms:two-factor-off email@da.conta`. Em `GET /users`, cada conta traz `two_factor` (ligada ou não).
+**Telemóvel perdido.** O super admin desliga a verificação de outra conta em Utilizadores (`DELETE /api/admin/users/{user}/two-factor`, devolve o utilizador com `two_factor: false`; a sua própria, 422: desliga-se em A minha conta, com a palavra-passe). Se for o único super admin, no servidor: `php artisan cms:two-factor-off email@da.conta` (funciona também depois de uma `APP_KEY` perdida, que deixa os segredos ilegíveis). Em `GET /users`, cada conta traz `two_factor` (ligada ou não).
 
 ### `POST /api/admin/forgot-password` (sem sessão)
 

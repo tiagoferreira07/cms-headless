@@ -33,10 +33,13 @@ class User extends Authenticatable
         ];
     }
 
-    /** Whether signing in asks for a code from the authenticator app (set up and confirmed: App\Support\TwoFactor). */
+    /**
+     * Whether signing in asks for a code from the authenticator app (set up and confirmed: App\Support\TwoFactor).
+     * It does not read the secret, so it still answers after the APP_KEY changed (and cms:two-factor-off works).
+     */
     public function hasTwoFactor(): bool
     {
-        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
+        return $this->two_factor_confirmed_at !== null;
     }
 
     public function sites(): BelongsToMany

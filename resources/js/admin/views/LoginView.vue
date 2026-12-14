@@ -43,7 +43,7 @@
             </label>
             <label v-else class="label">
                 Código de recuperação
-                <input ref="codeInput" v-model="recoveryCode" class="input font-mono" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+                <input ref="codeInput" v-model="recoveryCode" class="input font-mono" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="50" required />
             </label>
             <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
             <button type="submit" class="btn btn-primary py-2.5" :disabled="busy">{{ busy ? 'A entrar…' : 'Entrar' }}</button>

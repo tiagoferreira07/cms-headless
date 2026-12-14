@@ -47,7 +47,7 @@ class TwoFactorController extends Controller
             'code.required' => 'Escreva o código de 6 algarismos que a aplicação mostra.',
         ]);
         $this->failIf($user->hasTwoFactor(), 'code', 'A verificação em dois passos já está ligada.');
-        $this->failIf($user->two_factor_secret === null, 'code', 'Comece por «Ligar a verificação em dois passos».');
+        $this->failIf($user->two_factor_secret === null, 'code', 'Comece por carregar em «Ligar», em A minha conta.');
 
         $codes = $twoFactor->confirm($user, $data['code']);
         $this->failIf($codes === null, 'code', 'O código não está certo. Confirme que a hora do telemóvel está certa e escreva o código que está a ver agora.');
@@ -90,6 +90,7 @@ class TwoFactorController extends Controller
     public function disableFor(Request $request, User $user, TwoFactor $twoFactor, Activity $activity): JsonResponse
     {
         $this->requireSuperAdmin($request);
+        abort_if($user->is($request->user()), 422, 'A sua desliga-se em A minha conta, com a palavra-passe.');
 
         if ($user->hasTwoFactor()) {
             $twoFactor->disable($user);

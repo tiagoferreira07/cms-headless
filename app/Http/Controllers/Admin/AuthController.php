@@ -10,11 +10,13 @@ use App\Support\PasswordRules;
 use App\Support\TwoFactor;
 use Closure;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,12 +24,19 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
+    /** Wrong two-step codes an account takes before it waits (from any address). */
+    private const WRONG_CODES_ALLOWED = 5;
+
+    private const WRONG_CODES_DECAY_SECONDS = 300;
+
     /**
      * Sign-ins and failed attempts go to the activity log: the email tried, never the password.
      *
      * With two-step verification on, the right password alone answers {"two_factor": true} and signs nobody in:
      * the panel asks for the code and sends the email and the password again with "code" (from the app) or
      * "recovery_code". Nothing is kept between the two requests, so they work the same for a session and a token.
+     * Besides the limits per email and IP of the route, each account takes 5 wrong codes, from any address,
+     * and then waits 5 minutes: someone who knows the password cannot guess codes from many addresses.
      */
     public function login(Request $request, Activity $activity, TwoFactor $twoFactor): JsonResponse
     {
@@ -55,14 +64,22 @@ class AuthController extends Controller
                 return response()->json(['two_factor' => true]);
             }
 
+            // Only wrong codes after the right password count, so a stranger cannot lock anyone out.
+            $limiterKey = "two-factor:{$user->id}";
+            if (RateLimiter::tooManyAttempts($limiterKey, self::WRONG_CODES_ALLOWED)) {
+                throw new ThrottleRequestsException(headers: ['Retry-After' => RateLimiter::availableIn($limiterKey)]);
+            }
+
             $usesRecoveryCode = filled($recoveryCode);
             if ($usesRecoveryCode ? ! $twoFactor->useRecoveryCode($user, $recoveryCode) : ! $twoFactor->verifyCode($user, $code)) {
+                RateLimiter::hit($limiterKey, self::WRONG_CODES_DECAY_SECONDS);
                 $activity->recordForInstall(null, 'auth.failed', changes: ['email' => mb_substr($credentials['email'], 0, 255), 'reason' => 'two_factor']);
 
                 throw ValidationException::withMessages($usesRecoveryCode
                     ? ['recovery_code' => 'O código de recuperação não está certo ou já foi usado.']
                     : ['code' => 'O código não está certo ou já foi usado. Confirme que a hora do telemóvel está certa.']);
             }
+            RateLimiter::clear($limiterKey);
             $signedInWith = ['two_factor' => $usesRecoveryCode ? 'recovery' : 'code'];
         }
 

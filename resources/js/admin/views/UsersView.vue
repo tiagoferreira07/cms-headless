@@ -20,7 +20,7 @@
                         <td class="td font-medium">{{ user.name }}</td>
                         <td class="td text-muted">{{ user.email }}</td>
                         <td class="td">{{ user.is_super_admin ? 'Super admin' : 'Membro' }}</td>
-                        <td class="td" :class="user.two_factor ? '' : 'text-muted'">{{ user.two_factor ? 'Ligada' : 'Desligada' }}</td>
+                        <td class="td" :class="user.two_factor ? '' : 'text-muted'"><span class="card-label">Dois passos: </span>{{ user.two_factor ? 'Ligada' : 'Desligada' }}</td>
                         <td class="td td-actions text-right">
                             <div v-if="user.id !== session.user.id" class="inline-flex flex-wrap justify-end gap-2">
                                 <button v-if="user.two_factor" type="button" class="btn" @click="disableTwoFactor(user)">Desligar dois passos</button>
