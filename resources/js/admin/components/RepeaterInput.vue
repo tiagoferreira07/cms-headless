@@ -12,7 +12,7 @@
             </div>
             <div v-if="open === index" class="flex flex-col gap-3.5 border-t border-line px-3 pt-3 pb-3.5">
                 <FieldInput
-                    v-for="sub in subFields"
+                    v-for="sub in subFields.filter((field) => isShown(field, item))"
                     :key="sub.handle"
                     :field="sub"
                     :model-value="item[sub.handle] ?? null"
@@ -22,12 +22,16 @@
                 />
             </div>
         </div>
-        <button type="button" class="btn self-start border-dashed text-muted" :disabled="atMax" @click="addItem"><Icon name="plus" :size="14" /> Adicionar</button>
+        <div class="flex items-center gap-3">
+            <button type="button" class="btn border-dashed text-muted" :disabled="atMax" @click="addItem"><Icon name="plus" :size="14" /> Adicionar</button>
+            <span v-if="max" class="text-xs text-muted">{{ items.length }} de {{ max }}</span>
+        </div>
     </div>
 </template>
 
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue';
+import { isShown } from '../fieldTypes';
 import Icon from './ui/Icon.vue';
 
 /** A list of items inside a block (cards, questions, testimonials), each with its own fields. */
@@ -43,7 +47,8 @@ const emit = defineEmits(['update:modelValue']);
 const open = ref(null);
 const items = computed(() => props.modelValue ?? []);
 const subFields = computed(() => props.field.options?.fields ?? []);
-const atMax = computed(() => props.field.options?.max && items.value.length >= props.field.options.max);
+const max = computed(() => props.field.options?.max ?? null);
+const atMax = computed(() => !!max.value && items.value.length >= max.value);
 
 function itemLabel(item, index) {
     const key = props.field.options?.item_label ?? subFields.value.find((f) => f.type === 'text')?.handle;

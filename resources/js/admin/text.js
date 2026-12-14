@@ -25,3 +25,17 @@ export function passwordProblem(password, confirmation) {
     }
     return null;
 }
+
+/** 1288490 → "1,2 MB", 48200 → "47 KB". */
+export function fileSize(bytes) {
+    if (bytes > 1048576) {
+        return `${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(bytes / 1048576)} MB`;
+    }
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** 78.4 → "1:18" (minutes and seconds of a video). */
+export function duration(seconds) {
+    const whole = Math.round(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}

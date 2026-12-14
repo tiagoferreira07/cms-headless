@@ -1,19 +1,19 @@
 <template>
     <div class="flex flex-col gap-2">
         <div v-if="selected.length" class="flex flex-wrap gap-2">
-            <div v-for="item in selected" :key="item.id" class="flex items-center gap-3 rounded-ui border border-line p-2">
-                <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="h-16 w-24 rounded-[3px] bg-hover object-cover" />
-                <span v-else class="flex h-16 w-24 items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
-                <span class="flex flex-col gap-1">
+            <div v-for="item in selected" :key="item.id" class="flex min-w-0 items-center gap-3 rounded-ui border border-line p-2">
+                <MediaThumb :media="item" :alt="item.alt || ''" class="h-16 w-24 shrink-0 rounded-[3px]" @duration="durations[item.id] = $event" />
+                <span class="flex min-w-0 flex-col gap-1">
                     <span class="max-w-56 truncate font-mono text-xs">{{ item.filename }}</span>
-                    <span v-if="item.width" class="handle">{{ item.width }}×{{ item.height }}</span>
-                    <button type="button" class="self-start text-xs text-danger hover:underline" @click="removeItem(item.id)">Remover</button>
+                    <span class="handle">{{ details(item) }}</span>
+                    <button type="button" class="self-start text-xs text-danger hover:underline pointer-coarse:min-h-11" @click="removeItem(item.id)">Remover</button>
                 </span>
             </div>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : multiple ? 'Escolher ficheiros' : 'Escolher ficheiro' }}</button>
+            <button type="button" class="btn" @click="openLibrary">{{ selected.length && !multiple ? 'Trocar' : multiple ? 'Escolher ficheiros' : accept === 'video' ? 'Escolher vídeo' : 'Escolher ficheiro' }}</button>
         </div>
+        <p v-if="accept === 'video'" class="hint">MP4 ou WebM, até 20 MB.</p>
 
         <!-- Full screen on a phone (below 640 px). -->
         <dialog
@@ -23,11 +23,11 @@
             @close="open = false"
         >
             <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3 max-sm:px-4 max-sm:py-2">
-                <h2 :id="titleId" class="font-semibold">Ficheiros</h2>
+                <h2 :id="titleId" class="font-semibold">{{ ACCEPTS[accept]?.title ?? 'Ficheiros' }}</h2>
                 <div class="flex items-center gap-2">
                     <label class="btn cursor-pointer">
                         {{ uploading ? 'A enviar…' : 'Enviar ficheiro' }}
-                        <input type="file" class="sr-only" :accept="accept === 'image' ? 'image/*' : undefined" @change="upload" />
+                        <input type="file" class="sr-only" :accept="ACCEPTS[accept]?.input" @change="upload" />
                     </label>
                     <button type="button" class="btn" @click="dialog.close()">Fechar</button>
                 </div>
@@ -42,8 +42,7 @@
                         :aria-pressed="modelIds.includes(item.id)"
                         @click="choose(item)"
                     >
-                        <img v-if="isImage(item)" :src="item.url" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px] bg-hover object-cover" />
-                        <span v-else class="flex aspect-[4/3] w-full items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ extension(item) }}</span>
+                        <MediaThumb :media="item" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px]" />
                         <span class="truncate font-mono text-[11px]">{{ item.filename }}</span>
                     </button>
                     <MenuButton
@@ -54,7 +53,7 @@
                         :icon-size="14"
                     />
                 </div>
-                <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">Ainda não há ficheiros. Envie o primeiro.</p>
+                <p v-if="!library.length" class="col-span-full py-8 text-center text-muted">{{ ACCEPTS[accept]?.empty ?? 'Ainda não há ficheiros. Envie o primeiro.' }}</p>
             </div>
         </dialog>
 
@@ -67,7 +66,9 @@
 import { computed, ref, useId, watch } from 'vue';
 import { api } from '../api';
 import { can, notify } from '../session';
+import { duration, fileSize } from '../text';
 import MediaDeleteDialog from './MediaDeleteDialog.vue';
+import MediaThumb from './MediaThumb.vue';
 import MediaUsageDialog from './MediaUsageDialog.vue';
 import MenuButton from './ui/MenuButton.vue';
 
@@ -75,8 +76,15 @@ const props = defineProps({
     modelValue: { type: [String, Array], default: null },
     siteId: { type: String, required: true },
     multiple: { type: Boolean, default: false },
+    /** image | video | any (the field's options.accept). */
     accept: { type: String, default: 'any' },
 });
+
+/** What each accept value lists, lets the file input pick and calls itself. */
+const ACCEPTS = {
+    image: { type: 'image', input: 'image/*', title: 'Imagens', empty: 'Ainda não há imagens. Envie a primeira.', refused: 'Este campo só aceita imagens.' },
+    video: { type: 'video', input: 'video/mp4,video/webm', title: 'Vídeos', empty: 'Ainda não há vídeos. Envie o primeiro (MP4 ou WebM).', refused: 'Este campo só aceita vídeos MP4 ou WebM.' },
+};
 const emit = defineEmits(['update:modelValue']);
 const titleId = `media-picker-${useId()}`;
 
@@ -92,8 +100,24 @@ const deleting = ref(null);
 const modelIds = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : props.modelValue ? [props.modelValue] : []));
 const selected = computed(() => modelIds.value.map((id) => known.value[id]).filter(Boolean));
 
-const isImage = (item) => item.mime_type?.startsWith('image/');
 const extension = (item) => item.filename.split('.').pop().toUpperCase();
+/** Video lengths in seconds, as their thumbnails load them. */
+const durations = ref({});
+
+/** "2400×1350" for an image, "MP4 · 9,8 MB · 0:18" for a video, "PDF · 1,2 MB" for the rest. */
+function details(item) {
+    if (item.width) {
+        return `${item.width}×${item.height}`;
+    }
+    const length = durations.value[item.id];
+    return [extension(item), item.size ? fileSize(item.size) : null, Number.isFinite(length) ? duration(length) : null].filter(Boolean).join(' · ');
+}
+
+/** True when the file is of the kind this field accepts. */
+function fits(item) {
+    const type = ACCEPTS[props.accept]?.type;
+    return !type || (item.mime_type ?? '').startsWith(`${type}/`);
+}
 
 function remember(items) {
     for (const item of items) {
@@ -111,7 +135,7 @@ watch(modelIds, async (ids) => {
 async function openLibrary() {
     open.value = true;
     dialog.value.showModal();
-    const result = await api(`/sites/${props.siteId}/media`, { query: { type: props.accept === 'image' ? 'image' : undefined } });
+    const result = await api(`/sites/${props.siteId}/media`, { query: { type: ACCEPTS[props.accept]?.type } });
     library.value = result.data;
     remember(result.data);
 }
@@ -157,6 +181,11 @@ async function upload(event) {
         const form = new FormData();
         form.append('file', file);
         const item = await api(`/sites/${props.siteId}/media`, { method: 'POST', body: form });
+        // The file input only suggests the kind of file: one of another kind stays in Ficheiros, out of this field.
+        if (!fits(item)) {
+            uploadError.value = `${ACCEPTS[props.accept].refused} «${item.filename}» ficou em Ficheiros.`;
+            return;
+        }
         library.value.unshift(item);
         remember([item]);
         choose(item);
