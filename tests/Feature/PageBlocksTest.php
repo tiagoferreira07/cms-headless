@@ -17,14 +17,14 @@ class PageBlocksTest extends TestCase
 {
     use BuildsCms, RefreshDatabase;
 
-    public function test_the_block_catalogue_lists_the_ten_base_components_with_their_fields(): void
+    public function test_the_block_catalogue_lists_the_base_components_with_their_fields(): void
     {
         Sanctum::actingAs($this->member($this->makeSite(), Role::VIEWER));
 
         $response = $this->getJson('/api/admin/blocks')->assertOk();
 
         $this->assertSame(
-            ['hero', 'text', 'image-text', 'gallery', 'cards', 'testimonials', 'faq', 'cta', 'contact-form', 'collection-list'],
+            ['slideshow', 'hero', 'text', 'image-text', 'gallery', 'cards', 'testimonials', 'faq', 'cta', 'contact-form', 'collection-list'],
             $response->json('data.*.type'),
         );
         $cards = collect($response->json('data'))->firstWhere('type', 'cards');

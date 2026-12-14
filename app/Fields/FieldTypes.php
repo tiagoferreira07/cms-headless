@@ -31,6 +31,12 @@ final class FieldTypes
         'email', 'url', 'link', 'color', 'select', 'media', 'relation',
     ];
 
+    /**
+     * What a media field's "accept" option may be: the kind of file editors can choose (checked by AcceptedMedia).
+     * "any", the default, takes every file of the library.
+     */
+    public const MEDIA_ACCEPT = ['image', 'video', 'any'];
+
     /** Rules for the field's options, keyed relative to "options". */
     public static function optionRules(string $type): array
     {
@@ -38,7 +44,7 @@ final class FieldTypes
             'text', 'textarea' => ['max' => ['sometimes', 'integer', 'min:1', 'max:100000']],
             'number' => ['min' => ['sometimes', 'numeric'], 'max' => ['sometimes', 'numeric'], 'integer' => ['sometimes', 'boolean']],
             'select' => ['choices' => ['required', 'array', 'min:1'], 'choices.*' => ['string', 'max:255'], 'multiple' => ['sometimes', 'boolean']],
-            'media' => ['multiple' => ['sometimes', 'boolean'], 'accept' => ['sometimes', Rule::in(['image', 'any'])]],
+            'media' => ['multiple' => ['sometimes', 'boolean'], 'accept' => ['sometimes', Rule::in(self::MEDIA_ACCEPT)]],
             'relation' => ['collection' => ['required', 'string'], 'multiple' => ['sometimes', 'boolean']],
             'blocks' => ['blocks' => ['sometimes', 'array'], 'blocks.*' => ['string', 'max:50']],
             'repeater' => [
@@ -87,7 +93,11 @@ final class FieldTypes
             'select' => $multiple
                 ? [$key => ['array'], "$key.*" => [Rule::in($field->option('choices', []))]]
                 : [$key => [Rule::in($field->option('choices', []))]],
-            'media' => self::listOrOne($key, $multiple, ['uuid', Rule::exists('media', 'id')->where('site_id', $siteId)->whereNull('deleted_at')]),
+            'media' => self::listOrOne($key, $multiple, array_values(array_filter([
+                'uuid',
+                Rule::exists('media', 'id')->where('site_id', $siteId)->whereNull('deleted_at'),
+                in_array($field->option('accept'), ['image', 'video'], true) ? new AcceptedMedia($siteId, $field->option('accept')) : null,
+            ]))),
             'relation' => self::listOrOne($key, $multiple, ['uuid', Rule::exists('entries', 'id')
                 ->where('site_id', $siteId)
                 ->where('collection_id', self::relatedCollectionId($field, $collection))

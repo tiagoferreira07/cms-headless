@@ -31,12 +31,18 @@ class BlockComponentsTest extends TestCase
 
     private const HOSTILE_HTML = '<p>Olá</p><script>alert(1)</script><a href="javascript:alert(1)">ligação</a><img src="/x.jpg" onerror="alert(1)">';
 
-    /** Text fields a view shows only in another state: the contact form's thank-you appears after sending. */
-    private const SHOWN_ELSEWHERE = ['contact-form' => ['success_message']];
+    /**
+     * Fields a view shows only in another state: the contact form's thank-you appears after sending,
+     * and a slide's video plays only on a slide of kind "Vídeo" (the filled slides are photos).
+     */
+    private const SHOWN_ELSEWHERE = ['contact-form' => ['success_message'], 'slideshow' => ['video']];
 
     private Site $site;
 
     private Media $media;
+
+    /** The file for media fields that take only videos (accept "video"). */
+    private Media $video;
 
     protected function setUp(): void
     {
@@ -46,6 +52,11 @@ class BlockComponentsTest extends TestCase
         $this->media->forceFill([
             'site_id' => $this->site->id, 'disk' => 'public', 'path' => 'media/fachada.jpg', 'filename' => 'fachada.jpg',
             'mime_type' => 'image/jpeg', 'size' => 100, 'width' => 800, 'height' => 600,
+        ])->save();
+        $this->video = new Media(['alt' => null]);
+        $this->video->forceFill([
+            'site_id' => $this->site->id, 'disk' => 'public', 'path' => 'media/estudio.mp4', 'filename' => 'estudio.mp4',
+            'mime_type' => 'video/mp4', 'size' => 100,
         ])->save();
     }
 
@@ -226,7 +237,7 @@ class BlockComponentsTest extends TestCase
                 'datetime' => '2026-01-01 10:00:00',
                 'color' => '#112233',
                 'select' => $field->option('choices')[0],
-                'media' => $this->media->id,
+                'media' => $this->mediaFor($field)->id,
                 'repeater' => $withItems || $field->is_required
                     ? [$this->fill(FieldTypes::subFields($field), $text, $html, $requiredOnly, $withItems)]
                     : null,
@@ -288,15 +299,21 @@ class BlockComponentsTest extends TestCase
             } elseif ($field->type === 'link') {
                 $texts[] = 'href="'.e($value).'"';
             } elseif ($field->type === 'media') {
-                $texts[] = 'src="'.e($this->media->url()).'"';
+                $texts[] = 'src="'.e($this->mediaFor($field)->url()).'"';
             } elseif ($field->type === 'repeater') {
                 foreach ($value as $item) {
-                    array_push($texts, ...$this->expectedTexts(FieldTypes::subFields($field), $item));
+                    array_push($texts, ...$this->expectedTexts(FieldTypes::subFields($field), $item, $skip));
                 }
             }
         }
 
         return $texts;
+    }
+
+    /** The file a media field gets in the tests: the video where only videos are accepted, the image everywhere else. */
+    private function mediaFor(Field $field): Media
+    {
+        return $field->option('accept') === 'video' ? $this->video : $this->media;
     }
 
     /**

@@ -48,7 +48,9 @@ return [
 
     'media' => [
         'disk' => env('CMS_MEDIA_DISK', 'public'),
-        'max_kb' => (int) env('CMS_MEDIA_MAX_KB', 10240),
+        // Largest file an editor can upload, in KB: 20 MB by default, for the slideshow's short videos.
+        // PHP's upload_max_filesize and post_max_size must allow it too (see .env.example).
+        'max_kb' => (int) env('CMS_MEDIA_MAX_KB', 20480),
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf', 'mp4', 'webm'],
         // Days a deleted file stays in the trash before cms:media-purge takes it off the disk.
         // Pages and entries in the trash stay until someone restores them or deletes them for good.

@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\ContentCollection;
 use App\Models\Media;
 use App\Models\Site;
+use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
@@ -155,6 +157,71 @@ class FieldTypesTest extends TestCase
         $this->assertSame([$ownMedia->id], $this->makeEntry($gallery, ['value' => [$deletedMedia->id, $ownMedia->id]])->data['value']);
     }
 
+    /** @return array<string, array{0: string|null, 1: string, 2: string|null}> accept, MIME type of the file, error (null: accepted) */
+    public static function mediaAccept(): array
+    {
+        return [
+            'image field with a JPEG' => ['image', 'image/jpeg', null],
+            'image field with an MP4 video' => ['image', 'video/mp4', 'Escolha uma imagem.'],
+            'image field with a PDF' => ['image', 'application/pdf', 'Escolha uma imagem.'],
+            'video field with an MP4' => ['video', 'video/mp4', null],
+            'video field with a WebM' => ['video', 'video/webm', null],
+            'video field with a QuickTime video' => ['video', 'video/quicktime', 'Escolha um vídeo MP4 ou WebM.'],
+            'video field with an image' => ['video', 'image/png', 'Escolha um vídeo MP4 ou WebM.'],
+            'any file field with a PDF' => ['any', 'application/pdf', null],
+            'field without accept with a video' => [null, 'video/mp4', null],
+        ];
+    }
+
+    #[DataProvider('mediaAccept')]
+    public function test_a_media_field_takes_only_the_kind_of_file_it_accepts(?string $accept, string $mimeType, ?string $error): void
+    {
+        $site = $this->makeSite();
+        $collection = $this->collectionWith($site, 'media', array_filter(['accept' => $accept]));
+        $media = $this->makeMedia($site, $mimeType);
+
+        try {
+            $entry = $this->makeEntry($collection, ['value' => $media->id]);
+            $this->assertNull($error, "The field accepted a file of type $mimeType.");
+            $this->assertSame($media->id, $entry->data['value']);
+        } catch (ValidationException $e) {
+            $this->assertSame(['data.value' => [$error]], $e->errors());
+        }
+    }
+
+    public function test_each_file_of_a_multiple_media_field_must_be_of_the_kind_it_accepts(): void
+    {
+        $site = $this->makeSite();
+        $gallery = $this->collectionWith($site, 'media', ['accept' => 'image', 'multiple' => true]);
+        $photo = $this->makeMedia($site, 'image/jpeg');
+        $video = $this->makeMedia($site, 'video/mp4');
+
+        try {
+            $this->makeEntry($gallery, ['value' => [$photo->id, $video->id]]);
+            $this->fail('A gallery of images accepted a video.');
+        } catch (ValidationException $e) {
+            $this->assertSame(['data.value.1' => ['Escolha uma imagem.']], $e->errors());
+        }
+
+        $this->assertSame(0, $gallery->entries()->count());
+    }
+
+    public function test_the_collection_builder_takes_image_video_or_any_as_what_a_media_field_accepts(): void
+    {
+        $site = $this->makeSite();
+        Sanctum::actingAs($this->member($site, Role::OWNER));
+        $url = "/api/admin/sites/{$site->id}/collections";
+        $media = fn (string $accept) => ['handle' => 'file', 'label' => 'Ficheiro', 'type' => 'media', 'options' => ['accept' => $accept]];
+
+        $this->postJson($url, ['name' => 'Vídeos', 'handle' => 'videos', 'fields' => [$media('video')]])
+            ->assertCreated()
+            ->assertJsonPath('fields.0.options.accept', 'video');
+        $this->postJson($url, ['name' => 'Sons', 'handle' => 'sons', 'fields' => [$media('audio')]])
+            ->assertJsonValidationErrors('fields.0.options.accept');
+
+        $this->assertSame(['videos'], $site->collections()->pluck('handle')->all());
+    }
+
     public function test_a_relation_to_a_deleted_entry_is_dropped_so_the_entry_can_be_saved_again(): void
     {
         $site = $this->makeSite();
@@ -193,12 +260,12 @@ class FieldTypesTest extends TestCase
         $this->makeEntry($posts, ['value' => [$ana->id, $ana->id]]);
     }
 
-    private function makeMedia(Site $site): Media
+    private function makeMedia(Site $site, string $mimeType = 'image/jpeg'): Media
     {
         $media = new Media(['alt' => null]);
         $media->forceFill([
             'site_id' => $site->id, 'disk' => 'public', 'path' => 'x/a.jpg',
-            'filename' => 'a.jpg', 'mime_type' => 'image/jpeg', 'size' => 10,
+            'filename' => 'a.jpg', 'mime_type' => $mimeType, 'size' => 10,
         ])->save();
 
         return $media;
