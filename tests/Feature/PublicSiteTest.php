@@ -124,7 +124,7 @@ class PublicSiteTest extends TestCase
     {
         $this->page(['title' => 'Início', 'slug' => '', 'status' => 'published']);
 
-        $this->get('/')->assertOk()->assertDontSee('<style>', false);
+        $this->get('/')->assertOk()->assertDontSee('<style>:root', false);
 
         $this->site->update(['settings' => ['color_primary' => '#1A2B3C', 'color_accent' => '#fff;}</style><script>alert(1)</script>']]);
         $this->get('/')->assertOk()

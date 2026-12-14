@@ -1,23 +1,29 @@
 {{--
     Chamada para ação. Variables: $data (title, text, button_label, button_url, style).
-    "claro": a box with a border and the dark button; "escuro" and "destaque": a filled box with a light button
-    (and a light focus ring, through --focus-ring).
+    A box with rounded corners, a little wider than the text: the title and the text at the left, the button at the
+    right from 768 px (under them, as wide as the box, on a phone).
+    "destaque": the accent color ("Cor de destaque"), "escuro": near black, "claro": light grey with the main button.
+    On the filled boxes the focus ring turns light (--focus-ring).
 --}}
-@php($filled = in_array($data['style'], ['escuro', 'destaque'], true))
-<section @class([
-    'my-section px-5 py-14 text-center sm:px-10 md:py-20',
-    'bg-ink text-paper' => $data['style'] === 'escuro',
-    'bg-accent text-paper' => $data['style'] === 'destaque',
-    '[--focus-ring:var(--color-paper)]' => $filled,
-    'border border-line' => ! $filled,
-])>
-    <h2 class="mx-auto max-w-3xl font-serif text-headline tracking-tight">{{ $data['title'] }}</h2>
-    @if ($data['text'])<p class="mx-auto mt-4 max-w-xl text-lead opacity-80">{{ $data['text'] }}</p>@endif
-    @if ($data['button_label'] && $data['button_url'])
-        <a href="{{ $data['button_url'] }}" @class([
-            'mt-8 inline-flex min-h-11 items-center justify-center rounded-full px-6 py-2.5 text-[15px]',
-            'bg-paper text-ink hover:opacity-90' => $filled,
-            'bg-ink text-paper hover:bg-accent' => ! $filled,
-        ])>{{ $data['button_label'] }}</a>
-    @endif
+@php
+    $style = $data['style'] ?? 'claro';
+    $button = match ($style) {
+        'destaque' => 'on-accent',
+        'escuro' => 'light',
+        default => 'primary',
+    };
+@endphp
+<section class="site-container-wide">
+    <div @class([
+        'flex flex-col gap-6 rounded-panel px-6 py-10 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-10 md:px-[clamp(2rem,5vw,4rem)] md:py-[clamp(3rem,6vw,5.5rem)]',
+        'bg-accent text-on-accent [--focus-ring:var(--color-on-accent)]' => $style === 'destaque',
+        'bg-night text-white [--focus-ring:#fff]' => $style === 'escuro',
+        'bg-surface text-ink' => $style === 'claro',
+    ])>
+        <div class="max-w-[40rem]">
+            <h2 class="font-display text-headline font-semibold">{{ $data['title'] }}</h2>
+            @if ($data['text'])<p @class(['mt-3.5 text-lead md:mt-4', 'opacity-85' => $style !== 'claro', 'text-body' => $style === 'claro'])>{{ $data['text'] }}</p>@endif
+        </div>
+        @include('blocks._button', ['label' => $data['button_label'], 'url' => $data['button_url'], 'variant' => $button, 'class' => 'w-full sm:w-auto md:h-[52px] md:px-[26px] md:text-base'])
+    </div>
 </section>
