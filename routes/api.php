@@ -73,6 +73,7 @@ Route::prefix('admin')->group(function () {
             Route::delete('submissions/{submission}', [Admin\FormSubmissionController::class, 'destroy']);
             Route::get('settings', [Admin\SiteSettingsController::class, 'show']);
             Route::patch('settings', [Admin\SiteSettingsController::class, 'update']);
+            Route::post('appearance/preview', Admin\AppearancePreviewController::class);
 
             Route::post('preview/render', [PreviewController::class, 'render']);
 

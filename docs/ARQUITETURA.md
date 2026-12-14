@@ -2,7 +2,7 @@
 
 12 de dezembro de 2026 · Tiago
 
-> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 13 de dezembro de 2026 (atualizado depois do PR 11). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
+> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 14 de dezembro de 2026 (atualizado no PR 14). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
 
 ## Visão geral
 
@@ -69,7 +69,7 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 
 ## Construtor de páginas e pré-visualização ao vivo
 
-Uma página é uma lista de componentes (Herói, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto, Lista de coleção). O editor mostra à esquerda os componentes, ao centro a página tal como vai ficar, e à direita os campos do componente escolhido. Cada alteração aparece na pré-visualização em menos de meio segundo, sem gravar.
+Uma página é uma lista de componentes (Herói, Slideshow, Texto, Imagem e texto, Galeria, Cartões, Testemunhos, Perguntas frequentes, Chamada para ação, Formulário de contacto, Lista de coleção). O editor mostra à esquerda os componentes, ao centro a página tal como vai ficar, e à direita os campos do componente escolhido. Cada alteração aparece na pré-visualização em menos de meio segundo, sem gravar.
 
 **Como se define um componente**
 
@@ -123,7 +123,7 @@ A fase 1 tem 8 funcionalidades novas; tudo o que já existe (coleções, registo
 | B4 | Site público em Blade: resolver o caminho, desenhar a página com os componentes, 404 | `GET /{path}` | 1 |
 | B5 | API pública para páginas, menus e definições (com ficheiros e relações já resolvidos) | `GET /api/v1/pages?path=`, `/api/v1/menus/{handle}`, `/api/v1/settings` | 1 |
 | B6 | Menus e itens, com submenus e ligações a páginas, registos ou URLs | `/api/admin/sites/{site}/menus` | 1 |
-| B7 | Definições do site declaradas no código (identidade, contactos, redes, SEO por omissão) | `GET/PATCH /api/admin/sites/{site}/settings` | 1 |
+| B7 | Definições do site declaradas no código (identidade, contactos, redes, SEO por omissão; cabeçalho e rodapé, no ecrã Aparência, desde o PR 14) | `GET/PATCH /api/admin/sites/{site}/settings`, `POST /api/admin/sites/{site}/appearance/preview` (pré-visualização da Aparência, sem gravar) | 1 |
 | B8 | Histórico de atividade (eventos de modelo para páginas, registos, ficheiros, utilizadores) | `GET /api/admin/sites/{site}/activity` | 1 |
 | B9 | Formulário de contacto: guardar mensagem, aviso por email, anti-spam (limite + campo isco) | `POST /formularios/contacto` (rota do site, com CSRF), `/api/admin/sites/{site}/submissions` | 2 |
 | B10 | Sitemap e robots | `GET /sitemap.xml`, `/robots.txt` | 2 |
@@ -195,7 +195,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | DB2 | Base de dados | Modelos, relações e factories (Page, PageRevision, Menu, MenuItem, ActivityLog, FormSubmission) | DB1 | 1 | Feito (PR 7) |
 | DB3 | Base de dados | Seeder de demonstração: 5 páginas com componentes, menu do topo e do rodapé, definições do site | DB2, B1 | 2 | Feito (PR 11): 7 páginas publicadas, rascunho, página agendada, menus, Definições, imagens e coleções; site antigo retirado |
 | DB4 | Base de dados | Ligar o .env ao PostgreSQL local, correr migrações e seeders, e guia curto para ver a base no DBeaver; fecha quando o Tiago vir as tabelas | DB3 | 2 | Feito: PostgreSQL local, Tiago viu as tabelas no DBeaver |
-| B1 | Backend | Registo de componentes, tipo `repeater`, 10 componentes base (só campos) | PR 3 fundido | 1 | Feito (PR 7) |
+| B1 | Backend | Registo de componentes, tipo `repeater`, 10 componentes base (só campos) | PR 3 fundido | 1 | Feito (PR 7); o 11.º, Slideshow, no PR 14 |
 | B2 | Backend | API de páginas com revisões, publicação e agendamento | DB2, B1 | 2 | Feito (PR 7) |
 | B3 | Backend | Pré-visualização (token, rota, desenho do rascunho) | B2, F1 | 3 | Feito (PR 7) |
 | B4–B5 | Backend | Site público por caminho e API pública de páginas, menus, definições; SDK | B2, B6, B7 | 3 | Feito (PR 8) |
@@ -208,8 +208,8 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | T1 | Testes | Plano de testes e revisão dos testes atuais; base para CI do PR 1 | nenhuma | 1 | Feito (PR 5) |
 | T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo; no PR 11, um teste por componente e um por fluxo principal |
 | T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | À espera da decisão 3 |
-| F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Estrutura feita (PR 11: layout e componentes a partir do telemóvel, com o aspeto neutro); o design espera pelo protótipo da fase 4 |
-| F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Espera pelo protótipo da fase 4; o caminho está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md) |
+| F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Feito: estrutura no PR 11; design novo da fase 4 no PR 14 (cabeçalho em 4 formas, rodapé em 3, Slideshow e os componentes com o aspeto do protótipo aprovado) |
+| F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Design base feito no PR 14; o design de cada cliente parte daí, pelo caminho em [`GUIA-AGENTES.md`](GUIA-AGENTES.md) |
 
 **DB5 (Base de dados, etapa 1, depende de PR 3; feito no PR 7):** comando `php artisan cms:novo-cliente {nome}` que cria a base de dados e o utilizador PostgreSQL com o nome do cliente, com uma palavra-passe gerada, escreve o `.env`, define `APP_KEY` e corre as migrações e os seeders. Recusa-se a continuar se a base de dados já existir. O guia NOVO-CLIENTE.md passa a usar PostgreSQL e DBeaver em vez de SQLite e TablePlus, e o teste T2 cobre o comando.
 

@@ -18,13 +18,15 @@ use Illuminate\Support\Facades\Storage;
 /**
  * "Apagar de vez": takes a page, an entry or a file out of the trash for good (the admin's "Caixote").
  *
- *  - page:  its versions go with it; sub-pages still in the trash lose their parent, and come back at the top of the tree;
+ *  - page:  its versions go with it; sub-pages still in the trash lose their parent, and come back at the top
+ *           of the tree;
  *  - entry: its versions go with it; entries and page blocks that name it in a relation field drop its id, so they can
  *           still be saved (they already did not show it, since it was in the trash);
  *  - page or entry: menu items that link to it go, and their sub-items take their place, as when a menu is saved;
  *  - file:  see media().
  *
- * No webhook: "*.deleted" went out when it was moved to the trash, and nothing changes now for the site or the public API.
+ * No webhook: "*.deleted" went out when it was moved to the trash, and nothing changes now for the site or the
+ * public API.
  */
 final class PurgeTrashed
 {
@@ -52,7 +54,8 @@ final class PurgeTrashed
      * too, unless a page, an entry (also one in the trash, which can be restored) or the settings still name it: then
      * it stays with file_deleted_at (out of the trash, cannot be restored), so that content still knows the id was a
      * deleted file and drops it the next time it is saved (FieldTypes::withoutMissingReferences).
-     * cms:media-purge calls this every day for files 30 days in the trash, and for those rows, until nothing names them.
+     * cms:media-purge calls this every day for files 30 days in the trash, and for those rows, until nothing
+     * names them.
      *
      * @return bool Whether the row went too.
      */

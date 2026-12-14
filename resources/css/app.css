@@ -1,37 +1,103 @@
 @import 'tailwindcss';
+/* Layout parts with their own rules: header and menu, footer, and the Slideshow block. */
+@import './site/header.css';
+@import './site/footer.css';
+@import './site/slideshow.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 /*
  * Client website (resources/views/site and resources/views/blocks).
- * Change these per client: fonts, the five colors, then the type scale.
- * The colors can also come from the site settings: the layout writes them as CSS variables in <head>.
+ * Change these per client: fonts, colors, radii, then the type scale.
+ * Two colors can also come from the site settings ("Cor principal" → ink, "Cor de destaque" → accent):
+ * the layout writes them as CSS variables in <head>.
  */
 @theme {
-    --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
-    --font-serif: 'Newsreader', ui-serif, Georgia, serif;
+    /* The fonts are served by the Vite fonts plugin (vite.config.js) and loaded with @fonts in site/default. */
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-    --color-paper: #f2efe9;
-    --color-ink: #1a1a17;
-    --color-muted: #6b675f;
-    --color-line: #d9d4ca;
-    --color-accent: #c2410c;
+    --color-paper: #ffffff;
+    --color-ink: #111111;
+    --color-body: #515154;
+    --color-muted: #6e6e73;
+    --color-line: #ececec;
+    --color-line-strong: #d2d2d7;
+    --color-surface: #f5f5f7;
+    --color-accent: #111111;
+    --color-on-accent: #ffffff;
+    --color-danger: #b42318;
+
+    /* Text and lines on dark backgrounds (dark footer, full-screen menu, slideshow). */
+    --color-night: #111111;
+    --color-night-soft: #d2d2d7;
+    --color-night-muted: #a1a1a6;
+
+    --radius-button: 0.5rem;
+    --radius-image: 0.875rem;
+    --radius-panel: 1.5rem;
 
     /* Fluid type: the smallest size is for a 390 px phone, the largest for 1280 px and up. */
-    --text-display: clamp(2.5rem, 1.75rem + 3.2vw, 4.25rem);
-    --text-display--line-height: 1.05;
-    --text-headline: clamp(2rem, 1.5rem + 2vw, 3rem);
-    --text-headline--line-height: 1.1;
-    --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
-    --text-title--line-height: 1.15;
-    --text-quote: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
-    --text-quote--line-height: 1.3;
-    --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
-    --text-lead--line-height: 1.6;
+    --text-display: clamp(2.375rem, 1.2rem + 4.8vw, 5.25rem);
+    --text-display--line-height: 1;
+    --text-display--letter-spacing: -0.04em;
+    --text-statement: clamp(2.75rem, 1.9rem + 3.5vw, 4.5rem);
+    --text-statement--line-height: 1;
+    --text-statement--letter-spacing: -0.04em;
+    --text-headline: clamp(2rem, 1.35rem + 2.7vw, 3.5rem);
+    --text-headline--line-height: 1.04;
+    --text-headline--letter-spacing: -0.035em;
+    --text-title: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem);
+    --text-title--line-height: 1.08;
+    --text-title--letter-spacing: -0.03em;
+    --text-card: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+    --text-card--line-height: 1.25;
+    --text-card--letter-spacing: -0.02em;
+    --text-quote: clamp(1.1875rem, 1.13rem + 0.25vw, 1.3125rem);
+    --text-quote--line-height: 1.45;
+    --text-quote--letter-spacing: -0.01em;
+    --text-lead: clamp(1rem, 0.9rem + 0.45vw, 1.1875rem);
+    --text-lead--line-height: 1.55;
 
-    /* Space above and below each block. */
-    --spacing-section: clamp(3rem, 2.25rem + 3vw, 5.5rem);
+    /* Space between two blocks, and between the header and a first block that is not a slideshow. */
+    --spacing-section: clamp(4.5rem, 3.3rem + 5vw, 8rem);
+    --spacing-page-top: clamp(2.5rem, 1.8rem + 3vw, 5rem);
+}
+
+/*
+ * Every block brings its own container (resources/views/blocks): .site-container for content,
+ * .site-container-wide for boxes a little wider than the text (the call to action), or nothing to run edge to edge.
+ */
+@utility site-container {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 75rem;
+    padding-inline: 1.25rem;
+
+    @media (width >= 40rem) {
+        padding-inline: 2rem;
+    }
+
+    @media (width >= 64rem) {
+        padding-inline: 2.5rem;
+    }
+}
+
+@utility site-container-wide {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 80rem;
+    padding-inline: 1.25rem;
+
+    @media (width >= 40rem) {
+        padding-inline: 2rem;
+    }
+
+    @media (width >= 64rem) {
+        padding-inline: 2.5rem;
+    }
 }
 
 @layer base {
@@ -41,24 +107,47 @@
 
     body {
         overflow-wrap: break-word;
+        font-size: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+        line-height: 1.55;
     }
 
     h1,
     h2,
     h3 {
         text-wrap: balance;
-        hyphens: auto;
     }
 
-    /* Ink by default; sections on a dark or accent background set --focus-ring to the paper color. */
+    /* Ink by default; dark and accent backgrounds set --focus-ring to white. */
     :focus-visible {
         outline: 2px solid var(--focus-ring, var(--color-ink));
         outline-offset: 3px;
     }
 
+    /* Anchors stop below a sticky header (--sticky-offset comes from resources/css/site/header.css). */
     [id] {
-        scroll-margin-top: 1.5rem;
+        scroll-margin-top: calc(var(--sticky-offset, 0px) + 1.5rem);
     }
+}
+
+/* A light accent color ("Cor de destaque") gets dark text on it; the layout decides (data-accent on <html>). */
+[data-accent='light'] {
+    --color-on-accent: #111111;
+}
+
+/*
+ * Space between blocks. The blocks never set their own outer margin: the layout spaces them here, so
+ * a block looks the same wherever it goes. A slideshow that opens the page starts right under the header.
+ */
+[data-cms-blocks] {
+    padding-bottom: var(--spacing-section);
+}
+
+[data-cms-blocks] > [data-block-id] + [data-block-id] {
+    margin-top: var(--spacing-section);
+}
+
+[data-cms-blocks] > [data-block-id]:first-child:not([data-block-type='slideshow']) {
+    margin-top: var(--spacing-page-top);
 }
 
 /* Text written in the editor (blocks Texto, Imagem e texto, Perguntas frequentes). */
@@ -68,17 +157,25 @@
     }
 
     .rich-text :is(h2, h3, h4) {
-        margin-top: 1.5em;
-        font-weight: 500;
-        line-height: 1.25;
+        margin-top: 1.6em;
+        font-family: var(--font-display);
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: var(--color-ink);
     }
 
     .rich-text h2 {
-        font-size: 1.375em;
+        font-size: 1.5em;
     }
 
     .rich-text :is(h3, h4) {
-        font-size: 1.125em;
+        font-size: 1.2em;
+    }
+
+    .rich-text :is(strong, b) {
+        font-weight: 600;
+        color: var(--color-ink);
     }
 
     .rich-text :is(ul, ol) {
@@ -97,19 +194,26 @@
         margin-top: 0.375em;
     }
 
+    .rich-text li::marker {
+        color: var(--color-muted);
+    }
+
     .rich-text a {
+        color: var(--color-ink);
         text-decoration: underline;
+        text-decoration-thickness: 1px;
         text-underline-offset: 0.2em;
         overflow-wrap: anywhere;
     }
 
     .rich-text a:hover {
-        color: var(--color-accent);
+        text-decoration-thickness: 2px;
     }
 
     .rich-text blockquote {
-        border-left: 2px solid var(--color-line);
+        border-left: 2px solid var(--color-ink);
         padding-left: 1em;
+        color: var(--color-ink);
     }
 
     /* Wide content scrolls inside its own box, never the whole page. */
@@ -127,73 +231,5 @@
         border-bottom: 1px solid var(--color-line);
         padding: 0.5em 1em 0.5em 0;
         text-align: left;
-    }
-}
-
-/*
- * Main menu (resources/views/site/default.blade.php, _menu-item.blade.php, resources/js/app.js).
- * Below 1024 px: a "Menu" button opens a panel with the links in a list, and sub-menus open as an accordion.
- * From 1024 px: the links in a row, and sub-menus drop down under their item.
- * Without JavaScript the button is never shown: on a phone the links stay visible as a list with every
- * sub-menu open, and on a large screen sub-menus open on hover and when an item inside them has focus.
- */
-.site-nav-toggle {
-    display: none;
-}
-
-.site-submenu {
-    display: none;
-}
-
-/* app.js sets data-open on the item (and aria-expanded on its button) while its sub-menu is open. */
-.site-nav-item[data-open] > .site-submenu {
-    display: block;
-}
-
-@media (scripting: enabled) and (width < 64rem) {
-    .site-nav-toggle {
-        display: inline-flex;
-    }
-
-    .site-nav:not([data-open]) {
-        display: none;
-    }
-}
-
-@media (scripting: none) and (width < 64rem) {
-    .site-submenu {
-        display: block;
-    }
-
-    /* The chevron buttons go; an item that is only a label keeps its button, as plain text. */
-    .site-submenu-chevron,
-    .site-submenu-toggle > svg {
-        display: none;
-    }
-}
-
-@media (scripting: none) and (width >= 64rem) {
-    .site-nav-item:is(:hover, :focus-within) > .site-submenu {
-        display: block;
-    }
-}
-
-@media (width >= 64rem) {
-    .site-nav-item:has(> .site-submenu) {
-        position: relative;
-    }
-
-    .site-submenu {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        z-index: 20;
-        min-width: 15rem;
-    }
-
-    /* The last two items open to the left, so a sub-menu never runs past the edge of the screen. */
-    .site-nav-item:nth-last-child(-n + 2) > .site-submenu {
-        right: 0;
-        left: auto;
     }
 }

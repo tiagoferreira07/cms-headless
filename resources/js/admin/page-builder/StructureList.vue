@@ -77,6 +77,14 @@ function summary(block) {
             return value.replace(/<[^>]+>/g, ' ').trim();
         }
     }
+    // A block whose text is all in a list (a slideshow's slides): the first item's text.
+    for (const field of fields) {
+        const first = field.type === 'repeater' ? block.data?.[field.handle]?.[0] : null;
+        const key = first && (field.options?.item_label ?? field.options?.fields?.find((sub) => sub.type === 'text')?.handle);
+        if (key && typeof first[key] === 'string' && first[key].trim()) {
+            return first[key].trim();
+        }
+    }
     return block.hidden ? 'Escondido' : 'Sem texto';
 }
 

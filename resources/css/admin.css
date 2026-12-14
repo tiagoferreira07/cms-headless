@@ -37,6 +37,17 @@
     --color-notice-line: #ecd9b8;
     --color-scrim: rgb(20 20 22 / 0.28);
 
+    /*
+     * The client's site as the thumbnails of the Aparência screen draw it. The site does not follow
+     * the panel's theme, so these keep their values in dark mode (only the page behind is dimmed).
+     */
+    --color-thumb-paper: #ffffff;
+    --color-thumb-ink: #1d1d1f;
+    --color-thumb-line: #e5e5e7;
+    --color-thumb-faint: #c7c7cc;
+    --color-thumb-canvas: #f5f5f7;
+    --color-thumb-photo: #aeb4ba;
+
     --radius-ui: 6px;
     --radius-sheet: 12px;
 
@@ -73,6 +84,7 @@
         --color-notice: #2a2114;
         --color-notice-line: #4a3a1e;
         --color-scrim: rgb(0 0 0 / 0.55);
+        --color-thumb-canvas: #d9d9de;
         --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.6);
     }
 

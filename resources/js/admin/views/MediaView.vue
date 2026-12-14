@@ -11,7 +11,7 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-col gap-1">
                 <h1 class="text-2xl font-semibold tracking-tight">Ficheiros</h1>
-                <span class="text-muted">Imagens e ficheiros deste site. Máx. 10 MB por ficheiro. SVG não é aceite.</span>
+                <span class="text-muted">Imagens, vídeos e ficheiros deste site. Máx. 20 MB por ficheiro. SVG não é aceite.</span>
             </div>
             <div role="group" aria-label="Tipo" class="flex overflow-hidden rounded-ui border border-control bg-surface">
                 <button v-for="tab in tabs" :key="tab.value" type="button" class="border-l border-line px-3 py-2 text-[13px] first:border-l-0 pointer-coarse:min-h-11" :class="type === tab.value ? 'bg-ink text-on-ink' : 'hover:bg-hover'" :aria-pressed="type === tab.value" @click="setType(tab.value)">{{ tab.label }}</button>
@@ -23,14 +23,13 @@
         <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
             <figure v-for="item in items" :key="item.id" class="card flex flex-col gap-2 p-2">
                 <a :href="item.url" target="_blank" rel="noopener" class="block">
-                    <img v-if="item.mime_type.startsWith('image/')" :src="item.url" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px] bg-hover object-cover" loading="lazy" />
-                    <span v-else class="flex aspect-[4/3] w-full items-center justify-center rounded-[3px] bg-hover font-mono text-xs text-muted">{{ item.filename.split('.').pop().toUpperCase() }}</span>
+                    <MediaThumb :media="item" :alt="item.alt || ''" class="aspect-[4/3] w-full rounded-[3px]" />
                 </a>
                 <figcaption class="flex flex-col gap-1.5 px-0.5">
                     <span class="flex items-start gap-1">
                         <span class="flex min-w-0 flex-1 flex-col gap-1">
                             <span class="truncate font-mono text-[11px]" :title="item.filename">{{ item.filename }}</span>
-                            <span class="handle">{{ size(item.size) }}<template v-if="item.width"> · {{ item.width }}×{{ item.height }}</template></span>
+                            <span class="handle">{{ fileSize(item.size) }}<template v-if="item.width"> · {{ item.width }}×{{ item.height }}</template></span>
                         </span>
                         <MenuButton :label="`Ações de «${item.filename}»`" :items="actions(item)" button-class="-mr-1 h-7 w-7" :icon-size="14" />
                     </span>
@@ -55,9 +54,11 @@ import { useRoute } from 'vue-router';
 import { api } from '../api';
 import AppShell from '../components/AppShell.vue';
 import MediaDeleteDialog from '../components/MediaDeleteDialog.vue';
+import MediaThumb from '../components/MediaThumb.vue';
 import MediaUsageDialog from '../components/MediaUsageDialog.vue';
 import MenuButton from '../components/ui/MenuButton.vue';
 import { can, notify } from '../session';
+import { fileSize } from '../text';
 
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);
@@ -72,11 +73,12 @@ const loading = ref(false);
 const uploading = ref(0);
 const uploadErrors = ref([]);
 
-const tabs = [{ value: '', label: 'Todos' }, { value: 'image', label: 'Imagens' }, { value: 'other', label: 'Outros' }];
-
-function size(bytes) {
-    return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
+const tabs = [
+    { value: '', label: 'Todos' },
+    { value: 'image', label: 'Imagens' },
+    { value: 'video', label: 'Vídeos' },
+    { value: 'other', label: 'Outros' },
+];
 
 let request = 0;
 let sentWhileLoading = [];

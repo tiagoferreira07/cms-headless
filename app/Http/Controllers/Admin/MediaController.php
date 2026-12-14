@@ -20,14 +20,14 @@ class MediaController extends Controller
         $this->authorizeSite($request, $site, Role::VIEW);
 
         $params = $request->validate([
-            'type' => ['sometimes', 'in:image,other'],
+            // "video": the MP4 and WebM files a video field takes; "other": everything that is not an image.
+            'type' => ['sometimes', 'in:image,video,other'],
             'q' => ['sometimes', 'string', 'max:200'],
             'ids' => ['sometimes', 'string', 'max:4000'],
         ]);
 
         $media = $site->media()
-            ->when(($params['type'] ?? null) === 'image', fn ($q) => $q->where('mime_type', 'like', 'image/%'))
-            ->when(($params['type'] ?? null) === 'other', fn ($q) => $q->where('mime_type', 'not like', 'image/%'))
+            ->when($params['type'] ?? null, fn ($q, string $kind) => $q->ofKind($kind))
             ->when($params['q'] ?? null, fn ($q, $t) => $q->where('filename', 'like', '%'.$t.'%'))
             ->when($params['ids'] ?? null, fn ($q, $ids) => $q->whereIn('id', array_filter(explode(',', $ids), fn ($id) => Str::isUuid($id))))
             ->latest()

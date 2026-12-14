@@ -15,7 +15,7 @@ use App\Settings\SiteSettings;
  * Where a file of the media library is used, so the admin can warn before it is deleted:
  *  - pages: media fields of the blocks (also inside repeaters, also in hidden blocks) and seo.image;
  *  - entries: media fields, inside repeaters, and anywhere in the data of "blocks" fields;
- *  - the site settings (logo, icon, share image).
+ *  - the site settings (logo, icon, share image, light logo: every media field of App\Settings\SiteSettings).
  * Pages and entries in the trash are left out, unless includeTrashed: they can be restored, so a file they name
  * must keep its row when it is deleted for good (App\Actions\PurgeTrashed::media).
  *

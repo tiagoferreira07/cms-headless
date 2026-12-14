@@ -88,6 +88,26 @@ class PublicSiteTest extends TestCase
             ->assertJsonPath('data.facebook', 'https://facebook.com/oficina');
     }
 
+    public function test_a_stored_appearance_link_that_is_not_safe_is_never_shown(): void
+    {
+        $this->site->update(['settings' => [
+            'header_button' => true, 'header_button_label' => 'Pedir orçamento', 'header_button_url' => 'javascript:alert(document.cookie)',
+            'announcement' => true, 'announcement_text' => 'Aviso', 'announcement_link_label' => 'Saber mais', 'announcement_url' => '/servicos',
+            'footer_layout' => 'grande', 'footer_cta_title' => 'Tem um projeto em mente?', 'footer_cta_button_label' => 'Escrever', 'footer_cta_button_url' => 'data:text/html,x',
+        ]]);
+        $this->page(['title' => 'Início', 'slug' => '', 'status' => 'published']);
+        [, $key] = $this->makeKey($this->site);
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('javascript:', false)
+            ->assertDontSee('data:text', false)
+            ->assertSee('href="/servicos"', false);
+        $this->withToken($key)->getJson('/api/v1/settings')->assertOk()
+            ->assertJsonPath('data.header_button_url', null)
+            ->assertJsonPath('data.footer_cta_button_url', null)
+            ->assertJsonPath('data.announcement_url', '/servicos');
+    }
+
     private function media(string $filename, ?string $alt = null): Media
     {
         $media = new Media(['alt' => $alt]);
@@ -124,7 +144,7 @@ class PublicSiteTest extends TestCase
     {
         $this->page(['title' => 'Início', 'slug' => '', 'status' => 'published']);
 
-        $this->get('/')->assertOk()->assertDontSee('<style>', false);
+        $this->get('/')->assertOk()->assertDontSee('<style>:root', false);
 
         $this->site->update(['settings' => ['color_primary' => '#1A2B3C', 'color_accent' => '#fff;}</style><script>alert(1)</script>']]);
         $this->get('/')->assertOk()

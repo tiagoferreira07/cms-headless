@@ -1,0 +1,357 @@
+/*
+ * Header, announcement bar and main menu (resources/views/site/_header.blade.php, _menu-item.blade.php,
+ * behaviour in resources/js/site/header.js). The four layouts come from $appearance['header']['layout'].
+ *
+ * The header's colors are local variables (--hd-*), so the transparent and open states only swap values.
+ * Without JavaScript: the menu button is never shown; below 1024 px the links stay visible as a list with
+ * every sub-menu open, and from 1024 px sub-menus open on hover and when an item inside them has focus.
+ */
+
+/*
+ * Height of the header bar and of the announcement bar. resources/js/site/header.js measures the real ones
+ * and writes them on <html>; these are the values until then (and without JavaScript).
+ */
+:root {
+    --header-h: 3.8125rem;
+    --announcement-h: 0px;
+}
+
+:root:has([data-header-layout='flutuante']) {
+    --header-h: 5rem;
+}
+
+:root:has([data-site-announcement]) {
+    --announcement-h: 2.5rem;
+}
+
+@media (width >= 64rem) {
+    :root:has([data-header-layout='classico']) {
+        --header-h: 4.8125rem;
+    }
+
+    :root:has([data-header-layout='centrado']) {
+        --header-h: 8.4375rem;
+    }
+
+    :root:has([data-header-layout='flutuante']) {
+        --header-h: 5.75rem;
+    }
+
+    :root:has([data-header-layout='ecra-inteiro']) {
+        --header-h: 5.0625rem;
+    }
+}
+
+:root:has([data-site-header][data-sticky]) {
+    --sticky-offset: var(--header-h);
+}
+
+[data-site-header] {
+    --hd-fg: var(--color-ink);
+    --hd-fg-hover: color-mix(in srgb, var(--hd-fg) 66%, transparent);
+    --hd-muted: var(--color-body);
+    --hd-bg: var(--color-paper);
+    --hd-line: var(--color-line);
+    --hd-btn-bg: var(--color-accent);
+    --hd-btn-fg: var(--color-on-accent);
+    --hd-pill-line: var(--color-line-strong);
+
+    position: relative;
+    z-index: 40;
+    color: var(--hd-fg);
+}
+
+[data-site-header][data-sticky] {
+    position: sticky;
+    top: 0;
+}
+
+.site-header-bar {
+    position: relative;
+    z-index: 10;
+    background-color: var(--hd-bg);
+    border-bottom: 1px solid var(--hd-line);
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+/*
+ * Over a slideshow that opens the page, the header sits on top of the first slide: the slideshow moves up
+ * by the header's height. "Transparente" also clears the header's background until the page scrolls
+ * (header.js sets data-scrolled) or the menu opens. The floating layout always sits on top, with its white bar.
+ * Without JavaScript on a phone the menu is a list inside the header, so the header stays out of the way.
+ */
+@media (scripting: enabled), (width >= 64rem) {
+    :root:has([data-site-header][data-overlay]) [data-cms-blocks] > [data-block-type='slideshow']:first-child {
+        margin-top: calc(-1 * var(--header-h));
+    }
+
+    /* Behind the header, "Ecrã inteiro" fills the screen under the announcement bar. */
+    :root:has([data-site-header][data-overlay]) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow {
+        --slideshow-offset: var(--announcement-h);
+    }
+
+    :root:has([data-cms-blocks] > [data-block-type='slideshow']:first-child) [data-site-header][data-transparent]:not([data-scrolled], [data-menu-open]) {
+        --hd-fg: #ffffff;
+        --hd-muted: rgb(255 255 255 / 0.82);
+        --hd-bg: transparent;
+        --hd-line: rgb(255 255 255 / 0.22);
+        --hd-btn-bg: #ffffff;
+        --hd-btn-fg: #111111;
+        --hd-pill-line: rgb(255 255 255 / 0.5);
+        --focus-ring: #ffffff;
+
+        /* The light logo, or the normal one in white. */
+        .site-logo-light {
+            display: block;
+        }
+
+        .site-logo-dark:has(+ .site-logo-light) {
+            display: none;
+        }
+
+        .site-logo-dark:only-child {
+            filter: brightness(0) invert(1);
+        }
+    }
+}
+
+@media (scripting: none) {
+    /* Without JavaScript nothing turns the bar white again: a sticky transparent header scrolls away instead. */
+    [data-site-header][data-transparent][data-sticky] {
+        position: relative;
+    }
+
+    /*
+     * The full-screen layout lists its menu inside the header without JavaScript (a dark band under the bar),
+     * so the header stays above the slideshow and keeps its colors.
+     */
+    :root:has([data-site-header][data-nav-mode='overlay']) [data-cms-blocks] > [data-block-type='slideshow']:first-child {
+        margin-top: 0;
+    }
+
+    :root:has([data-site-header][data-nav-mode='overlay']) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow {
+        --slideshow-offset: calc(var(--announcement-h) + var(--header-h));
+    }
+
+    :root:has([data-cms-blocks] > [data-block-type='slideshow']:first-child) [data-site-header][data-transparent][data-nav-mode='overlay']:not([data-scrolled], [data-menu-open]) {
+        --hd-fg: var(--color-ink);
+        --hd-muted: var(--color-body);
+        --hd-bg: var(--color-paper);
+        --hd-line: var(--color-line);
+        --hd-btn-bg: var(--color-accent);
+        --hd-btn-fg: var(--color-on-accent);
+        --hd-pill-line: var(--color-line-strong);
+        --focus-ring: var(--color-ink);
+
+        .site-logo-light {
+            display: none;
+        }
+
+        .site-logo-dark {
+            display: block;
+            filter: none;
+        }
+    }
+
+    [data-nav-mode='overlay'] .site-submenu {
+        display: block;
+    }
+
+    [data-nav-mode='overlay'] :is(.site-submenu-chevron, .site-submenu-toggle > svg) {
+        display: none;
+    }
+}
+
+.site-logo-light {
+    display: none;
+}
+
+/* Floating layout: a white bar with rounded corners, inset from the edges of the screen. */
+[data-header-layout='flutuante'] {
+    padding: 0.625rem 0.75rem;
+
+    @media (width >= 64rem) {
+        padding: 1rem 1.5rem;
+    }
+
+    .site-header-bar {
+        margin-inline: auto;
+        max-width: 76rem;
+        border: 0;
+        border-radius: 0.875rem;
+        background-color: rgb(255 255 255 / 0.92);
+        box-shadow:
+            0 1px 2px rgb(0 0 0 / 0.06),
+            0 12px 32px rgb(0 0 0 / 0.1);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+    }
+}
+
+/* The menu button: only with JavaScript; below 1024 px, or always in the full-screen layout. */
+.site-nav-toggle {
+    display: none;
+}
+
+@media (scripting: enabled) {
+    .site-nav-toggle {
+        display: inline-flex;
+    }
+
+    @media (width >= 64rem) {
+        [data-nav-mode='bar'] .site-nav-toggle {
+            display: none;
+        }
+    }
+}
+
+/*
+ * Menu panel, bar mode (layouts clássico, centrado and flutuante).
+ * Below 1024 px: a white panel under the bar with the links in a list; sub-menus open as an accordion.
+ * From 1024 px: the links in a row, and sub-menus drop down under their item.
+ */
+.site-submenu {
+    display: none;
+}
+
+/* header.js sets data-open on the item (and aria-expanded on its button) while its sub-menu is open. */
+.site-nav-item[data-open] > .site-submenu {
+    display: block;
+}
+
+@media (width < 64rem) {
+    [data-nav-mode='bar'] .site-menu {
+        color: var(--color-ink);
+    }
+
+    @media (scripting: enabled) {
+        [data-nav-mode='bar'] .site-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            left: 0;
+            max-height: calc(100svh - var(--header-h));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 0.25rem 1.25rem 1.5rem;
+            background-color: var(--color-paper);
+            border-bottom: 1px solid var(--color-line);
+        }
+
+        [data-nav-mode='bar'] .site-menu:not([data-open]) {
+            display: none;
+        }
+
+        [data-header-layout='flutuante'] .site-menu {
+            top: calc(100% + 0.5rem);
+            border: 0;
+            border-radius: 0.875rem;
+            box-shadow:
+                0 1px 2px rgb(0 0 0 / 0.06),
+                0 12px 32px rgb(0 0 0 / 0.1);
+        }
+    }
+
+    @media (scripting: none) {
+        [data-nav-mode='bar'] .site-menu {
+            flex-basis: 100%;
+            padding-bottom: 1rem;
+        }
+
+        .site-submenu {
+            display: block;
+        }
+
+        /* The chevron buttons go; an item that is only a label keeps its button, as plain text. */
+        .site-submenu-chevron,
+        .site-submenu-toggle > svg {
+            display: none;
+        }
+    }
+}
+
+@media (width >= 64rem) {
+    [data-nav-mode='bar'] .site-nav-item:has(> .site-submenu) {
+        position: relative;
+    }
+
+    /* The drop-down is white whatever the header looks like. */
+    [data-nav-mode='bar'] .site-submenu {
+        --hd-fg: var(--color-ink);
+        --hd-fg-hover: var(--color-ink);
+        --hd-muted: var(--color-muted);
+        --focus-ring: var(--color-ink);
+
+        position: absolute;
+        top: 100%;
+        left: -0.75rem;
+        z-index: 20;
+        min-width: 15rem;
+        padding: 0.5rem;
+        border: 1px solid var(--color-line);
+        border-radius: 0.75rem;
+        background-color: var(--color-paper);
+        box-shadow: 0 12px 32px rgb(0 0 0 / 0.08);
+        color: var(--color-ink);
+    }
+
+    /* The last two items open to the left, so a sub-menu never runs past the edge of the screen. */
+    [data-nav-mode='bar'] .site-nav-item:nth-last-child(-n + 2) > .site-submenu {
+        right: -0.75rem;
+        left: auto;
+    }
+
+    @media (scripting: none) {
+        [data-nav-mode='bar'] .site-nav-item:is(:hover, :focus-within) > .site-submenu {
+            display: block;
+        }
+    }
+}
+
+/*
+ * Menu panel, overlay mode (layout ecrã inteiro): the "Menu" button opens a dark screen over the page,
+ * with the links in large type, numbered, and the contacts. The bar stays on top, dark, with "Fechar".
+ */
+[data-nav-mode='overlay'] .site-menu {
+    --focus-ring: #ffffff;
+
+    color: #ffffff;
+    background-color: var(--color-night);
+}
+
+@media (scripting: enabled) {
+    [data-nav-mode='overlay'] .site-menu {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-top: calc(var(--menu-top, var(--header-h)) + 1.5rem);
+    }
+
+    [data-nav-mode='overlay'] .site-menu:not([data-open]) {
+        display: none;
+    }
+}
+
+[data-header-layout='ecra-inteiro'][data-menu-open] {
+    --hd-fg: #ffffff;
+    --hd-bg: var(--color-night);
+    --hd-line: var(--color-night);
+    --hd-pill-line: rgb(255 255 255 / 0.5);
+    --focus-ring: #ffffff;
+}
+
+/* While the full-screen menu is open the page behind it does not scroll. */
+:root[data-menu-locked] {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-header-bar {
+        transition: none;
+    }
+}

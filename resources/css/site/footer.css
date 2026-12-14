@@ -1,0 +1,45 @@
+/*
+ * Footer (resources/views/site/_footer.blade.php), in the layouts "simples", "colunas" and "grande",
+ * light or dark ($appearance['footer']). Its colors are local variables (--ft-*): data-dark swaps them.
+ */
+.site-footer {
+    --ft-fg: var(--color-ink);
+    --ft-fg-hover: color-mix(in srgb, var(--ft-fg) 66%, transparent);
+    --ft-soft: var(--color-body);
+    --ft-muted: var(--color-muted);
+    --ft-bg: var(--color-paper);
+    --ft-line: #e5e5e7;
+    --ft-btn-bg: var(--color-accent);
+    --ft-btn-fg: var(--color-on-accent);
+
+    overflow: hidden;
+    border-top: 1px solid var(--color-line);
+    background-color: var(--ft-bg);
+    color: var(--ft-fg);
+}
+
+.site-footer[data-dark] {
+    --ft-fg: #ffffff;
+    --ft-soft: var(--color-night-soft);
+    --ft-muted: var(--color-night-muted);
+    --ft-bg: var(--color-night);
+    --ft-line: rgb(255 255 255 / 0.16);
+    --ft-btn-bg: #ffffff;
+    --ft-btn-fg: #111111;
+    --focus-ring: #ffffff;
+
+    border-top: 0;
+}
+
+/*
+ * "Grande" ends with the site's name as wide as the footer. The view sets --chars (the name's length);
+ * the size follows the width of the box (container query units), never larger than 168 px.
+ */
+.site-wordmark {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: min(10.5rem, calc(100cqi / (var(--chars, 12) * 0.5)));
+    line-height: 1;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+}

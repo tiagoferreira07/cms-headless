@@ -27,8 +27,11 @@ Papéis: `viewer` só lê; `editor` e `owner` alteram. Um utilizador que não é
 
 - Os campos têm a mesma forma e os mesmos tipos que os campos das coleções.
 - Tipos novos: `repeater` (lista de itens; `options.fields`, `options.min`, `options.max`, `options.item_label`; sub-campos não podem ser `blocks` nem `repeater`) e `link` (URL `http(s)://`, caminho `/contactos`, âncora `#topo`, `mailto:` ou `tel:`).
+- Campos `media`: `options.accept` diz que ficheiros se podem escolher, e o servidor confirma-o ao gravar (também dentro de repetidores, nas coleções e nas Definições): `image` (só imagens; senão 422 "Escolha uma imagem."), `video` (só vídeos MP4 ou WebM, `video/mp4` e `video/webm`; senão 422 "Escolha um vídeo MP4 ou WebM.") ou `any` (qualquer ficheiro, como sem `accept`). O seletor do painel pede à biblioteca só esse tipo (`?type=image` ou `?type=video`).
+- `options.show_if` (só nos componentes, definidos no código): `{ "kind": "vídeo" }` ou `{ "kind": ["a", "b"] }`. O painel só mostra o campo enquanto o campo vizinho com esse `handle` tiver um desses valores; o valor que já tenha fica guardado. É só uma ajuda de apresentação: o servidor não o usa ao validar. Hoje: o vídeo de um slide do Slideshow só aparece quando o tipo é "vídeo".
 - `example` são dados para preencher um bloco acabado de adicionar.
-- Componentes base: `hero`, `text`, `image-text`, `gallery`, `cards`, `testimonials`, `faq`, `cta`, `contact-form`, `collection-list`.
+- Componentes base: `slideshow`, `hero`, `text`, `image-text`, `gallery`, `cards`, `testimonials`, `faq`, `cta`, `contact-form`, `collection-list`.
+- `slideshow` (Slideshow): `slides` (obrigatório, 1 a 6), cada um com `kind` (`fotografia` ou `vídeo`), `image` (a fotografia, ou a capa do vídeo enquanto carrega e para quem prefere menos movimento; só imagens), `image_mobile` (opcional, só imagens), `video` (MP4 ou WebM), `eyebrow`, `title` (obrigatório), `text`, dois botões (`button_label` e `button_url`, `button2_label` e `button2_url`) e `align` (`esquerda` ou `centro`). No bloco: `height` (`ecrã inteiro`, `grande` ou `média`; os valores em minúsculas, como nos outros componentes), `autoplay`, `interval` (3 a 15 segundos) e `overlay` (0 a 80 %). Um slide `vídeo` sem vídeo não é recusado: o site mostra a imagem.
 - Um componente novo é uma classe em `app/Blocks/` e uma view em `resources/views/blocks/`; aparece sozinho nesta lista.
 
 ## Blocos de uma página
@@ -90,7 +93,7 @@ Os campos da lista, mais `blocks`, `seo`, `created_by`, `updated_by`, `created_a
 - Criar exige `title`. Sem `slug`, é gerado a partir do título.
 - `path` é calculado: caminho da página-mãe + `/` + `slug`. Mudar o slug ou a mãe move também as sub-páginas.
 - A página inicial é a página de topo com `slug` vazio (`path` `/`). Não pode ter sub-páginas.
-- Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam), o slug vazio numa página com subpáginas (fora do caixote: uma página com subpáginas não pode passar a página inicial), e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
+- Recusados com 422 em `slug`: caminho já usado (as páginas no caixote não contam); o slug vazio numa página com subpáginas fora do caixote, porque uma página com subpáginas não pode passar a página inicial ("Uma página com subpáginas não pode ser a página inicial. Mude primeiro as subpáginas de sítio."); e endereços reservados no topo (`admin`, `api`, `preview`, `up`, `storage`, `build`, `formularios`, `sitemap.xml`, `robots.txt`).
 - `parent_id` não pode ser a própria página nem uma sub-página dela (422 em `parent_id`).
 - Publicar sem data usa a data atual; uma data futura agenda (o `cms:publish-scheduled` envia o webhook na hora).
 - Webhooks: `page.created`, `page.updated`, `page.published`, `page.unpublished`, `page.deleted`.
@@ -150,20 +153,46 @@ Base: `/api/admin/sites/{site}/menus`
 
 ## Definições do site
 
-`GET /api/admin/sites/{site}/settings` (viewer) e `PATCH` (owner):
+`GET /api/admin/sites/{site}/settings` e `PATCH`, só para quem gere o site (owner; os outros papéis recebem 403):
 
 ```json
-{ "groups": [ { "handle": "identity", "label": "Identidade", "description": "…",
+{ "groups": [ { "handle": "identity", "label": "Identidade", "description": "…", "screen": "settings",
     "fields": [ { "handle": "color_primary", "label": "Cor principal", "type": "color", "is_required": false, "options": {} } ] } ],
   "values": { "logo": null, "color_primary": "#1a2b3c", "email": "ola@exemplo.pt" } }
 ```
 
 - `PATCH { "values": { "color_primary": "#1A2B3C" } }` altera só o que vier; o resto mantém-se. Devolve o mesmo formato.
 - Tipo novo `color`: `#rrggbb` (guardado em minúsculas). Erros 422 em `values.campo`.
-- Grupos: `identity`, `contacts`, `social`, `seo`. Declarados em `app/Settings/SiteSettings.php`.
+- Grupos: `identity`, `contacts`, `social`, `seo`, `header` e `footer`. Declarados em `app/Settings/SiteSettings.php`.
+- `screen` diz em que ecrã do painel aparece cada grupo: `settings` (Definições) ou `appearance` (Aparência: `header` e `footer`). Os dois ecrãs usam este mesmo `GET` e `PATCH`.
+- Aparência, cabeçalho: `header_layout` (`classico`, `centrado`, `flutuante` ou `ecra-inteiro`), `header_sticky`, `header_transparent`, `header_button` com `header_button_label` e `header_button_url`, a barra de aviso (`announcement`, `announcement_text`, `announcement_link_label`, `announcement_url`) e `logo_light` (só imagens). Rodapé: `footer_layout` (`simples`, `colunas` ou `grande`), `footer_dark`, `footer_show_menu`, `footer_show_contacts`, `footer_show_hours`, `footer_show_social`, `footer_show_back_to_top` e a chamada para contacto do rodapé grande (`footer_cta_title`, `footer_cta_text`, `footer_cta_button_label`, `footer_cta_button_url`).
+- O layout do site não lê estes valores diretamente: recebe `$appearance` de `App\Support\Appearance::from()`, com um valor por omissão para o que nunca foi gravado (cabeçalho `classico`, fixo e transparente; rodapé `colunas`, claro, com tudo à vista) e sem botões, links ou chamadas incompletos (um botão sem texto ou sem link fica `null`).
+
+### `POST /api/admin/sites/{site}/appearance/preview` (owner)
+
+A pré-visualização do ecrã Aparência: a página inicial do site desenhada com os valores que estão a ser editados, antes de os gravar.
+
+```json
+{ "values": { "header_layout": "centrado", "footer_layout": "grande", "footer_cta_title": "Tem um projeto em mente?" } }
+→ 200 { "html": "<!DOCTYPE html>\n<html lang=\"pt-PT\">…</html>" }
+```
+
+- `values` valida-se exatamente como no `PATCH` das definições: erros 422 em `values.campo`. Aceita qualquer definição, não só as da Aparência.
+- Os valores juntam-se às definições gravadas numa cópia do site em memória. Nada é gravado, nem guardado em cache (`Cache-Control: no-store`), nem entra no histórico.
+- `html` é o documento inteiro: a página inicial (`/`, publicada ou em rascunho) com o layout dela (`site.{template}`), como a pré-visualização de uma página (`noindex`, formulário de contacto desligado). O painel põe-no num `<iframe srcdoc>`.
+- Sem página inicial: `422 { "message": "O site ainda não tem página inicial." }`.
+- Editores e leitores: 403. Quem não é membro do site: 404.
 - No site (`resources/views/site/default.blade.php`): `color_primary` e `color_accent` passam a variáveis CSS do design (`--color-ink` e `--color-accent`, em `SiteContent::THEME_COLORS`), só quando são `#rrggbb`; `opening_hours` e `map_url` aparecem no rodapé; `seo_image` é a imagem de partilha (`og:image`) das páginas que não têm `seo.image`.
 
 ## Ficheiros em uso e caixote
+
+### `GET /api/admin/sites/{site}/media?type=&q=&ids=` (viewer)
+
+A biblioteca, paginada (40 por página), mais recentes primeiro. Cada ficheiro: `{ id, url, filename, mime_type, size, width, height, alt, created_at }`.
+
+- `type`: `image` (imagens), `video` (só MP4 e WebM, os vídeos que um campo `accept: video` aceita) ou `other` (tudo o que não é imagem, também os vídeos). Outro valor: 422 em `type`.
+- `q` procura no nome do ficheiro; `ids` (uuids separados por vírgulas) devolve só esses.
+- Carregar (`POST`, campo `file`, editor): JPG, PNG, GIF, WebP, AVIF, PDF, MP4 e WebM, até `CMS_MEDIA_MAX_KB` (20480, 20 MB, por omissão). O PHP tem de aceitar o mesmo tamanho (`upload_max_filesize` e `post_max_size`; ver o `.env.example`): um pedido maior do que o `post_max_size` dá 413.
 
 ### `GET /api/admin/sites/{site}/media/{media}/usage` (viewer)
 
@@ -176,7 +205,7 @@ Base: `/api/admin/sites/{site}/menus`
 
 - Páginas: campos `media` dos blocos (também dentro de repetidores e em blocos escondidos) e `seo.image`. Ordenadas pelo título.
 - Registos: campos `media`, sub-campos `media` de repetidores e qualquer valor dentro de campos `blocks`. `label` é o campo de `settings.slug_from` da coleção, ou o primeiro campo de texto preenchido, ou o slug.
-- Definições: `id` é o nome do campo (`logo`, `favicon`, `seo_image`) e `label` a sua etiqueta.
+- Definições: `id` é o nome do campo (`logo`, `favicon`, `seo_image`, `logo_light`) e `label` a sua etiqueta.
 - Páginas e registos no lixo não contam. `data` vazio: o ficheiro não está a ser usado.
 
 ### `DELETE /api/admin/sites/{site}/media/{media}[?force=1]` (editor)
@@ -235,7 +264,7 @@ POST /trash/page/<uuid>/restore
 - O caixote não guarda endereços: enquanto uma página ou um registo lá está, outra página pode usar o mesmo caminho, e outro registo da coleção o mesmo slug. Ao repor, se o endereço estiver ocupado, fica com o primeiro livre (`-2`, `-3`…; a página inicial passa a `/inicio`). `address` diz o antigo e o novo; sem mudança, é `null`. `data` é a linha da lista, já fora do caixote.
 - Uma página volta para debaixo da sua mãe, com o caminho que a mãe tem agora (se a mãe mudou de endereço, a página muda também). Se a mãe foi apagada de vez ou passou a ser a página inicial, volta ao topo.
 - A página ou o registo volta com o estado que tinha: se estava publicado, volta ao site, à API pública e aos menus que tinham uma ligação para ele.
-- `message`: "Página reposta.", "Página reposta com o endereço /x-2, porque /x já está ocupado.", "Página reposta com o endereço /admin-2, porque /admin está reservado pelo CMS.", "Página reposta com o endereço /novo/x." (a mãe mudou de endereço ou foi apagada de vez), "Registo reposto.", "Registo reposto com o endereço casa-2, porque casa já está ocupado." e "Ficheiro reposto.".
+- `message`: "Página reposta.", "Página reposta com o endereço /x-2, porque /x já está ocupado.", "Página reposta com o endereço /admin-2, porque /admin está reservado pelo CMS.", "Página reposta com o endereço /novo/x." (a mãe mudou de endereço, foi apagada de vez ou passou a ser a página inicial), "Registo reposto.", "Registo reposto com o endereço casa-2, porque casa já está ocupado." e "Ficheiro reposto.".
 - Recusado com 409 `{ "message": "…" }`, sem mudar nada:
   - subpágina com a mãe no caixote: "A página-mãe «Serviços» também está no caixote. Reponha-a primeiro.";
   - registo de uma coleção de registo único que já tem outro: "«Contactos» só pode ter um registo e já tem outro. Apague esse registo antes de repor este.";
@@ -398,7 +427,7 @@ Para front-ends separados, com a chave API (`Authorization: Bearer …`):
 | `GET /api/v1/menus/{handle}` | `{ data: { handle, name, items: [ { id, label, type, url, open_in_new_tab, page, entry, children } ] } }` |
 | `GET /api/v1/settings` | `{ data: { logo, color_primary, email, … } }` |
 
-- Nos blocos e no SEO, os ficheiros vêm como objetos `{ id, url, alt, width, height, … }`; blocos escondidos não aparecem.
+- Nos blocos, no SEO e nas definições, os ficheiros vêm como objetos `{ id, url, filename, mime_type, size, width, height, alt }` (o site em Blade recebe os mesmos). `mime_type` serve, por exemplo, para o `<source type>` de um vídeo; `width` e `height` são `null` num vídeo. Blocos escondidos não aparecem.
 - Itens de menu que apontam para páginas ou registos não publicados (ou no lixo) não aparecem, nem os seus sub-itens. Itens do tipo `entry` têm `url: null` e trazem `entry: { collection, slug }` para o front-end montar o link.
 - `?preview=1` com uma chave que tenha a permissão `preview` mostra também rascunhos (sem cache).
 - SDK: `cms.pages()`, `cms.page(path)`, `cms.menu(handle)`, `cms.settings()`.

@@ -70,13 +70,23 @@ class MediaLibraryTest extends TestCase
         $site = $this->makeSite();
         $this->makeMedia($site, 'team.jpg', 'image/jpeg');
         $this->makeMedia($site, 'price-list.pdf', 'application/pdf');
+        $this->makeMedia($site, 'studio.mp4', 'video/mp4');
+        $this->makeMedia($site, 'loop.webm', 'video/webm');
+        $this->makeMedia($site, 'old.mov', 'video/quicktime');
         Sanctum::actingAs($this->member($site, Role::VIEWER));
         $url = "/api/admin/sites/{$site->id}/media";
 
         $this->getJson("$url?type=image")->assertJsonCount(1, 'data')->assertJsonPath('data.0.filename', 'team.jpg');
-        $this->getJson("$url?type=other")->assertJsonCount(1, 'data')->assertJsonPath('data.0.filename', 'price-list.pdf');
+        $this->assertEqualsCanonicalizing(
+            ['studio.mp4', 'loop.webm'],
+            $this->getJson("$url?type=video")->assertOk()->json('data.*.filename'),
+        );
+        $this->assertEqualsCanonicalizing(
+            ['price-list.pdf', 'studio.mp4', 'loop.webm', 'old.mov'],
+            $this->getJson("$url?type=other")->assertOk()->json('data.*.filename'),
+        );
         $this->getJson("$url?q=price")->assertJsonCount(1, 'data');
-        $this->getJson("$url?type=video")->assertJsonValidationErrors('type');
+        $this->getJson("$url?type=audio")->assertJsonValidationErrors('type');
     }
 
     public function test_the_library_never_lists_media_of_another_site(): void

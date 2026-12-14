@@ -68,5 +68,8 @@ const ICONS = {
     sun: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M14.5 8h-1.25M2.75 8H1.5M12.6 3.4l-.9.9M4.3 11.7l-.9.9M12.6 12.6l-.9-.9M4.3 4.3l-.9-.9"/>',
     moon: '<path d="M13.25 9.75A5.75 5.75 0 0 1 6.25 2.75a5.75 5.75 0 1 0 7 7Z"/>',
     corner: '<path d="M4 2.5V9a1.5 1.5 0 0 0 1.5 1.5H12"/><path d="m9.5 8 2.5 2.5-2.5 2.5"/>',
+    appearance: '<rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M2 5.5h12M2 10.5h12M4.25 4h2"/>',
+    video: '<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M6.75 5.9v4.2L10.25 8Z"/>',
+    play: '<path d="M5.5 3.75v8.5L12.25 8Z" fill="currentColor"/>',
 };
 </script>

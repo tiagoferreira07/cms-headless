@@ -1,0 +1,221 @@
+/*
+ * Slideshow block (resources/views/blocks/slideshow.blade.php, behaviour in resources/js/site/slideshow.js).
+ * The slides sit on top of each other in one grid cell; only the one with data-current shows. The heights are
+ * minimums: on a low screen (a small laptop, a phone on its side) the slideshow grows to fit the tallest slide,
+ * so its text never runs up under the header. Without JavaScript that is the
+ * first slide, and the controls stay hidden. slideshow.js sets on the <section>:
+ *   data-rotating  it moves on its own ("Passar sozinho", not paused, no reduced motion);
+ *   data-held      the mouse is over it or a control has focus: the progress bar (and so the timer) waits.
+ * The progress bar of the current slide is the timer: slideshow.js moves on when its animation ends.
+ */
+.slideshow {
+    /* What the slideshow shares the screen with: a sticky header, or the header and the announcement bar above it. */
+    --slideshow-offset: var(--sticky-offset, 0px);
+    --focus-ring: #ffffff;
+
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    overflow: hidden;
+    min-height: max(36rem, calc(100svh - var(--slideshow-offset)));
+    background-color: #1c1c1e;
+    color: #ffffff;
+}
+
+.slideshow[data-height='grande'] {
+    min-height: clamp(32rem, 80svh, 56rem);
+}
+
+.slideshow[data-height='media'] {
+    min-height: clamp(26rem, 60svh, 40rem);
+}
+
+/* As the first block it starts under the announcement bar and the header (or behind the header: header.css). */
+[data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow {
+    --slideshow-offset: calc(var(--announcement-h) + var(--header-h));
+}
+
+.slideshow-track {
+    display: grid;
+    touch-action: pan-y;
+}
+
+.slideshow-slide {
+    position: relative;
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-top: calc(var(--header-h) + 1.5rem);
+    padding-bottom: clamp(3rem, 2rem + 4vw, 5rem);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity 0.7s ease,
+        visibility 0s linear 0.7s;
+}
+
+.slideshow-slide[data-current] {
+    z-index: 1;
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.7s ease;
+}
+
+/* Room for the controls under the text, once slideshow.js shows them. */
+.slideshow:has(> .slideshow-controls:not([hidden])) .slideshow-slide {
+    padding-bottom: 5.5rem;
+
+    @media (width >= 48rem) {
+        padding-bottom: 8.75rem;
+    }
+}
+
+.slideshow-media,
+.slideshow-media :is(picture, img, video) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.slideshow-media :is(img, video) {
+    object-fit: cover;
+}
+
+/*
+ * "Escurecer as imagens" (--overlay, 0 to 0.8): darker at the bottom, where the text is, for text on the left;
+ * even for centred text. The bottom never goes below a light shade, so white text stays readable.
+ */
+.slideshow-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to top,
+        rgb(0 0 0 / min(0.85, calc(var(--overlay, 0.3) + 0.25))),
+        rgb(0 0 0 / calc(var(--overlay, 0.3) * 0.5)) 60%
+    );
+}
+
+.slideshow-slide[data-align='center'] .slideshow-shade {
+    background: rgb(0 0 0 / calc(var(--overlay, 0.3) + 0.08));
+}
+
+/* Under a transparent header the top gets darker too, so its white text stays readable on a light photo (AA). */
+:root:has([data-site-header][data-transparent]) [data-cms-blocks] > [data-block-type='slideshow']:first-child .slideshow-shade::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--header-h) + 5rem);
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent);
+    content: '';
+}
+
+.slideshow-controls {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    padding-bottom: 1.25rem;
+
+    @media (width >= 48rem) {
+        padding-bottom: 2rem;
+    }
+}
+
+/* One button per slide: a thin bar (with the slide's title under it from 768 px). */
+.slideshow-dot {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 2.75rem;
+    color: rgb(255 255 255 / 0.72);
+    text-align: left;
+    cursor: pointer;
+
+    @media (width >= 48rem) {
+        justify-content: flex-start;
+    }
+}
+
+.slideshow-dot:hover,
+.slideshow-dot[aria-current='true'] {
+    color: #ffffff;
+}
+
+.slideshow-dot-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 1px;
+    background-color: rgb(255 255 255 / 0.35);
+}
+
+.slideshow-dot:hover .slideshow-dot-bar {
+    background-color: rgb(255 255 255 / 0.6);
+}
+
+.slideshow-dot-fill {
+    position: absolute;
+    inset: 0;
+    background-color: #ffffff;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.slideshow-dot[aria-current='true'] .slideshow-dot-fill {
+    transform: scaleX(1);
+}
+
+.slideshow[data-rotating] .slideshow-dot[aria-current='true'] .slideshow-dot-fill {
+    animation: slideshow-progress var(--interval, 6s) linear both;
+}
+
+.slideshow[data-rotating][data-held] .slideshow-dot[aria-current='true'] .slideshow-dot-fill {
+    animation-play-state: paused;
+}
+
+@keyframes slideshow-progress {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.slideshow-dot-label {
+    display: none;
+
+    @media (width >= 48rem) {
+        display: block;
+        overflow: hidden;
+        padding-top: 0.75rem;
+        font-size: 0.8125rem;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/* The pause button shows the icon of what it does next. */
+.slideshow-icon-play,
+[data-slideshow-toggle][data-paused] .slideshow-icon-pause {
+    display: none;
+}
+
+[data-slideshow-toggle][data-paused] .slideshow-icon-play {
+    display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slideshow-slide,
+    .slideshow-slide[data-current] {
+        transition: none;
+    }
+}

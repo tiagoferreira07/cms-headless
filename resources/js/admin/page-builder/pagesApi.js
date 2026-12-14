@@ -95,3 +95,11 @@ export function getSettings(siteId) {
 export function saveSettings(siteId, values) {
     return api(`/sites/${siteId}/settings`, { method: 'PATCH', body: { values } });
 }
+
+/**
+ * The whole home page drawn with these Aparência values, without saving them. Validates like
+ * saveSettings (errors in "values.<handle>"); a site without a home page answers 422 with only a message.
+ */
+export async function previewAppearance(siteId, values) {
+    return (await api(`/sites/${siteId}/appearance/preview`, { method: 'POST', body: { values } })).html;
+}
