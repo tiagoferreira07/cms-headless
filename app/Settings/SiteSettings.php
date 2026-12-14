@@ -131,6 +131,24 @@ final class SiteSettings
      */
     public function update(Site $site, array $values): array
     {
+        $site->settings = array_merge($site->settings ?? [], $this->validated($site, $values));
+        $site->save();
+
+        return $this->values($site);
+    }
+
+    /**
+     * The settings sent, validated and cleaned as update() stores them, without storing anything (update() uses it,
+     * and so does the preview of the "Aparência" screen): only known settings, rich text cleaned, references to files
+     * in the trash dropped (FieldTypes::withoutMissingReferences). Errors are keyed "values.<handle>".
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public function validated(Site $site, array $values): array
+    {
         $scope = (new ContentCollection)->forceFill(['site_id' => $site->id]);
         $sent = array_values(array_filter($this->fields(), fn (Field $field) => array_key_exists($field->handle, $values)));
         $values = FieldTypes::withoutMissingReferences($sent, $values, (string) $site->id);
@@ -141,9 +159,6 @@ final class SiteSettings
         }
         Validator::make(['values' => $values], $rules)->validate();
 
-        $site->settings = array_merge($site->settings ?? [], FieldTypes::cleanItem($sent, $values, $this->html));
-        $site->save();
-
-        return $this->values($site);
+        return FieldTypes::cleanItem($sent, $values, $this->html);
     }
 }
