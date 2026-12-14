@@ -178,9 +178,9 @@
                         </div>
                         <button type="button" class="btn btn-ghost btn-icon -mr-1 text-muted" title="Fechar (Esc)" aria-label="Fechar bloco" @click="editor.state.selectedId = null"><Icon name="x" /></button>
                     </div>
-                    <fieldset :disabled="!canEdit" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+                    <fieldset :disabled="!canEdit" class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
                         <FieldInput
-                            v-for="field in selectedDefinition?.fields ?? []"
+                            v-for="field in (selectedDefinition?.fields ?? []).filter((item) => isShown(item, selectedBlock.data))"
                             :key="selectedBlock.id + field.handle"
                             :field="field"
                             :model-value="selectedBlock.data?.[field.handle] ?? null"
@@ -204,7 +204,7 @@
                         <span class="text-[13.5px] font-semibold">Página</span>
                         <span class="text-xs text-muted">Escolha um bloco na pré-visualização para o editar.</span>
                     </div>
-                    <fieldset :disabled="!canEdit" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+                    <fieldset :disabled="!canEdit" class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
                         <label class="label">
                             Título
                             <input :value="page.title" class="input" @input="editor.setPage('title', $event.target.value)" />
@@ -318,7 +318,7 @@ import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
 import MenuButton from '../components/ui/MenuButton.vue';
 import Modal from '../components/ui/Modal.vue';
-import { FIELDS_READONLY } from '../fieldTypes';
+import { FIELDS_READONLY, isShown } from '../fieldTypes';
 import BlockCatalog from '../page-builder/BlockCatalog.vue';
 import { createEditor } from '../page-builder/editorState';
 import {

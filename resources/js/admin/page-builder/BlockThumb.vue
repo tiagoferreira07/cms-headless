@@ -21,6 +21,7 @@ const SHAPES = {
     faq: `${line(10, 10, 36, dark)}${[22, 34, 46, 58].map((y) => `${line(10, y, 70, dark)}<path d="M104 ${y - 1}l3 3 3-3" stroke="#8d8d88" fill="none"/><rect x="10" y="${y + 7}" width="100" height="1" ${soft}/>`).join('')}`,
     cta: `<rect x="8" y="16" width="104" height="40" rx="3" fill="#3a3a3d"/>${line(18, 28, 44, 'fill="#ffffff"')}${line(18, 36, 30, 'fill="#8d8d88"')}<rect x="80" y="30" width="22" height="10" rx="2" fill="#ffffff"/>`,
     'contact-form': `${line(30, 8, 40, dark)}${[18, 30].map((y) => `<rect x="30" y="${y}" width="60" height="8" rx="1.5" fill="none" stroke="#c9c9c4"/>`).join('')}<rect x="30" y="42" width="60" height="16" rx="1.5" fill="none" stroke="#c9c9c4"/><rect x="30" y="61" width="18" height="7" rx="2" ${dark}/>`,
+    slideshow: `<rect x="8" y="10" width="104" height="52" rx="3" fill="#3a3a3d"/>${line(16, 28, 48, 'fill="#ffffff"')}${line(16, 35, 36, 'fill="#ffffff"')}${line(16, 43, 28, 'fill="#8d8d88"')}${[16, 33, 50].map((x, i) => `<rect x="${x}" y="54" width="14" height="2" rx="1" ${i ? 'fill="#8d8d88"' : 'fill="#ffffff"'}/>`).join('')}<circle cx="92" cy="53" r="4" fill="none" stroke="#8d8d88"/><circle cx="103" cy="53" r="4" fill="none" stroke="#8d8d88"/>`,
     'collection-list': `${line(10, 10, 34, dark)}${[10, 44, 78].map((x) => `<rect x="${x}" y="20" width="32" height="24" rx="2" ${soft}/>${line(x, 49, 26, dark)}${line(x, 55, 20)}`).join('')}`,
     default: `<rect x="10" y="12" width="100" height="48" rx="2" ${soft}/>`,
 };

@@ -19,6 +19,7 @@ const routes = [
     { path: '/admin/s/:siteId/pages', name: 'pages', component: () => import('./views/PagesView.vue') },
     { path: '/admin/s/:siteId/pages/:pageId', name: 'page.edit', component: () => import('./views/PageEditorView.vue') },
     { path: '/admin/s/:siteId/menus', name: 'menus', component: () => import('./views/MenusView.vue') },
+    { path: '/admin/s/:siteId/appearance', name: 'appearance', component: () => import('./views/AppearanceView.vue') },
     { path: '/admin/s/:siteId/settings', name: 'settings', component: () => import('./views/SettingsView.vue') },
     { path: '/admin/s/:siteId/media', name: 'media', component: () => import('./views/MediaView.vue') },
     { path: '/admin/s/:siteId/messages', name: 'messages', component: () => import('./views/MessagesView.vue') },

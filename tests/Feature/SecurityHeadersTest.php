@@ -64,7 +64,7 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     }
 
-    public function test_the_admin_policy_allows_media_from_app_url_when_the_panel_is_opened_at_another_address(): void
+    public function test_the_admin_policy_allows_images_and_videos_from_app_url_when_the_panel_is_opened_at_another_address(): void
     {
         $this->withoutVite();
         config([
@@ -77,6 +77,10 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertStringContainsString(
             "img-src 'self' data: blob: https: http://localhost:8000 https://ficheiros.exemplo.pt;",
+            (string) $policy,
+        );
+        $this->assertStringContainsString(
+            "media-src 'self' https: http://localhost:8000 https://ficheiros.exemplo.pt;",
             (string) $policy,
         );
     }
@@ -94,7 +98,7 @@ class SecurityHeadersTest extends TestCase
         $this->assertSame(1, preg_match("/'nonce-([A-Za-z0-9]{40})'/", (string) $policy, $match));
         $this->assertSame(
             "default-src 'self'; script-src 'self' 'nonce-{$match[1]}'; style-src 'self' 'unsafe-inline'; "
-            ."img-src 'self' data: blob: https: http://localhost; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
+            ."img-src 'self' data: blob: https: http://localhost; media-src 'self' https: http://localhost; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
             ."frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'",
             $policy,
         );

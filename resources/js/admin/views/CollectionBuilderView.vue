@@ -121,7 +121,8 @@
                     <template v-if="selected.type === 'media'">
                         <label class="label font-normal text-muted">
                             Aceita
-                            <select v-model="selected.options.accept" class="input"><option value="image">Só imagens</option><option value="any">Qualquer ficheiro</option></select>
+                            <select v-model="selected.options.accept" class="input"><option v-for="option in MEDIA_ACCEPT" :key="option.value" :value="option.value">{{ option.label }}</option></select>
+                            <ErrorText :message="fieldError('options.accept')" />
                         </label>
                     </template>
                     <template v-if="selected.type === 'relation'">
@@ -163,7 +164,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import AppShell from '../components/AppShell.vue';
 import ErrorText from '../components/ErrorText.vue';
-import { defaultOptions, exampleValue, FIELD_TYPES } from '../fieldTypes';
+import { defaultOptions, exampleValue, FIELD_TYPES, MEDIA_ACCEPT } from '../fieldTypes';
 import { loadCollections, notify, session } from '../session';
 import { slugify } from '../text';
 

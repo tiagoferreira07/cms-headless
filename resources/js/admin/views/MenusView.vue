@@ -241,7 +241,8 @@ async function load() {
         return;
     }
     if (menus.value.length) {
-        switchMenu(menus.value[0]);
+        // ?menu=rodape (from Aparência) opens that menu.
+        switchMenu(menus.value.find((m) => m.handle === route.query.menu) ?? menus.value[0]);
     }
 }
 
