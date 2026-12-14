@@ -62,6 +62,7 @@ final class SiteContent
             'menus' => collect(self::LAYOUT_MENUS)->mapWithKeys(fn (string $handle) => [$handle => $this->menu($site, $handle)])->all(),
             'settings' => $settings,
             'themeColors' => self::themeColors($settings),
+            'appearance' => Appearance::from($settings),
         ];
     }
 
