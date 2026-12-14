@@ -44,7 +44,8 @@ test('mudar a forma do cabeçalho na Aparência', async ({ page }) => {
     await openPanel(page, 'appearance');
     try {
         await page.getByText('Centrado', { exact: true }).click();
-        await expect(page.frameLocator('iframe').locator('[data-header-layout="centrado"]')).toBeAttached();
+        // The preview loads each new version in a second, invisible iframe before it takes the place of the first.
+        await expect(page.frameLocator('iframe:not(.invisible)').locator('[data-header-layout="centrado"]')).toBeAttached();
         await save('Centrado');
 
         await page.goto('/');

@@ -16,6 +16,6 @@ test('o menu do painel abre e leva às Páginas', async ({ page }) => {
 
 test('o ecrã Aparência cabe no telemóvel', async ({ page }) => {
     await openPanel(page, 'appearance');
-    await expect(page.frameLocator('iframe').locator('[data-header-layout]')).toBeAttached();
+    await expect(page.frameLocator('iframe:not(.invisible)').locator('[data-header-layout]')).toBeAttached();
     await expectNoSidewaysScroll(page);
 });
