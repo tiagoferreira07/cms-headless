@@ -17,6 +17,8 @@
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-ink text-[12px] font-semibold text-on-ink">{{ siteInitial }}</span>
                 <span class="truncate text-[15px] font-semibold">{{ siteName }}</span>
             </RouterLink>
+            <!-- A screen's main action, kept in sight while it scrolls (Aparência's Gravar). -->
+            <div v-if="$slots.bar" class="ml-auto flex shrink-0 items-center gap-2 pr-1"><slot name="bar" /></div>
         </div>
         <div v-if="navOpen" class="fixed inset-0 z-40 bg-scrim lg:hidden" aria-hidden="true" @click="closeNav"></div>
 
@@ -76,11 +78,14 @@
                 </RouterLink>
             </nav>
 
-            <!-- Menus are content (editors and owners); the site's settings stay with those who manage it. -->
+            <!-- Menus are content (editors and owners); the site's look and settings stay with those who manage it. -->
             <nav v-if="siteId && can(siteId, 'edit')" aria-label="Site" class="flex flex-col gap-px">
                 <span class="eyebrow px-2 pb-1.5">Site</span>
                 <RouterLink :to="{ name: 'menus', params: { siteId } }" :class="navClass(route.name === 'menus')">
                     <Icon name="menu" /><span class="flex-1 truncate">Menus</span>
+                </RouterLink>
+                <RouterLink v-if="can(siteId, 'manage')" :to="{ name: 'appearance', params: { siteId } }" :class="navClass(route.name === 'appearance')">
+                    <Icon name="appearance" /><span class="flex-1 truncate">Aparência</span>
                 </RouterLink>
                 <RouterLink v-if="can(siteId, 'manage')" :to="{ name: 'settings', params: { siteId } }" :class="navClass(route.name === 'settings')">
                     <Icon name="settings" /><span class="flex-1 truncate">Definições</span>

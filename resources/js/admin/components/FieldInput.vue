@@ -5,6 +5,7 @@
                 <span class="text-[13px] font-medium">{{ field.label }} <span v-if="field.is_required" class="text-danger">*</span></span>
                 <span v-if="showHandle" class="handle">{{ field.handle }} · {{ field.type }}</span>
             </span>
+            <span v-if="hint" class="hint -mt-0.5">{{ hint }}</span>
 
             <input v-if="field.type === 'text'" v-model="value" type="text" class="input" :maxlength="field.options?.max ?? 255" />
             <textarea v-else-if="field.type === 'textarea'" v-model="value" rows="3" class="input leading-normal"></textarea>
@@ -59,6 +60,8 @@ const props = defineProps({
     siteId: { type: String, required: true },
     error: { type: String, default: null },
     showHandle: { type: Boolean, default: true },
+    /** A line of help under the field's name. */
+    hint: { type: String, default: null },
 });
 const emit = defineEmits(['update:modelValue']);
 
