@@ -10,5 +10,5 @@
             <div class="mt-7 md:mt-8">@include('blocks._button', ['label' => $data['button_label'], 'url' => $data['button_url'], 'class' => 'w-full sm:w-auto'])</div>
         @endif
     </div>
-    @include('blocks._image', ['media' => $data['image'], 'class' => 'aspect-[4/3] w-full rounded-image bg-surface object-cover'])
+    @include('blocks._image', ['media' => $data['image'], 'class' => 'aspect-[4/3] w-full rounded-image bg-surface object-cover', 'sizes' => '(min-width: 1200px) 560px, (min-width: 768px) 50vw, 100vw'])
 </section>

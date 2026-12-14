@@ -10,7 +10,7 @@
                 <figure class="flex flex-col gap-4 md:gap-6">
                     <blockquote class="text-quote text-ink">«{{ $item['quote'] }}»</blockquote>
                     <figcaption class="mt-auto flex items-center gap-3 text-sm text-muted">
-                        @include('blocks._image', ['media' => $item['photo'], 'class' => 'size-11 shrink-0 rounded-full bg-paper object-cover'])
+                        @include('blocks._image', ['media' => $item['photo'], 'class' => 'size-11 shrink-0 rounded-full bg-paper object-cover', 'sizes' => '44px'])
                         <span>
                             <span class="block font-medium text-ink">{{ $item['author'] }}</span>
                             @if ($item['role']){{ $item['role'] }}@endif

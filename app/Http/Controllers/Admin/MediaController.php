@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Site;
 use App\Support\Activity;
+use App\Support\ImageVariants;
 use App\Support\MediaUsage;
 use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Throwable;
 
 class MediaController extends Controller
 {
@@ -37,7 +39,11 @@ class MediaController extends Controller
         return response()->json($media);
     }
 
-    public function store(Request $request, Site $site, WebhookEvents $events, Activity $activity): JsonResponse
+    /**
+     * Uploads a file. A JPEG, PNG or WebP image also gets its smaller copies for the site (ImageVariants), right
+     * away: if they fail, the upload still counts and the site shows the original until cms:media-variants runs.
+     */
+    public function store(Request $request, Site $site, WebhookEvents $events, Activity $activity, ImageVariants $variants): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
@@ -67,6 +73,11 @@ class MediaController extends Controller
         }
 
         $media->save();
+        try {
+            $variants->generate($media);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
         $events->media('media.uploaded', $media);
         $activity->record($site, $request->user(), 'media.uploaded', $media);
 

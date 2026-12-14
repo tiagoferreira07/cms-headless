@@ -15,7 +15,7 @@ As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam com
 | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F13 | Resolvidos. No F11 ficou a regra da API: editores e owners mudam menus; Definições só para quem gere (também na API). |
 | F12 | Resolvido (PR 13): um registo no caixote já não ocupa o endereço (índice único parcial, como nas páginas); a API do painel vê, repõe e apaga de vez páginas, registos e ficheiros (`/api/admin/sites/{site}/trash`, contrato em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)); e o ecrã Caixote (`TrashView`) mostra-os com filtros por tipo, "Repor" para editores e owners e "Apagar de vez" com confirmação para quem gere, em cartões no telemóvel. As confirmações de apagar dizem que fica no Caixote, e o histórico tem frases para repor e apagar de vez. |
 | F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entraram no passo 2.8 (PR 12). `ARQUITETURA.md` foi atualizado. |
-| Mobile-first | Painel e site refeitos a partir de 390 px (passos 3.1 e 3.2). Falta o B11 (imagens em vários tamanhos). |
+| Mobile-first | Painel e site refeitos a partir de 390 px (passos 3.1 e 3.2). Imagens em vários tamanhos (B11) no PR 17. |
 
 Bugs encontrados e corrigidos pelo caminho: conteúdo que apontava para ficheiros, páginas ou registos apagados deixava de se gravar; editores e leitores conseguiam ler as Definições pela API; o botão da chamada para ação "claro" ficava invisível; o editor pedia a pré-visualização ao servidor também para quem só lê (ficava vazia); o botão principal do painel ficava ilegível ao passar o rato; confirmar um diálogo dentro de um formulário gravava também o formulário.
 
@@ -95,7 +95,7 @@ Mobile-first quer dizer desenhar primeiro para um ecrã de 390 px e acrescentar 
 | Sem menu para telemóvel | `views/site/default.blade.php` | As ligações do topo partem em várias linhas; não há botão de menu. |
 | Submenus abertos | `views/site/_menu-item.blade.php` | Os submenus aparecem como listas por baixo do menu do topo, em qualquer ecrã. |
 | Site de demonstração sem navegação | `views/demo.blade.php` (`hidden md:flex`) | No telemóvel o menu desaparece e não há alternativa. |
-| Imagens no tamanho original | `views/blocks/_image.blade.php` | Uma fotografia de 10 MB descarrega inteira no telemóvel. Precisa do B11 (parado). |
+| Imagens no tamanho original | `views/blocks/_image.blade.php` | Uma fotografia de 10 MB descarrega inteira no telemóvel. Resolvido no PR 17 (B11): cópias WebP e `srcset`. |
 | Componentes | `views/blocks/*.blade.php` | Estão escritos de uma coluna para duas (`md:`), o que está certo; falta afinar tamanhos de letra e espaços com o design novo. |
 
 ## 4. Base de dados: PostgreSQL ou SQLite?
@@ -149,7 +149,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim. **Feito no PR 11, seguindo a recomendação.**
 2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. **Sim do Tiago a 14/12; feito no PR 15.**
 3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. **Sim do Tiago a 14/12; feito no PR 16**, à mão com as bibliotecas que o Fortify usa (`pragmarx/google2fa` e `bacon/bacon-qr-code`): o Fortify 1.45 traz também as passkeys e cerca de 20 pacotes que o CMS não usa.
-4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
+4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3. **Sim do Tiago a 14/12; feito no PR 17** (cópias WebP com o GD, sem dependências novas; o disco S3 fica para quando um cliente o pedir).
 5. Em produção, painel num subdomínio próprio (`admin.cliente.pt`). Recomendação: sim, para cada cliente que for para produção.
 6. "Gravar" numa página já publicada muda logo o site. Alternativa: guardar as alterações como rascunho até carregar em "Publicar" (precisa de uma versão de trabalho separada da publicada). Recomendação: sim, antes de entregar a um cliente que edita sozinho. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
 7. Um ficheiro no caixote continua acessível no seu endereço durante os 30 dias. Alternativa: um "Apagar já" que tira o ficheiro do disco logo (útil para dados pessoais). Recomendação: sim, como opção ao lado de "Apagar". **Em parte no PR 13:** "Apagar de vez" no caixote tira o ficheiro do disco logo (só quem gere o site). **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**

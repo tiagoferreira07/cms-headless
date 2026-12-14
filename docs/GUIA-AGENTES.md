@@ -107,7 +107,7 @@ Regras para as views:
 - O título de um bloco, com a introdução ou um link à direita a partir de 768 px, sai de `@include('blocks._heading', ['title' => …, 'intro' => …, 'link' => …])`.
 - Escreve sempre `{{ }}`. Só o texto rico usa `{!! !!}`, porque já vem limpo pelo `HtmlCleaner`. Um teste falha se trocares isto.
 - Não envolvas o bloco num `div` com `data-block-id`: o `BlockRenderer` já o faz.
-- Imagens com `@include('blocks._image', ['media' => $data['image'], 'class' => 'aspect-[4/3] w-full object-cover'])`: dá sempre uma proporção (`aspect-*`) e só a imagem do topo da página leva `'eager' => true`.
+- Imagens com `@include('blocks._image', ['media' => $data['image'], 'class' => 'aspect-[4/3] w-full object-cover', 'sizes' => '(min-width: 768px) 50vw, 100vw'])`: dá sempre uma proporção (`aspect-*`) e só a imagem do topo da página leva `'eager' => true`. O `sizes` diz a largura que a imagem ocupa no ecrã, para o navegador escolher a cópia certa do `srcset` (sem ele, a largura do ecrã inteiro). Num `<img>` escrito à mão, usa `App\Support\ResponsiveImage::sources($media)`.
 - Botões com `@include('blocks._button', ['label' => …, 'url' => …, 'variant' => …])` (`primary`, `secondary`, `light`, `outline-light` ou `on-accent`; com `'class' => 'w-full sm:w-auto'` ocupam a largura do telemóvel). Ligações com, no mínimo, `min-h-11` (44 px).
 - Campos opcionais podem vir vazios: cada `@if` protege o seu elemento.
 
@@ -173,7 +173,7 @@ Desenha primeiro para 390 px e junta colunas a partir de `md:` (768 px) e `lg:` 
 - [ ] Botões, ligações do menu e campos com pelo menos 44 px de altura.
 - [ ] Letra do texto com pelo menos 16 px no telemóvel; campos de formulário com 16 px (senão o iPhone aproxima).
 - [ ] Menu: abre e fecha com toque, com teclado (Tab, Enter, Esc) e com rato; os submenus também.
-- [ ] Imagens com proporção fixa (não saltam ao carregar), `loading="lazy"` exceto a do topo, texto alternativo vindo do ficheiro.
+- [ ] Imagens com proporção fixa (não saltam ao carregar), `loading="lazy"` exceto a do topo, texto alternativo vindo do ficheiro, e o `sizes` certo para o lugar que ocupam.
 - [ ] Foco visível em tudo o que se pode carregar.
 - [ ] Contraste suficiente nos dois sentidos (texto claro em fundo escuro também).
 - [ ] O formulário de contacto envia, mostra os erros junto a cada campo e a mensagem de sucesso, sem JavaScript.

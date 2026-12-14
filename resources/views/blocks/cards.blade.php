@@ -23,7 +23,7 @@
                 'gap-3' => $withImages,
                 'gap-1.5 border-t border-line-strong py-5 first:border-ink last:border-b md:gap-3 md:border-ink md:pt-6 md:pb-0 md:last:border-b-0' => ! $withImages,
             ])>
-                @include('blocks._image', ['media' => $card['image'], 'class' => 'mb-2 aspect-[4/3] w-full rounded-image bg-surface object-cover'])
+                @include('blocks._image', ['media' => $card['image'], 'class' => 'mb-2 aspect-[4/3] w-full rounded-image bg-surface object-cover', 'sizes' => '(min-width: 1024px) '.intdiv(1200, max(2, (int) $columns)).'px, (min-width: 768px) 50vw, 100vw'])
                 <div @class(['flex items-baseline justify-between gap-4 md:flex-col-reverse md:items-start md:justify-start md:gap-3' => ! $withImages])>
                     <h3 class="font-display text-card font-semibold text-ink">
                         @if ($card['link'])

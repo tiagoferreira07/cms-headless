@@ -79,19 +79,23 @@
                         ['label' => $slide['button2_label'] ?? null, 'url' => $slide['button2_url'] ?? null, 'variant' => 'outline-light'],
                     ], fn (array $button): bool => $button['label'] && $button['url']);
                     $video = $isVideo($slide) ? $slide['video'] : null;
+                    // Smaller copies (srcset): a landscape photo on a phone held upright fills the screen's height,
+                    // so it is drawn about 1.5 times as wide as the screen is tall.
+                    $coverSources = $cover ? \App\Support\ResponsiveImage::sources($cover) : null;
+                    $mobileSources = $image && $mobileImage ? \App\Support\ResponsiveImage::sources($mobileImage) : null;
                 @endphp
                 <div class="slideshow-slide" role="group" aria-roledescription="slide" aria-label="{{ $index + 1 }} de {{ $count }}" data-slide @if ($isFirst) data-current @endif @if ($centered) data-align="center" @endif>
                     <div class="slideshow-media">
                         @if ($video)
-                            <video muted loop playsinline preload="{{ $isFirst ? 'metadata' : 'none' }}" @if ($cover) poster="{{ $cover['url'] }}" @endif aria-hidden="true" data-slide-video>
+                            <video muted loop playsinline preload="{{ $isFirst ? 'metadata' : 'none' }}" @if ($cover) poster="{{ \App\Support\ResponsiveImage::url($cover, 1600) }}" @endif aria-hidden="true" data-slide-video>
                                 <source src="{{ $video['url'] }}" @if ($video['mime_type'] ?? null) type="{{ $video['mime_type'] }}" @endif>
                             </video>
                         @elseif ($cover)
                             <picture>
-                                @if ($image && $mobileImage)
-                                    <source media="(max-width: 767px)" srcset="{{ $mobileImage['url'] }}" @if ($mobileImage['width'] ?? null) width="{{ $mobileImage['width'] }}" height="{{ $mobileImage['height'] }}" @endif>
+                                @if ($mobileSources)
+                                    <source media="(max-width: 767px)" srcset="{{ $mobileSources['srcset'] ?? $mobileSources['src'] }}" sizes="100vw" @if ($mobileImage['width'] ?? null) width="{{ $mobileImage['width'] }}" height="{{ $mobileImage['height'] }}" @endif>
                                 @endif
-                                <img src="{{ $cover['url'] }}" alt="{{ $cover['alt'] ?? '' }}" @if ($cover['width'] ?? null) width="{{ $cover['width'] }}" height="{{ $cover['height'] }}" @endif @if ($isFirst) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
+                                <img src="{{ $coverSources['src'] }}" @if ($coverSources['srcset']) srcset="{{ $coverSources['srcset'] }}" sizes="{{ $mobileSources ? '100vw' : '(max-width: 767px) 150vh, 100vw' }}" @endif alt="{{ $cover['alt'] ?? '' }}" @if ($cover['width'] ?? null) width="{{ $cover['width'] }}" height="{{ $cover['height'] }}" @endif @if ($isFirst) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
                             </picture>
                         @endif
                     </div>

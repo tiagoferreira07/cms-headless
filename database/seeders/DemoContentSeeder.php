@@ -12,6 +12,7 @@ use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
 use App\Settings\SiteSettings;
+use App\Support\ImageVariants;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -512,6 +513,7 @@ class DemoContentSeeder extends Seeder
             'height' => $height,
             'uploaded_by' => $author->id,
         ])->save();
+        app(ImageVariants::class)->generate($media);
 
         return $media->id;
     }

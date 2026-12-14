@@ -127,7 +127,7 @@ A fase 1 tem 8 funcionalidades novas; tudo o que já existe (coleções, registo
 | B8 | Histórico de atividade (eventos de modelo para páginas, registos, ficheiros, utilizadores) | `GET /api/admin/sites/{site}/activity` | 1 |
 | B9 | Formulário de contacto: guardar mensagem, aviso por email, anti-spam (limite + campo isco) | `POST /formularios/contacto` (rota do site, com CSRF), `/api/admin/sites/{site}/submissions` | 2 |
 | B10 | Sitemap e robots | `GET /sitemap.xml`, `/robots.txt` | 2 |
-| B11 | Imagens em vários tamanhos e disco S3 | dentro de `media` | 2 |
+| B11 | Imagens em vários tamanhos (feito no PR 17: cópias WebP em `media.meta.variants`, `variants` no objeto de cada ficheiro, `srcset` no site, `cms:media-variants`) e disco S3 (por fazer) | dentro de `media` | 2 |
 | B12 | Redirecionamentos 301/302 | `/api/admin/sites/{site}/redirects` | 2 |
 
 **Regras para todo o backend**
@@ -227,4 +227,4 @@ Cinco decisões mudam o plano; cada uma tem uma recomendação, que é o que a e
 | 4 | Base de dados local (decidido): PostgreSQL, visto no DBeaver | PostgreSQL | Escolha do Tiago; o mesmo motor que em produção | Decidido: PostgreSQL |
 | 5 | Sites de referência para o design base | Recebidas: apple.com/pt, vercel.com, landonorris.com (com poucas animações) | O front-end está parado à espera disto e de F1 | Recebidas |
 
-Decisões do Tiago depois do documento: B11 (imagens em vários tamanhos e S3) fica parado; o backoffice usa o visual do PR 6 com modo escuro; nenhum PR é proposto para merge sem a aprovação da revisão de código.
+Decisões do Tiago depois do documento: B11 (imagens em vários tamanhos e S3) ficou parado até 14/12, quando o Tiago disse sim às imagens em vários tamanhos (PR 17; o S3 continua por fazer); o backoffice usa o visual do PR 6 com modo escuro; nenhum PR é proposto para merge sem a aprovação da revisão de código.
