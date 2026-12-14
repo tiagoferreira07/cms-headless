@@ -141,13 +141,13 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 |  | 2.12 | Guia para agentes: como passar a maquete de um cliente para o site (layout, tokens de cor e letra, componente novo com a sua view e o seu teste, lista de verificação mobile-first) | Objetivo do Tiago | Feito (PR 11) |
 | 3. Mobile-first | 3.1 | Painel: menu em gaveta, tabelas que viram cartões, alvos de 44 px, editor em separadores abaixo de 1024 px, ordenar por toque | Secção 3 | Feito (PR 11) |
 |  | 3.2 | Site: layout a partir do telemóvel, botão de menu, submenus | Secção 3 | Feito (PR 11) |
-|  | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Precisa do Playwright (decisão 2 abaixo) | Espera pela decisão 2 |
+|  | 3.3 | Testes ponta a ponta em 390 px e 1280 px | Playwright | Feito no PR 15: `tests/e2e`, no CI e em `npm run e2e` |
 | 4. Design | 4.1 | Novo visual do painel e do site com as referências (apple.com/pt, vercel.com): primeiro um protótipo de um ecrã e de uma página para aprovar, só depois aplicar | Design | Protótipo aprovado a 14/12; aplicado no PR 14 (site, ecrã Aparência, Slideshow). O painel manteve o visual aprovado no PR 6 |
 
 **Decisões que são do Tiago** (cada uma tem uma recomendação; a equipa segue-a até ele dizer o contrário, exceto onde é preciso instalar):
 
 1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim. **Feito no PR 11, seguindo a recomendação.**
-2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. Precisa do sim antes de instalar.
+2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. **Sim do Tiago a 14/12; feito no PR 15.**
 3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. Precisa do sim antes de instalar.
 4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3.
 5. Em produção, painel num subdomínio próprio (`admin.cliente.pt`). Recomendação: sim, para cada cliente que for para produção.

@@ -56,6 +56,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `routes/console.php` | Tarefas agendadas: `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
 | `tests/Feature/` | 374 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
+| `tests/e2e/`, `playwright.config.js` | Testes ponta a ponta com o Playwright (`npm run e2e`), a 1280 e a 390 px: o site, o editor de páginas com a pré-visualização, a Aparência, os ficheiros e o caixote, os papéis. `auth.setup.js` entra uma vez com cada conta; `support.js` tem os atalhos. Arrancam o CMS com uma base SQLite própria (`database/e2e.sqlite`) e a demonstração. |
 | `.github/workflows/ci.yml` | CI em cada PR: PHPUnit em SQLite e em PostgreSQL 17, Pint, testes do SDK e build do painel. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |

@@ -31,9 +31,10 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Demonstração | Um só site, montado com páginas, menus e Definições. O site antigo e as coleções "Página inicial" e "Contactos" saíram. Palavra-passe aleatória (ou `CMS_DEMO_PASSWORD`). | Recomendação seguida, PR 11 |
 | Caixote | Páginas e registos apagados ficam no caixote até alguém os repor ou apagar de vez; os ficheiros saem do disco ao fim de 30 dias. O caixote não guarda endereços: ao repor, um endereço ocupado passa ao primeiro livre (`-2`). Ver e repor: editores e owners; apagar de vez: só quem gere. | Backend, PR 13 (F12) |
 | Aparência do site | Protótipo aprovado pelo Tiago (14/12). Inter Tight nos títulos e Inter no texto, fundo branco, uma cor de destaque (`color_accent`). O cabeçalho tem 4 formas (clássico, centrado, flutuante, ecrã inteiro) e o rodapé 3 (simples, colunas, grande), escolhidas no ecrã Aparência (grupos `header` e `footer` das Definições, `App\Support\Appearance`). Botão de destaque no cabeçalho desligado por omissão: o Tiago recusou o convite a reunião que a demonstração tinha. Nos botões, "Pedir orçamento" ou "Falar connosco". | Tiago, PR 14 |
+| Testes ponta a ponta | Playwright (`@playwright/test`, dependência de desenvolvimento) em `tests/e2e`, a 1280 e a 390 px, com uma base SQLite própria e a demonstração. Correm no CI; no computador, `npm run e2e`. | Tiago, PR 15 |
 | Vídeos | MP4 e WebM na biblioteca, até 20 MB (`CMS_MEDIA_MAX_KB`). Um campo de ficheiro aceita `image`, `video` ou `any`, e o servidor confirma-o. Nos slides, sem som, em ciclo e com imagem de capa. | PR 14 |
 
-**Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). As principais: instalar o Playwright (testes ponta a ponta), 2FA com o Laravel Fortify, imagens em vários tamanhos (B11, parado), "Gravar" como rascunho numa página publicada, e o resto das notas da AUDITORIA.
+**Por decidir pelo Tiago:** a lista, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). A 14/12 o Tiago disse sim às cinco que faltavam: testes ponta a ponta com o Playwright (PR 15), 2FA, imagens em vários tamanhos (B11), "Gravar" como rascunho numa página publicada e "Apagar já" nos ficheiros. Fazem-se por esta ordem, um PR de cada vez.
 
 ## Regras de trabalho
 
@@ -61,7 +62,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | Base de dados | `base-de-dados` | DB1–DB5 | Todas feitas (DB3 no PR 11) |
 | Backend | `backend` | B1–B12 | Feitas até B10; B11 parado; B12 fora do plano; passo 2.8 (API Resources) no PR 12; API do caixote (F12) no PR 13; pré-visualização da Aparência e vídeos no PR 14 |
 | Design do backoffice | `design-backoffice` | D1–D4 | Todas feitas (D4 no PR 11); mobile-first feito; ecrã Caixote (F12) no PR 13; ecrã Aparência no PR 14 |
-| Testes | `testes` | T1–T3 | T1 e T2 feitos (teste por componente e por fluxo); T3 espera pelo Playwright |
+| Testes | `testes` | T1–T3 | T1, T2 e T3 feitos (teste por componente e por fluxo; ponta a ponta com o Playwright no PR 15) |
 | Revisão de código | `revisor-de-codigo` | Todos os PRs | Ativo |
 | Front-end | `frontend` | F1–F2 | Design novo da fase 4 aplicado no PR 14 (cabeçalhos, rodapés, Slideshow e os componentes); o design de cada cliente parte daqui ([`GUIA-AGENTES.md`](GUIA-AGENTES.md)) |
 
@@ -82,7 +83,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [11](https://github.com/tiagoferreira07/cms-headless/pull/11) | Fases 1 a 3 do plano: segurança, fiabilidade (B9, B10, D4, DB3, mensagens em português, testes), mobile-first, e esta documentação | No `main` (`e4c390e`) |
 | [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | No `main` (`cff6dbd`) |
 | [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | No `main` (`1cc1fb3`) |
-| [14](https://github.com/tiagoferreira07/cms-headless/pull/14) | Fase 4: design novo do site, ecrã Aparência (cabeçalho e rodapé), bloco Slideshow com fotografias e vídeos, vídeos na biblioteca | Aberto |
+| [14](https://github.com/tiagoferreira07/cms-headless/pull/14) | Fase 4: design novo do site, ecrã Aparência (cabeçalho e rodapé), bloco Slideshow com fotografias e vídeos, vídeos na biblioteca | No `main` (`e51ae12`) |
+| [15](https://github.com/tiagoferreira07/cms-headless/pull/15) | Passo 3.3: testes ponta a ponta com o Playwright (painel e site, 1280 e 390 px) no CI e em `npm run e2e` | Aberto |
 
 **Ramo antigo que importa**
 
@@ -90,10 +92,12 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Próximas tarefas, por ordem
 
-O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 14 (design novo) falta:
+O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). Depois do PR 15 (testes ponta a ponta) falta, por esta ordem e um PR de cada vez:
 
-1. Passo 3.3: testes ponta a ponta, quando o Tiago disser sim ao Playwright.
-2. As decisões em aberto no fim da AUDITORIA (2FA, imagens em vários tamanhos, "Gravar" numa página publicada).
+1. Verificação em dois passos (2FA) no painel, com o Laravel Fortify.
+2. Imagens em vários tamanhos (B11).
+3. "Gravar" numa página publicada guarda um rascunho até "Publicar".
+4. "Apagar já" nos ficheiros, sem passar pelo caixote.
 
 ## Notas por resolver
 
@@ -103,7 +107,6 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 - Desde o PR 14 o servidor confirma o `accept` dos campos de ficheiro também nos campos antigos (logótipo, imagem do Herói…): um registo antigo com um PDF num campo só de imagens dá 422 ao voltar a gravar ou ao repor uma versão, até se escolher uma imagem.
 - O painel escreve "até 20 MB" no seletor e em Ficheiros: se um cliente mudar `CMS_MEDIA_MAX_KB`, convém mudar também esse texto (a API ainda não devolve o limite).
 - Com `php artisan serve`, os vídeos de 20 MB precisam de `upload_max_filesize` e `post_max_size` maiores no `php.ini` (costumam ser 2M e 8M) e de `CMS_MEDIA_MAX_KB=20480` num `.env` antigo.
-- Os testes no navegador do PR 11 (Playwright) correram fora do repositório, porque o Playwright ainda não é dependência do projeto.
 
 ## Ambiente local
 
@@ -119,6 +122,7 @@ npm run dev                        # painel com recarregamento (ou npm run build
 php artisan migrate                # depois de puxar migrações novas
 composer run demo                  # APAGA a base de dados local e recarrega a demonstração
 php artisan test --compact         # testes (SQLite em memória, não mexe na base local)
+npm run e2e                        # testes ponta a ponta no navegador (precisa de npm run build e, uma vez, npx playwright install chromium)
 vendor/bin/pint --dirty            # formatação antes de cada commit
 php artisan cms:novo-cliente "Padaria Silva" --seed
 ```

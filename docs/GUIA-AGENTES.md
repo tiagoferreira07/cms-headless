@@ -182,7 +182,7 @@ Desenha primeiro para 390 px e junta colunas a partir de `md:` (768 px) e `lg:` 
 
 ## 8. Antes de abrir o PR
 
-- `php artisan test --compact` passa (o `BlockComponentsTest` cobre as views; com um componente novo, o `PageBlocksTest` e o `DemoContentTest` já foram atualizados como no passo 5); `vendor/bin/pint --dirty` sem alterações; `npm run build` sem erros.
+- `php artisan test --compact` passa (o `BlockComponentsTest` cobre as views; com um componente novo, o `PageBlocksTest` e o `DemoContentTest` já foram atualizados como no passo 5); `vendor/bin/pint --dirty` sem alterações; `npm run build` sem erros; `npm run e2e` passa (os testes ponta a ponta em `tests/e2e` procuram textos e papéis, como o botão "Menu" do cabeçalho e o "Enviar mensagem" do formulário: se o design do cliente os mudar, ajusta os testes no mesmo PR).
 - Nada de valores de cor ou tamanhos soltos nas views: tudo pelos tokens do passo 3.
 - Nada que pareça feito por IA: sem gradientes (a única exceção é o escurecimento das imagens do Slideshow), sem sombras exageradas, sem animações que não estejam na maqueta, e tudo o que mexe sozinho pára com `prefers-reduced-motion`. As referências do Tiago estão em [`PROJETO.md`](PROJETO.md) (regra 8).
 - O PR passa pela revisão de código (`revisor-de-codigo`) antes de pedir o merge ao Tiago.

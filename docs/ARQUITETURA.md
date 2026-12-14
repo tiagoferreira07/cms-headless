@@ -207,7 +207,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Feito (PR 11) |
 | T1 | Testes | Plano de testes e revisão dos testes atuais; base para CI do PR 1 | nenhuma | 1 | Feito (PR 5) |
 | T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo; no PR 11, um teste por componente e um por fluxo principal |
-| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | À espera da decisão 3 |
+| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | Feito (PR 15): `tests/e2e` no CI, a 1280 e a 390 px |
 | F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Feito: estrutura no PR 11; design novo da fase 4 no PR 14 (cabeçalho em 4 formas, rodapé em 3, Slideshow e os componentes com o aspeto do protótipo aprovado) |
 | F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Design base feito no PR 14; o design de cada cliente parte daí, pelo caminho em [`GUIA-AGENTES.md`](GUIA-AGENTES.md) |
 
@@ -223,7 +223,7 @@ Cinco decisões mudam o plano; cada uma tem uma recomendação, que é o que a e
 | --- | --- | --- | --- | --- |
 | 1 | Site de cada cliente (decidido): Blade dentro do mesmo projeto Laravel | Blade no mesmo projeto | Um só projeto por cliente, pré-visualização mais simples e alojamento mais barato; a API continua disponível para casos especiais | Decidido: Blade |
 | 2 | Componentes definidos no código, ou criados pelo cliente no painel | No código | Cada componente precisa de HTML e CSS do design; no painel o cliente só escolhe e preenche | Segue-se a recomendação até o Tiago dizer o contrário |
-| 3 | Instalar Playwright (testes ponta a ponta) como dependência de desenvolvimento | Sim | É a única forma de testar a pré-visualização ao vivo de forma automática | Por decidir (pedir ao Tiago antes de instalar) |
+| 3 | Instalar Playwright (testes ponta a ponta) como dependência de desenvolvimento | Sim | É a única forma de testar a pré-visualização ao vivo de forma automática | Decidido: sim (Tiago, 14/12), PR 15 |
 | 4 | Base de dados local (decidido): PostgreSQL, visto no DBeaver | PostgreSQL | Escolha do Tiago; o mesmo motor que em produção | Decidido: PostgreSQL |
 | 5 | Sites de referência para o design base | Recebidas: apple.com/pt, vercel.com, landonorris.com (com poucas animações) | O front-end está parado à espera disto e de F1 | Recebidas |
 
