@@ -392,6 +392,46 @@ class TrashTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['action' => 'media.purged', 'subject_id' => $named->id, 'user_id' => $owner->id]);
     }
 
+    public function test_apagar_ja_takes_a_file_off_the_disk_without_the_trash_and_only_for_who_manages_the_site(): void
+    {
+        $this->listenToWebhooks();
+        $media = $this->makeMedia('dados-pessoais.jpg');
+        $url = "$this->url/media/{$media->id}?purge=1";
+
+        $this->signIn(Role::EDITOR);
+        $this->deleteJson($url)->assertForbidden();
+        Storage::disk('public')->assertExists($media->path);
+
+        $owner = $this->signIn(Role::OWNER);
+        $this->deleteJson($url)->assertNoContent();
+
+        $this->assertModelMissing($media);
+        Storage::disk('public')->assertMissing($media->path);
+        $this->getJson("$this->url/trash")->assertOk()->assertJsonPath('meta.total', 0);
+        $this->assertSame(['media.deleted'], $this->sentWebhookEvents());
+        $this->assertDatabaseHas('activity_log', ['action' => 'media.purged', 'subject_id' => $media->id, 'user_id' => $owner->id]);
+        $this->assertDatabaseMissing('activity_log', ['action' => 'media.deleted', 'subject_id' => $media->id]);
+    }
+
+    public function test_apagar_ja_on_a_file_in_use_asks_first_then_keeps_the_row_for_the_page_that_names_it(): void
+    {
+        $this->signIn(Role::OWNER);
+        $media = $this->makeMedia('equipa.jpg');
+        $page = $this->savePage(['title' => 'Sobre', 'blocks' => [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => 'Olá', 'image' => $media->id]]]]);
+
+        $this->deleteJson("$this->url/media/{$media->id}?purge=1")->assertConflict()
+            ->assertJsonPath('usage.0.id', $page->id);
+        Storage::disk('public')->assertExists($media->path);
+
+        $this->deleteJson("$this->url/media/{$media->id}?purge=1&force=1")->assertNoContent();
+
+        Storage::disk('public')->assertMissing($media->path);
+        $this->assertNotNull($media->fresh()->file_deleted_at);
+        $this->getJson("$this->url/trash")->assertOk()->assertJsonPath('meta.total', 0);
+        $this->patchJson("$this->url/pages/{$page->id}", ['blocks' => $page->blocks])->assertOk()
+            ->assertJsonPath('blocks.0.data.image', null);
+    }
+
     public function test_the_daily_purge_deletes_a_row_kept_for_content_as_soon_as_nothing_names_it(): void
     {
         $kept = $this->makeMedia('ainda-nomeado.jpg');

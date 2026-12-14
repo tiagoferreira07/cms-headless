@@ -91,8 +91,8 @@ test('enviar um ficheiro, apagá-lo e repô-lo do caixote', async ({ page }) => 
     await expect(card).toBeVisible();
 
     await card.getByRole('button', { name: `Ações de «${name}»` }).click();
-    await page.getByRole('menuitem', { name: 'Apagar' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+    await page.getByRole('menuitem', { name: 'Apagar', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar', exact: true }).click();
     await expect(card).toHaveCount(0);
 
     await openPanel(page, 'trash');
@@ -102,4 +102,27 @@ test('enviar um ficheiro, apagá-lo e repô-lo do caixote', async ({ page }) => 
 
     await openPanel(page, 'media');
     await expect(card).toBeVisible();
+});
+
+test('«Apagar já» tira um ficheiro do disco sem passar pelo caixote', async ({ page, request }) => {
+    const name = `e2e-apagar-ja-${Date.now()}.png`;
+    const card = page.locator('figure').filter({ hasText: name });
+
+    await openPanel(page, 'media');
+    await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/png', buffer: readFileSync(fixture('e2e-foto.png')) });
+    await expect(card).toBeVisible();
+    const address = await card.locator('img').getAttribute('src');
+    expect((await request.get(address)).status()).toBe(200);
+
+    await card.getByRole('button', { name: `Ações de «${name}»` }).click();
+    await page.getByRole('menuitem', { name: 'Apagar já' }).click();
+    await expect(page.getByRole('dialog')).toContainText('não pode ser reposto');
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar já' }).click();
+    await expectNotice(page, 'Ficheiro apagado de vez.');
+    await expect(card).toHaveCount(0);
+
+    // Gone from the disk: php artisan serve answers 403 (Laravel's own /storage route), a web server 404.
+    expect((await request.get(address)).status()).not.toBe(200);
+    await openPanel(page, 'trash');
+    await expect(page.getByText(name)).toHaveCount(0);
 });

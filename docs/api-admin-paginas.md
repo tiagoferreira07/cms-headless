@@ -216,11 +216,12 @@ A biblioteca, paginada (40 por página), mais recentes primeiro. Cada ficheiro: 
 - Definições: `id` é o nome do campo (`logo`, `favicon`, `seo_image`, `logo_light`) e `label` a sua etiqueta.
 - Páginas e registos no lixo não contam. `data` vazio: o ficheiro não está a ser usado.
 
-### `DELETE /api/admin/sites/{site}/media/{media}[?force=1]` (editor)
+### `DELETE /api/admin/sites/{site}/media/{media}` (editor), com `?force=1` e `?purge=1` opcionais e independentes (`purge=1`: quem gere)
 
 - Em uso e sem `force=1`: `409 { "message": "Este ficheiro está a ser usado. Se o apagar, deixa de aparecer nesses sítios.", "usage": [ … ] }` (o mesmo formato de cima). Nada é apagado.
 - Sem uso, ou com `force=1`: vai para o caixote (204). Deixa de aparecer na biblioteca, no site e na API; o ficheiro fica no disco.
 - O comando `cms:media-purge` (agendado todos os dias à meia-noite) apaga do disco e da base de dados os ficheiros que estão no caixote há mais de 30 dias (`--days=N` para outro prazo).
+- "Apagar já" (`purge=1`, só o owner ou o super admin; editores recebem 403): o ficheiro não passa pelo caixote e sai do disco logo, com as cópias mais pequenas, como em [Apagar de vez](#apagar-de-vez). Serve para dados pessoais. O `force=1` continua a ser preciso num ficheiro em uso (o 409 é o mesmo). O webhook é `media.deleted`, como no "Apagar"; o histórico regista só `media.purged`.
 - Um ficheiro apagado com `force=1` que ainda está escrito numa página, num registo ou nas Definições sai do disco ao fim dos 30 dias (ou com "Apagar de vez" no [caixote](#caixote)), mas a sua linha fica na base de dados, fora do caixote, enquanto esse conteúdo o nomear.
 - Ao gravar uma página, um registo, as Definições ou um menu, as referências a ficheiros, registos e páginas que estão no caixote são retiradas antes da validação (um valor único passa a `null`, uma lista perde o id, um item de menu sai e os seus filhos sobem um nível). Assim o conteúdo volta a gravar-se depois de "Apagar mesmo assim". Um id de outro site, ou que nunca existiu, continua a dar 422.
 
