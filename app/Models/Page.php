@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * blocks: ordered list of {id, type, data, hidden}; see App\Blocks\BlockRegistry.
  * seo:    {title, description, image, noindex}
+ * edit_version: goes up on every change; the editor sends it back so a save never overwrites someone else's.
  * draft:  while the page is live, what "Gravar" kept and the site does not show yet: {title, template, blocks, seo,
  *         saved_at, saved_by}, or null. "Publicar" moves it into the columns above (App\Actions\SavePage).
  */
@@ -42,9 +43,18 @@ class Page extends Model
             'seo' => 'array',
             'draft' => 'array',
             'sort_order' => 'integer',
+            'edit_version' => 'integer',
             'published_at' => 'datetime',
             'published_event_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Every change, whoever makes it (editor, API, a restore, the trash): the editor's "Gravar" checks this.
+        static::updating(function (Page $page) {
+            $page->edit_version = (int) $page->getOriginal('edit_version') + 1;
+        });
     }
 
     public function site(): BelongsTo

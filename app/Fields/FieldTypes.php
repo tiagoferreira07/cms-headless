@@ -129,7 +129,9 @@ final class FieldTypes
     /** Turn a valid value into what is stored. */
     public static function clean(Field $field, mixed $value, HtmlCleaner $html): mixed
     {
-        if ($value === null) {
+        // '' is "no value", as the API already makes it (ConvertEmptyStringsToNull): a seeder or a client's code that
+        // saves '' then compares equal to what the editor sends back, and no empty draft is left behind.
+        if ($value === null || $value === '') {
             return null;
         }
 

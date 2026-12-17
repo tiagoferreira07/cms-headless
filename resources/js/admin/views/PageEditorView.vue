@@ -667,6 +667,7 @@ function applySaved(saved) {
         published_at: saved.published_at,
         url: saved.url,
         updated_at: saved.updated_at,
+        edit_version: saved.edit_version,
         draft: saved.draft,
     });
     now.value = new Date();
@@ -677,7 +678,8 @@ async function save(extra = {}) {
     busy.value = true;
     validation.value = null;
     try {
-        const saved = await savePage(siteId.value, pageId.value, { ...editor.snapshot(), ...extra });
+        // edit_version: if someone else saved the page since it was opened, the server answers 409 and nothing is lost.
+        const saved = await savePage(siteId.value, pageId.value, { ...editor.snapshot(), edit_version: page.value.edit_version, ...extra });
         applySaved(saved);
         editor.markSaved();
         localStorage.removeItem(draftKey.value);
@@ -691,7 +693,9 @@ async function save(extra = {}) {
         return true;
     } catch (error) {
         validation.value = error;
-        if (error.status === 422) {
+        if (error.status === 409) {
+            notify(error.message, 'error', 10000);
+        } else if (error.status === 422) {
             const block = revealFirstError(error);
             notify(block ? `Há campos por corrigir no bloco «${block}».` : 'Há campos por corrigir.', 'error');
         } else {
@@ -938,7 +942,9 @@ async function open(id) {
         allPages.value = pages;
         editor.load(editablePage(loaded));
         const stored = canEdit.value ? JSON.parse(localStorage.getItem(draftKey.value) ?? 'null') : null;
-        if (stored && (!loaded.updated_at || stored.at > loaded.updated_at)) {
+        // The last time the server saved the page: a draft save leaves updated_at alone and keeps its own date.
+        const lastSaved = Math.max(Date.parse(loaded.updated_at ?? 0) || 0, Date.parse(loaded.draft?.saved_at ?? 0) || 0);
+        if (stored && Date.parse(stored.at) > lastSaved) {
             localDraft.value = stored;
         }
         // Drawing a draft is for those who edit (the server refuses the others).

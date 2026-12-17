@@ -8,6 +8,7 @@ use App\Blocks\BlockRegistry;
 use App\Jobs\SendWebhook;
 use App\Models\ActivityLog;
 use App\Models\Page;
+use App\Models\PageRevision;
 use App\Models\Site;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -217,6 +218,60 @@ class PageDraftTest extends TestCase
         $draft = $this->page->fresh()->draft;
         $this->assertNull($draft['blocks'][0]['data']['person']);
         $this->patchJson($this->url(), ['status' => 'published', 'blocks' => $draft['blocks']])->assertOk()
+            ->assertJsonPath('draft', null);
+    }
+
+    public function test_saving_and_discarding_a_draft_leave_the_date_the_site_changed_alone(): void
+    {
+        $changed = $this->page->fresh()->updated_at;
+        $this->travel(2)->hours();
+
+        $this->patchJson($this->url(), ['blocks' => $this->text('Versão nova')])->assertOk()
+            ->assertJsonPath('updated_at', $changed->toJSON());
+        $this->deleteJson($this->url('/draft'))->assertOk()->assertJsonPath('updated_at', $changed->toJSON());
+        $this->get('/sitemap.xml')->assertSee('<lastmod>'.$changed->toAtomString().'</lastmod>', false);
+
+        // A change the site shows (here the address) moves it.
+        $this->patchJson($this->url(), ['slug' => 'quem-somos'])->assertOk();
+        $this->assertTrue($this->page->fresh()->updated_at->gt($changed));
+    }
+
+    public function test_discarding_the_draft_puts_the_published_version_on_top_of_the_versions(): void
+    {
+        $this->patchJson($this->url(), ['blocks' => $this->text('Versão nova')])->assertOk();
+        $this->deleteJson($this->url('/draft'))->assertOk();
+
+        $latest = PageRevision::where('page_id', $this->page->id)->latest('id')->first();
+        $this->assertSame('published', $latest->status);
+        $this->assertSame('<p>Versão publicada</p>', $latest->blocks[0]['data']['body']);
+    }
+
+    public function test_a_save_from_an_editor_that_opened_an_older_version_is_refused(): void
+    {
+        $opened = $this->getJson($this->url())->assertOk()->json('edit_version');
+
+        // Someone else saves first.
+        $this->patchJson($this->url(), ['blocks' => $this->text('Do colega'), 'edit_version' => $opened])->assertOk()
+            ->assertJsonPath('edit_version', $opened + 1);
+
+        $this->patchJson($this->url(), ['blocks' => $this->text('Minha'), 'edit_version' => $opened])
+            ->assertStatus(409)->assertJsonPath('message', fn (string $message) => str_contains($message, 'Outra pessoa gravou esta página'));
+        $this->assertSame('<p>Do colega</p>', $this->page->fresh()->draft['blocks'][0]['data']['body']);
+
+        // Without edit_version (other API clients), the last save wins, as before.
+        $this->patchJson($this->url(), ['blocks' => $this->text('Minha')])->assertOk();
+    }
+
+    public function test_an_empty_text_saved_by_a_seeder_matches_the_empty_value_the_editor_sends_back(): void
+    {
+        $page = app(SavePage::class)($this->site, null, [
+            'title' => 'Serviços', 'status' => 'published',
+            'blocks' => [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => 'Olá', 'subtitle' => '']]],
+        ], null);
+        $url = "/api/admin/sites/{$this->site->id}/pages/{$page->id}";
+        $sent = $this->getJson($url)->json();
+
+        $this->patchJson($url, ['blocks' => $sent['blocks'], 'title' => $sent['title'], 'seo' => $sent['seo']])->assertOk()
             ->assertJsonPath('draft', null);
     }
 }

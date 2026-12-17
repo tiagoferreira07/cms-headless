@@ -17,6 +17,7 @@ use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -144,16 +145,27 @@ class PageController extends Controller
         ], $request->user())));
     }
 
-    /** "Descartar alterações": forgets the draft of a live page; the editor goes back to what the site shows. */
+    /**
+     * "Descartar alterações": forgets the draft of a live page; the editor goes back to what the site shows. The site
+     * does not change, so updated_at stays; a version with the published content goes on top of "Versões".
+     */
     public function discardDraft(Request $request, Site $site, Page $page, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
 
         if ($page->draft !== null) {
-            $page->draft = null;
-            $page->updated_by = $request->user()->id;
-            $page->save();
-            $activity->record($site, $request->user(), 'page.draft_discarded', $page);
+            DB::transaction(function () use ($request, $site, $page, $activity) {
+                $page->draft = null;
+                $page->timestamps = false;
+                $page->save();
+                $page->timestamps = true;
+                $page->revisions()->create([
+                    'status' => $page->status,
+                    'title' => $page->title, 'blocks' => $page->blocks, 'seo' => $page->seo, 'user_id' => $request->user()->id,
+                ]);
+                SavePage::pruneRevisions($page);
+                $activity->record($site, $request->user(), 'page.draft_discarded', $page);
+            });
         }
 
         return response()->json(new PageResource($page));
