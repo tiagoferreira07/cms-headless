@@ -109,7 +109,7 @@
                                     :disabled="busyKey === keyOf(item)"
                                     @click="askPurge(item)"
                                 >
-                                    <Icon name="trash" :size="15" />
+                                    <Icon name="trashForever" :size="15" />
                                 </button>
                             </span>
                         </td>

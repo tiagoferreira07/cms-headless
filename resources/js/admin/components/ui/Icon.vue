@@ -50,6 +50,8 @@ const ICONS = {
     grip: '<circle cx="6" cy="4" r=".55" fill="currentColor"/><circle cx="10" cy="4" r=".55" fill="currentColor"/><circle cx="6" cy="8" r=".55" fill="currentColor"/><circle cx="10" cy="8" r=".55" fill="currentColor"/><circle cx="6" cy="12" r=".55" fill="currentColor"/><circle cx="10" cy="12" r=".55" fill="currentColor"/>',
     copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 3V2.5h-8v8H3"/>',
     trash: '<path d="M2.5 4h11M6 4V2.5h4V4M3.75 4l.75 9.5h7l.75-9.5"/><path d="M6.75 7v4M9.25 7v4"/>',
+    // Deleting for good ("Apagar já", "Apagar de vez"): the bin with a cross, so it never looks like "Apagar".
+    trashForever: '<path d="M2.5 4h11M6 4V2.5h4V4M3.75 4l.75 9.5h7l.75-9.5"/><path d="m6.5 7.25 3 3M9.5 7.25l-3 3"/>',
     eye: '<path d="M1.5 8S3.75 3.5 8 3.5 14.5 8 14.5 8 12.25 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/>',
     eyeOff: '<path d="M2 2l12 12M6.4 6.5A2 2 0 0 0 9.5 9.6M4.25 4.6C2.6 5.8 1.5 8 1.5 8S3.75 12.5 8 12.5c1.3 0 2.45-.42 3.4-1.03M7 3.58c.32-.05.66-.08 1-.08 4.25 0 6.5 4.5 6.5 4.5s-.5 1-1.45 2.1"/>',
     undo: '<path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/>',
