@@ -116,6 +116,8 @@ class PageApiTest extends TestCase
             ->assertJsonPath('path', '/')->assertJsonPath('slug', '')->assertJsonPath('parent_id', null);
 
         $this->assertSame('/inicio', $home->fresh()->path);
+        $this->assertSame(0, $team->fresh()->sort_order);
+        $this->assertGreaterThan(0, $about->fresh()->sort_order);
         $this->get('/')->assertOk()->assertSee('Equipa');
         $this->get('/inicio')->assertOk();
     }
@@ -133,6 +135,10 @@ class PageApiTest extends TestCase
         $contacts->update(['title' => 'Admin']);
         $this->postJson($this->url("/{$home->id}/home"))->assertOk();
         $this->assertSame('/admin-2', $contacts->fresh()->path);
+
+        $home->update(['title' => str_repeat('a', 189).' fim']);
+        $this->postJson($this->url("/{$contacts->id}/home"))->assertOk();
+        $this->assertSame('/'.str_repeat('a', 189), $home->fresh()->path);
     }
 
     public function test_a_page_with_sub_pages_cannot_be_made_the_home_page_and_a_viewer_cannot_change_it(): void

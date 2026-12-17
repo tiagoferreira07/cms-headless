@@ -37,14 +37,21 @@ final class MakeHomePage
                 ($this->save)($site, $home, ['slug' => $this->freeSlugFor($site, $home)], $user);
             }
 
-            return ($this->save)($site, $page, ['slug' => '', 'parent_id' => null], $user);
+            // A sub-page that becomes the home page goes to the top of the first level, before the others.
+            $input = ['slug' => '', 'parent_id' => null];
+            if ($page->parent_id !== null) {
+                $site->pages()->whereNull('parent_id')->toBase()->increment('sort_order');
+                $input['sort_order'] = 0;
+            }
+
+            return ($this->save)($site, $page, $input, $user);
         });
     }
 
     /** The old home page's new address: its title as an address, or "pagina", with "-2", "-3"… when taken or reserved. */
     private function freeSlugFor(Site $site, Page $home): string
     {
-        $base = Str::limit(Str::slug($home->title), 190, '') ?: 'pagina';
+        $base = rtrim(Str::limit(Str::slug($home->title), 190, ''), '-') ?: 'pagina';
         $slug = $base;
         for ($i = 2; in_array($slug, SavePage::RESERVED_SLUGS, true) || $site->pages()->where('path', '/'.$slug)->exists(); $i++) {
             $slug = $base.'-'.$i;
