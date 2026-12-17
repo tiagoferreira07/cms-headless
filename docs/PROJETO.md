@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PR 15, os testes ponta a ponta, no `main`; verificação em dois passos no PR 16; imagens em vários tamanhos no PR 17). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PR 15, os testes ponta a ponta, e PR 16, a verificação em dois passos, no `main`; imagens em vários tamanhos no PR 17). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -86,8 +86,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [12](https://github.com/tiagoferreira07/cms-headless/pull/12) | Passo 2.8 (S5): as respostas do painel saem por API Resources, com a lista explícita de campos e o mesmo formato | No `main` (`cff6dbd`) |
 | [13](https://github.com/tiagoferreira07/cms-headless/pull/13) | F12: caixote no painel e na API (ver, repor e apagar de vez páginas, registos e ficheiros) e registos no caixote sem endereço ocupado | No `main` (`1cc1fb3`) |
 | [14](https://github.com/tiagoferreira07/cms-headless/pull/14) | Fase 4: design novo do site, ecrã Aparência (cabeçalho e rodapé), bloco Slideshow com fotografias e vídeos, vídeos na biblioteca | No `main` (`e51ae12`) |
-| [15](https://github.com/tiagoferreira07/cms-headless/pull/15) | Passo 3.3: testes ponta a ponta com o Playwright (painel e site, 1280 e 390 px) no CI e em `npm run e2e` | No `main` |
-| [16](https://github.com/tiagoferreira07/cms-headless/pull/16) | Verificação em dois passos no painel (A minha conta, entrada com código, códigos de recuperação, desligar em Utilizadores e com `cms:two-factor-off`) | Aberto |
+| [15](https://github.com/tiagoferreira07/cms-headless/pull/15) | Passo 3.3: testes ponta a ponta com o Playwright (painel e site, 1280 e 390 px) no CI e em `npm run e2e` | No `main` (`6d052a8`) |
+| [16](https://github.com/tiagoferreira07/cms-headless/pull/16) | Verificação em dois passos no painel (A minha conta, entrada com código, códigos de recuperação, desligar em Utilizadores e com `cms:two-factor-off`) | No `main` (`50ad21f`) |
 | [17](https://github.com/tiagoferreira07/cms-headless/pull/17) | B11: imagens em vários tamanhos (cópias WebP, `srcset` no site, `variants` na API, `cms:media-variants`) | Aberto |
 
 **Ramo antigo que importa**
