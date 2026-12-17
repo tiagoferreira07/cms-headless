@@ -105,6 +105,57 @@ class PageApiTest extends TestCase
         $this->assertSame('/servicos', $parent->fresh()->path);
     }
 
+    public function test_making_a_page_the_home_page_gives_the_old_one_an_address_from_its_title(): void
+    {
+        $this->actingAsRole(Role::EDITOR);
+        $home = $this->savePage(['title' => 'Início', 'slug' => '', 'status' => 'published']);
+        $about = $this->savePage(['title' => 'Sobre', 'status' => 'published']);
+        $team = $this->savePage(['title' => 'Equipa', 'parent_id' => $about->id, 'status' => 'published']);
+
+        $this->postJson($this->url("/{$team->id}/home"))->assertOk()
+            ->assertJsonPath('path', '/')->assertJsonPath('slug', '')->assertJsonPath('parent_id', null);
+
+        $this->assertSame('/inicio', $home->fresh()->path);
+        $this->assertSame(0, $team->fresh()->sort_order);
+        $this->assertGreaterThan(0, $about->fresh()->sort_order);
+        $this->get('/')->assertOk()->assertSee('Equipa');
+        $this->get('/inicio')->assertOk();
+    }
+
+    public function test_the_old_home_page_gets_the_first_free_address_that_is_not_reserved(): void
+    {
+        $this->actingAsRole(Role::EDITOR);
+        $home = $this->savePage(['title' => 'Sobre', 'slug' => '']);
+        $this->savePage(['title' => 'Sobre nós', 'slug' => 'sobre']);
+        $contacts = $this->savePage(['title' => 'Contactos']);
+
+        $this->postJson($this->url("/{$contacts->id}/home"))->assertOk()->assertJsonPath('path', '/');
+        $this->assertSame('/sobre-2', $home->fresh()->path);
+
+        $contacts->update(['title' => 'Admin']);
+        $this->postJson($this->url("/{$home->id}/home"))->assertOk();
+        $this->assertSame('/admin-2', $contacts->fresh()->path);
+
+        $home->update(['title' => str_repeat('a', 189).' fim']);
+        $this->postJson($this->url("/{$contacts->id}/home"))->assertOk();
+        $this->assertSame('/'.str_repeat('a', 189), $home->fresh()->path);
+    }
+
+    public function test_a_page_with_sub_pages_cannot_be_made_the_home_page_and_a_viewer_cannot_change_it(): void
+    {
+        $home = $this->savePage(['title' => 'Início', 'slug' => '']);
+        $parent = $this->savePage(['title' => 'Serviços']);
+        $this->savePage(['title' => 'Web', 'parent_id' => $parent->id]);
+
+        $this->actingAsRole(Role::VIEWER);
+        $this->postJson($this->url("/{$parent->id}/home"))->assertForbidden();
+
+        $this->actingAsRole(Role::EDITOR);
+        $this->postJson($this->url("/{$parent->id}/home"))->assertJsonValidationErrors('page');
+        $this->assertSame('/', $home->fresh()->path);
+        $this->assertSame('/servicos', $parent->fresh()->path);
+    }
+
     public function test_renaming_a_slug_moves_the_sub_pages(): void
     {
         $this->actingAsRole(Role::EDITOR);

@@ -60,6 +60,7 @@ Base: `/api/admin/sites/{site}/pages`
 | `PATCH /pages/{page}` | editor | Altera só o que vier no pedido |
 | `DELETE /pages/{page}` | editor | Vai para o [caixote](#caixote) (204); 422 se tiver sub-páginas fora do caixote |
 | `POST /pages/{page}/duplicate` | editor | Cópia em rascunho, "Título (cópia)", caminho `…-copia` (201) |
+| `POST /pages/{page}/home` | editor | "Tornar página inicial": a página passa para `/`, no primeiro nível, e a antiga página inicial fica com um endereço feito a partir do título (o primeiro livre, `-2`…). 422 (`page`) se tiver sub-páginas. Devolve a página |
 | `POST /pages/reorder` | editor | Move páginas na árvore; devolve a lista |
 | `GET /pages/{page}/revisions` | viewer | Revisões, mais recente primeiro (máx. 50) |
 | `POST /pages/{page}/revisions/{revision}/restore` | editor | Repõe título, blocos e SEO (cria nova revisão) |

@@ -42,6 +42,11 @@ export function savePage(siteId, pageId, payload) {
     return api(`/sites/${siteId}/pages/${pageId}`, { method: 'PATCH', body: payload });
 }
 
+/** "Tornar página inicial": the page moves to "/", the old home page gets an address from its title. Returns the page. */
+export function makeHomePage(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/home`, { method: 'POST' });
+}
+
 export function createPage(siteId, payload) {
     return api(`/sites/${siteId}/pages`, { method: 'POST', body: payload });
 }

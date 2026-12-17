@@ -225,6 +225,8 @@
                                 <span class="truncate pl-2.5 font-mono text-xs text-muted">{{ parentPath }}/</span>
                                 <input :value="page.slug" autocomplete="off" autocapitalize="off" spellcheck="false" class="min-w-0 flex-1 bg-transparent py-[7px] pr-2.5 font-mono text-[13px] outline-none" :disabled="page.path === '/'" @input="editor.setPage('slug', slugify($event.target.value, '-'))" />
                             </span>
+                            <span v-if="page.path === '/'" class="hint">Esta é a página inicial. Para escolher outra, abra-a e use «Tornar página inicial» no menu ⋯.</span>
+                            <span v-else class="hint">Para fazer desta a página inicial, use «Tornar página inicial» no menu ⋯ desta página.</span>
                             <ErrorText :message="validation?.field('slug')" />
                         </label>
                         <label class="label">
@@ -341,6 +343,7 @@ import {
     listBlocks,
     listPageRevisions,
     listPages,
+    makeHomePage,
     renderPreview,
     restorePageRevision,
     savePage,
@@ -469,6 +472,7 @@ const pageActions = computed(() => {
         ...(editing
             ? [
                   { label: 'Duplicar página', icon: 'copy', disabled: busy.value, onSelect: duplicate },
+                  ...(page.value?.path !== '/' ? [{ label: 'Tornar página inicial', icon: 'home', disabled: busy.value, onSelect: makeHome }] : []),
                   { separator: true },
                   { label: 'Apagar página', icon: 'trash', danger: true, disabled: busy.value, onSelect: remove },
               ]
@@ -821,6 +825,34 @@ async function duplicate() {
         await router.push({ name: 'page.edit', params: { siteId: siteId.value, pageId: copy.id } });
     } catch (error) {
         notify(error.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+/** The page moves to "/"; the old home page gets an address from its title. Asks to save first, so nothing is lost. */
+async function makeHome() {
+    if (editor.dirty.value) {
+        notify('Grave primeiro as alterações, e depois torne esta a página inicial.', 'error');
+        return;
+    }
+    if (allPages.value.some((p) => p.parent_id === pageId.value)) {
+        notify('Esta página tem subpáginas. Mova-as primeiro para a poder tornar a página inicial.', 'error');
+        return;
+    }
+    const home = allPages.value.find((p) => p.path === '/');
+    const old = home ? ` «${home.title}» deixa de ser a página inicial e passa a ter um endereço feito a partir do título.` : '';
+    const notLive = live.value ? '' : ' Esta página ainda não está publicada: até a publicar, o site mostra um aviso no endereço /.';
+    if (!window.confirm(`Tornar «${page.value.title}» a página inicial?${old}${notLive}`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        const saved = await makeHomePage(siteId.value, pageId.value);
+        notify('Esta é agora a página inicial.');
+        await open(saved.id);
+    } catch (error) {
+        notify(error.field?.('page') || error.field?.('slug') || error.message, 'error');
     } finally {
         busy.value = false;
     }
