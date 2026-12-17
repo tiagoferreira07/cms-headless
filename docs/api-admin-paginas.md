@@ -325,7 +325,7 @@ Base: `/api/admin/sites/{site}/submissions`
 
 ```json
 { "name": "Ana Silva", "email": "ana@exemplo.pt", "current_password": "…", "password": "…", "password_confirmation": "…" }
-→ 200 { "user": { "id": 1, "name": "Ana Silva", "email": "ana@exemplo.pt", "is_super_admin": false, "sites": [ … ] } }
+→ 200 { "user": { "id": 1, "name": "Ana Silva", "email": "ana@exemplo.pt", "is_super_admin": false, "two_factor": false, "recovery_codes_left": 0, "sites": [ … ] } }
 ```
 
 - Todos os campos são opcionais; muda só o que vier. Devolve `{ user }` no formato de `GET /me`.
@@ -334,6 +334,35 @@ Base: `/api/admin/sites/{site}/submissions`
 - Email já usado por outra conta: 422 em `email`.
 - Uma palavra-passe nova termina as outras sessões (as do painel e os tokens). A sessão que a mudou continua aberta; um pedido com token mantém esse token.
 - Histórico: `user.updated` com `{ "fields": ["name", "email"] }` e `user.password_changed`, nunca os valores.
+
+### Verificação em dois passos
+
+Com uma aplicação de autenticação (Google Authenticator, Microsoft Authenticator, 1Password…): códigos de 6 algarismos que mudam a cada 30 segundos (TOTP), mais 8 códigos de recuperação para entrar sem o telemóvel. Feita com `pragmarx/google2fa` e `bacon/bacon-qr-code` (as bibliotecas que o Laravel Fortify usa por baixo) em `App\Support\TwoFactor`, sem o Fortify. O segredo e os códigos de recuperação ficam cifrados com a `APP_KEY` (colunas `two_factor_*` de `users`) e nunca saem na API depois de mostrados.
+
+**Entrar.** `POST /api/admin/login` com a palavra-passe certa de uma conta com a verificação ligada responde `200 { "two_factor": true }` e não abre sessão nem dá token. O painel pede o código e manda outra vez `email` e `password`, agora com `code` (da aplicação) ou `recovery_code`:
+
+```json
+{ "email": "ana@exemplo.pt", "password": "…", "code": "123456" }
+{ "email": "ana@exemplo.pt", "password": "…", "recovery_code": "abcde-12345" }
+```
+
+- O servidor não guarda nada entre os dois pedidos: funciona igual com sessão e com token.
+- Código errado ou já usado: 422 em `code` (ou `recovery_code`) e `auth.failed` com `{ "reason": "two_factor" }` no histórico. Contam para o limite do login (5 por minuto por email e IP) e, além disso, cada conta aceita 5 códigos errados, venham de onde vierem: depois, 429 com `Retry-After` durante 5 minutos. Só contam os códigos errados depois da palavra-passe certa, por isso quem não a sabe não bloqueia a conta de ninguém. Um código certo põe a contagem a zero.
+- Cada código da aplicação serve uma só vez (vale cerca de 90 segundos: o período de 30 s e um de cada lado). Cada código de recuperação serve uma vez e sai da lista; maiúsculas, espaços e o hífen não contam. Os 5 códigos errados por conta contam-se um pedido de cada vez, mesmo quando chegam vários ao mesmo tempo; se a mesma conta tiver tantos pedidos que um espera mais de 5 s, esse recebe 429 com `Retry-After: 5`, sem contar como código errado.
+- `auth.login` leva `{ "two_factor": "code" }` ou `{ "two_factor": "recovery" }`.
+
+**Ligar, em A minha conta** (qualquer utilizador com sessão; 10 pedidos por minuto, como `PATCH /me`):
+
+| Pedido | Corpo | Resposta |
+| --- | --- | --- |
+| `POST /me/two-factor` | `{ "current_password": "…" }` | `{ "secret", "otpauth_url", "qr_svg" }`: segredo novo, ainda desligado (substitui um que não foi confirmado). 422 em `two_factor` se já estiver ligada. |
+| `POST /me/two-factor/confirm` | `{ "code": "123456" }` | `{ "recovery_codes": [8], "user" }`: liga-a. Código errado: 422 em `code`. Histórico: `user.two_factor_enabled`. |
+| `POST /me/two-factor/recovery-codes` | `{ "current_password": "…" }` | `{ "recovery_codes": [8], "user" }`: os antigos deixam de servir. Histórico: `user.recovery_codes_regenerated`. |
+| `DELETE /me/two-factor` | `{ "current_password": "…" }` | `{ "user" }`: desliga-a. Histórico: `user.two_factor_disabled`. |
+
+Palavra-passe atual errada: 422 em `current_password`. Os códigos de recuperação só se veem na resposta que os cria.
+
+**Telemóvel perdido.** O super admin desliga a verificação de outra conta em Utilizadores (`DELETE /api/admin/users/{user}/two-factor`, devolve o utilizador com `two_factor: false`; a sua própria, 422: desliga-se em A minha conta, com a palavra-passe). Se for o único super admin, no servidor: `php artisan cms:two-factor-off email@da.conta` (funciona também depois de uma `APP_KEY` perdida, que deixa os segredos ilegíveis). Em `GET /users`, cada conta traz `two_factor` (ligada ou não).
 
 ### `POST /api/admin/forgot-password` (sem sessão)
 
@@ -375,12 +404,14 @@ Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin
 
 | Ação | `subject_type` | `user` | `changes` |
 | --- | --- | --- | --- |
-| `auth.login` | `user` (quem entrou) | quem entrou | `{ "via": "session" }` ou `{ "via": "token" }` |
-| `auth.failed` | nenhum | nenhum | `{ "email": "…" }` (o email tentado) |
+| `auth.login` | `user` (quem entrou) | quem entrou | `{ "via": "session" }` ou `{ "via": "token" }`, com `"two_factor": "code"` ou `"recovery"` se a conta tiver a verificação em dois passos |
+| `auth.failed` | nenhum | nenhum | `{ "email": "…" }` (o email tentado); `"reason": "two_factor"` se a palavra-passe estava certa e o código não |
 | `user.created` | `user` | o super admin | `{ "is_super_admin": false }` |
 | `user.updated` | `user` | o super admin, ou o próprio em "A minha conta" | `{ "fields": ["name", "password"] }` (só os nomes) |
 | `user.password_changed` | `user` | o próprio (em "A minha conta") | `{}` |
 | `auth.password_reset` | `user` | o próprio (pelo link do email) | `{}` |
+| `user.two_factor_enabled`, `user.recovery_codes_regenerated` | `user` | o próprio | `{}` |
+| `user.two_factor_disabled` | `user` | o próprio, o super admin, ou nenhum (pela consola) | `{}` ou `{ "via": "console" }` |
 | `user.deleted` | `user` | o super admin | `{}` |
 | `member.added` | `user` (o membro) | quem o juntou | `{ "role": "editor" }` |
 | `member.role_changed` | `user` | quem mudou | `{ "from": "editor", "to": "viewer" }` |
@@ -390,7 +421,7 @@ Eventos de segurança, que só aparecem a quem gere o site (owner ou super admin
 | `webhook.created`, `webhook.deleted`, `webhook.secret_rotated` | `webhook` | quem fez | `{}` |
 | `webhook.updated` | `webhook` | quem mudou | `{ "fields": ["name"] }` |
 
-Nunca entram palavras-passe, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação. As mensagens do formulário de contacto não entram no histórico.
+Nunca entram palavras-passe, códigos, chaves, segredos nem o URL de um webhook (pode levar um token). Os eventos de entrada e de contas ficam no site da instalação. As mensagens do formulário de contacto não entram no histórico.
 
 As tentativas de entrada falhadas (`auth.failed`) guardam o email tentado, por isso o comando `cms:activity-purge` (agendado todos os dias à meia-noite) apaga as que têm mais de 90 dias (`--days=N` para outro prazo). O resto do histórico fica.
 

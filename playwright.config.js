@@ -52,7 +52,9 @@ export default defineConfig({
             `php -r "touch('${DATABASE}');"`,
             'php artisan migrate:fresh --seed --force --no-interaction',
             'php artisan storage:link --force',
-            `php artisan serve --host=127.0.0.1 --port=${PORT}`,
+            // --no-reload: the server passes all of the variables below to PHP. Without it, a PHP whose
+            // variables_order has "E" would leave them out, and the app would read the .env (the real database).
+            `php artisan serve --host=127.0.0.1 --port=${PORT} --no-reload`,
         ].join(' && '),
         url: `${BASE_URL}/up`,
         // Locally a server already on that address is used as it is (and its data kept); in CI, never.

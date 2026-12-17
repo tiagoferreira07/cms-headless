@@ -27,6 +27,7 @@ final class Activity
     public const SECURITY_ACTIONS = [
         'auth.login', 'auth.failed', 'auth.password_reset',
         'user.created', 'user.updated', 'user.password_changed', 'user.deleted',
+        'user.two_factor_enabled', 'user.two_factor_disabled', 'user.recovery_codes_regenerated',
         'member.added', 'member.role_changed', 'member.removed',
         'api_key.created', 'api_key.revoked',
         'webhook.created', 'webhook.updated', 'webhook.deleted', 'webhook.secret_rotated',

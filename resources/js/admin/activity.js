@@ -45,6 +45,9 @@ const ACTIONS = {
     'user.updated': ['alterou a conta de', 'Conta alterada'],
     'user.deleted': ['apagou a conta de', 'Conta apagada'],
     'user.password_changed': ['mudou a palavra-passe', 'Palavra-passe mudada'],
+    'user.two_factor_enabled': ['ligou a verificação em dois passos', 'Verificação em dois passos ligada'],
+    'user.two_factor_disabled': ['desligou a verificação em dois passos', 'Verificação em dois passos desligada'],
+    'user.recovery_codes_regenerated': ['gerou códigos de recuperação novos', 'Códigos de recuperação novos'],
     'auth.login': ['entrou no painel', 'Entrada no painel'],
     'auth.failed': ['falhou a entrada no painel', 'Entrada falhada'],
     'auth.password_reset': ['redefiniu a palavra-passe por email', 'Palavra-passe redefinida por email'],
@@ -103,6 +106,18 @@ export function describeActivity(item) {
                 [verb, sentence, label] = ['alterou a própria conta', 'Conta alterada', null];
             }
             break;
+        case 'user.two_factor_disabled':
+            // "Ana desligou a verificação em dois passos", or a super admin for someone else:
+            // "Rui desligou a verificação em dois passos de Ana". From the server's console, without a person.
+            if (actor && !isSelf) {
+                verb = 'desligou a verificação em dois passos de';
+            } else {
+                label = actor ? null : label;
+                suffix = changes.via === 'console' ? ', pela consola do servidor' : null;
+            }
+            break;
+        case 'user.two_factor_enabled':
+        case 'user.recovery_codes_regenerated':
         case 'user.password_changed':
         case 'auth.password_reset':
             // The person is the account: "Ana mudou a palavra-passe". Without them, whose it was.
@@ -113,10 +128,12 @@ export function describeActivity(item) {
             if (changes.via === 'token') {
                 [verb, sentence] = ['pediu um token de acesso à API', 'Token de acesso à API pedido'];
             }
+            suffix = changes.two_factor === 'recovery' ? ', com um código de recuperação' : null;
             break;
         case 'auth.failed':
             // No user: the email that was tried.
             label = changes.email ?? null;
+            suffix = changes.reason === 'two_factor' ? ' (código de verificação errado)' : null;
             break;
     }
 

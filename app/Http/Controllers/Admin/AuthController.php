@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AccountResource;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\PasswordRules;
+use App\Support\TwoFactor;
 use Closure;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -20,13 +26,28 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
-    /** Sign-ins and failed attempts go to the activity log: the email tried, never the password. */
-    public function login(Request $request, Activity $activity): JsonResponse
+    /** Wrong two-step codes an account takes before it waits (from any address). */
+    private const WRONG_CODES_ALLOWED = 5;
+
+    private const WRONG_CODES_DECAY_SECONDS = 300;
+
+    /**
+     * Sign-ins and failed attempts go to the activity log: the email tried, never the password.
+     *
+     * With two-step verification on, the right password alone answers {"two_factor": true} and signs nobody in:
+     * the panel asks for the code and sends the email and the password again with "code" (from the app) or
+     * "recovery_code". Nothing is kept between the two requests, so they work the same for a session and a token.
+     * Besides the limits per email and IP of the route, each account takes 5 wrong codes, from any address,
+     * and then waits 5 minutes: someone who knows the password cannot guess codes from many addresses.
+     */
+    public function login(Request $request, Activity $activity, TwoFactor $twoFactor): JsonResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'string', 'max:100'],
+            'code' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'recovery_code' => ['sometimes', 'nullable', 'string', 'max:50'],
         ]);
 
         $user = User::where('email', $credentials['email'])->first();
@@ -37,29 +58,76 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        $signedInWith = [];
+        if ($user->hasTwoFactor()) {
+            $code = $credentials['code'] ?? null;
+            $recoveryCode = $credentials['recovery_code'] ?? null;
+            if (blank($code) && blank($recoveryCode)) {
+                return response()->json(['two_factor' => true]);
+            }
+
+            $usesRecoveryCode = filled($recoveryCode);
+            if (! $this->checkSecondStep($user, $twoFactor, $usesRecoveryCode ? $recoveryCode : $code, $usesRecoveryCode)) {
+                $activity->recordForInstall(null, 'auth.failed', changes: ['email' => mb_substr($credentials['email'], 0, 255), 'reason' => 'two_factor']);
+
+                throw ValidationException::withMessages($usesRecoveryCode
+                    ? ['recovery_code' => 'O código de recuperação não está certo ou já foi usado.']
+                    : ['code' => 'O código não está certo ou já foi usado. Confirme que a hora do telemóvel está certa.']);
+            }
+            $signedInWith = ['two_factor' => $usesRecoveryCode ? 'recovery' : 'code'];
+        }
+
         // The admin panel on this domain gets an httpOnly session cookie, never a token in JavaScript.
         if ($request->hasSession()) {
             Auth::guard('web')->login($user);
             $request->session()->regenerate();
             $this->rememberPasswordHash($request, $user);
-            $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'session']);
+            $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'session', ...$signedInWith]);
 
-            return response()->json(['user' => $this->userPayload($user)]);
+            return response()->json(['user' => new AccountResource($user)]);
         }
 
         $token = $user->createToken($credentials['device_name'] ?? 'admin', ['admin']);
-        $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'token']);
+        $activity->recordForInstall($user, 'auth.login', $user, ['via' => 'token', ...$signedInWith]);
 
         return response()->json([
             'token' => $token->plainTextToken,
             'expires_at' => $token->accessToken->expires_at,
-            'user' => $this->userPayload($user),
+            'user' => new AccountResource($user),
         ]);
+    }
+
+    /**
+     * Whether the code from the app (or the recovery code) is right. Only wrong codes after the right password count,
+     * so a stranger cannot lock anyone out: after WRONG_CODES_ALLOWED of them, 429 until the time is up.
+     * One code at a time per account, under a lock, so requests sent together cannot all get past the limit.
+     *
+     * @throws ThrottleRequestsException
+     */
+    private function checkSecondStep(User $user, TwoFactor $twoFactor, #[\SensitiveParameter] string $code, bool $isRecoveryCode): bool
+    {
+        $limiterKey = "two-factor:{$user->id}";
+
+        try {
+            return Cache::lock("two-factor-login:{$user->id}", 10)->block(5, function () use ($limiterKey, $user, $twoFactor, $code, $isRecoveryCode): bool {
+                if (RateLimiter::tooManyAttempts($limiterKey, self::WRONG_CODES_ALLOWED)) {
+                    throw new ThrottleRequestsException(headers: ['Retry-After' => RateLimiter::availableIn($limiterKey)]);
+                }
+
+                $isRight = $isRecoveryCode ? $twoFactor->useRecoveryCode($user, $code) : $twoFactor->verifyCode($user, $code);
+                $isRight ? RateLimiter::clear($limiterKey) : RateLimiter::hit($limiterKey, self::WRONG_CODES_DECAY_SECONDS);
+
+                return $isRight;
+            });
+        } catch (LockTimeoutException) {
+            // Many requests for the same account at once: the others wait their turn, these try again later.
+            throw new ThrottleRequestsException(headers: ['Retry-After' => 5]);
+        }
     }
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userPayload($request->user())]);
+        return response()->json(['user' => new AccountResource($request->user())]);
     }
 
     /**
@@ -121,7 +189,7 @@ class AuthController extends Controller
             $activity->recordForInstall($user, 'user.password_changed', $user);
         }
 
-        return response()->json(['user' => $this->userPayload($user)]);
+        return response()->json(['user' => new AccountResource($user)]);
     }
 
     public function logout(Request $request): JsonResponse
@@ -149,16 +217,5 @@ class AuthController extends Controller
         if ($request->hasSession() && $guard instanceof SessionGuard) {
             $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($user->getAuthPassword()));
         }
-    }
-
-    private function userPayload(User $user): array
-    {
-        return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'is_super_admin' => $user->is_super_admin,
-            'sites' => $user->sites->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'role' => $s->pivot->role]),
-        ];
     }
 }

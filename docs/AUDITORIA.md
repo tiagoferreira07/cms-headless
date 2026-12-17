@@ -11,7 +11,7 @@ As tabelas de baixo descrevem o `main` como estava antes (`dad62c4`) e ficam com
 | S1, S2, S3, S6, S8, S9, S10, S11 | Resolvidos. |
 | S4 | Em parte: CSP e cabeçalhos no painel. O painel num subdomínio próprio continua a ser a recomendação para produção (decisão 5). |
 | S5 | Resolvido no passo 2.8 (PR 12): as respostas do painel saem por API Resources (`app/Http/Resources`), cada um com a lista explícita de campos, e o formato que o painel recebe não mudou. Uma coluna nova numa tabela já não sai sozinha (o `AdminResponsesTest` prova-o). Saíram também o `site` e a `collection` inteiros que algumas respostas de gravar traziam por arrasto. |
-| S7 | Em parte: "A minha conta" e recuperação por email feitas; 2FA espera pela decisão 3. |
+| S7 | Feito: "A minha conta" e recuperação por email (PR 11); verificação em dois passos (PR 16). |
 | F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F13 | Resolvidos. No F11 ficou a regra da API: editores e owners mudam menus; Definições só para quem gere (também na API). |
 | F12 | Resolvido (PR 13): um registo no caixote já não ocupa o endereço (índice único parcial, como nas páginas); a API do painel vê, repõe e apaga de vez páginas, registos e ficheiros (`/api/admin/sites/{site}/trash`, contrato em [`api-admin-paginas.md`](api-admin-paginas.md#caixote)); e o ecrã Caixote (`TrashView`) mostra-os com filtros por tipo, "Repor" para editores e owners e "Apagar de vez" com confirmação para quem gere, em cartões no telemóvel. As confirmações de apagar dizem que fica no Caixote, e o histórico tem frases para repor e apagar de vez. |
 | F14 | Decidido pelo gestor: mantém-se `authorizeSite` e a validação no controlador ou na Action; as API Resources entraram no passo 2.8 (PR 12). `ARQUITETURA.md` foi atualizado. |
@@ -148,7 +148,7 @@ Por ordem. Cada passo é um PR pequeno, com testes e aprovado pela revisão de c
 
 1. Retirar o site de demonstração antigo e as coleções "Página inicial" e "Contactos" quando a demonstração com páginas estiver pronta (passo 2.9). Recomendação: sim. **Feito no PR 11, seguindo a recomendação.**
 2. Instalar o Playwright para os testes ponta a ponta (decisão 3 da arquitetura). Recomendação: sim. **Sim do Tiago a 14/12; feito no PR 15.**
-3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. **Sim do Tiago a 14/12; a fazer depois do PR 15.**
+3. Segundo fator (2FA): com o Laravel Fortify (dependência nova) ou feito à mão. Recomendação: Fortify, depois da fase 2. **Sim do Tiago a 14/12; feito no PR 16**, à mão com as bibliotecas que o Fortify usa (`pragmarx/google2fa` e `bacon/bacon-qr-code`): o Fortify 1.45 traz também as passkeys e cerca de 20 pacotes que o CMS não usa.
 4. Imagens em vários tamanhos (B11, parado): fazem falta para o site ser leve no telemóvel. Recomendação: retomar na fase 3. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**
 5. Em produção, painel num subdomínio próprio (`admin.cliente.pt`). Recomendação: sim, para cada cliente que for para produção.
 6. "Gravar" numa página já publicada muda logo o site. Alternativa: guardar as alterações como rascunho até carregar em "Publicar" (precisa de uma versão de trabalho separada da publicada). Recomendação: sim, antes de entregar a um cliente que edita sozinho. **Sim do Tiago a 14/12; a fazer, um PR de cada vez.**

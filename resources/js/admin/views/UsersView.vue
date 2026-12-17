@@ -7,15 +7,25 @@
         <div class="card overflow-x-auto">
             <table class="table-cards w-full border-collapse text-sm md:min-w-[640px]">
                 <thead>
-                    <tr><th class="th">Nome</th><th class="th">Email</th><th class="th">Papel</th><th class="th"><span class="sr-only">Ações</span></th></tr>
+                    <tr>
+                        <th class="th">Nome</th>
+                        <th class="th">Email</th>
+                        <th class="th">Papel</th>
+                        <th class="th">Dois passos</th>
+                        <th class="th"><span class="sr-only">Ações</span></th>
+                    </tr>
                 </thead>
                 <tbody>
                     <tr v-for="user in users" :key="user.id">
                         <td class="td font-medium">{{ user.name }}</td>
                         <td class="td text-muted">{{ user.email }}</td>
                         <td class="td">{{ user.is_super_admin ? 'Super admin' : 'Membro' }}</td>
+                        <td class="td" :class="user.two_factor ? '' : 'text-muted'"><span class="card-label">Dois passos: </span>{{ user.two_factor ? 'Ligada' : 'Desligada' }}</td>
                         <td class="td td-actions text-right">
-                            <button v-if="user.id !== session.user.id" type="button" class="btn btn-danger" @click="remove(user)">Apagar</button>
+                            <div v-if="user.id !== session.user.id" class="inline-flex flex-wrap justify-end gap-2">
+                                <button v-if="user.two_factor" type="button" class="btn" @click="disableTwoFactor(user)">Desligar dois passos</button>
+                                <button type="button" class="btn btn-danger" @click="remove(user)">Apagar</button>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
@@ -71,6 +81,20 @@ async function remove(user) {
     await api(`/users/${user.id}`, { method: 'DELETE' });
     notify('Utilizador apagado.');
     await load();
+}
+
+/** For someone who lost the phone and the recovery codes: they sign in with the password alone and turn it on again. */
+async function disableTwoFactor(user) {
+    if (!confirm(`Desligar a verificação em dois passos de ${user.name}? Passa a entrar só com a palavra-passe, até a voltar a ligar em A minha conta.`)) {
+        return;
+    }
+    try {
+        await api(`/users/${user.id}/two-factor`, { method: 'DELETE' });
+        notify('Verificação em dois passos desligada.');
+        await load();
+    } catch (e) {
+        notify(e.message, 'error');
+    }
 }
 
 onMounted(load);
