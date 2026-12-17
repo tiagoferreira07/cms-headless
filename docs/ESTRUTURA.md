@@ -21,7 +21,7 @@ O projeto é **uma só aplicação Laravel** com três partes que partilham a me
 `POST /formularios/contacto` → `ContactFormController` (CSRF, campo isco, 5 por minuto por IP) → grava em `form_submissions` → `Notifications/ContactFormSubmitted` vai para a fila e avisa o email das Definições → o visitante volta à página, em `#contacto`, com a mensagem de sucesso.
 
 **Alguém edita uma página no painel.**
-`resources/views/admin.blade.php` carrega a app Vue → `views/PageEditorView.vue` lê a página por `page-builder/pagesApi.js` → `routes/api.php` → `Admin\PageController` → `Actions/SavePage` valida (com `Blocks/BlockValidator`), grava, cria uma versão, regista a atividade e dispara os webhooks.
+`resources/views/admin.blade.php` carrega a app Vue → `views/PageEditorView.vue` lê a página por `page-builder/pagesApi.js` → `routes/api.php` → `Admin\PageController` → `Actions/SavePage` valida (com `Blocks/BlockValidator`), confirma o `edit_version` (409 se outra pessoa gravou), grava, cria uma versão, regista a atividade e dispara os webhooks. "Tornar página inicial" (`…/pages/{page}/home`) passa por `Actions/MakeHomePage`, que grava as duas páginas pelo `SavePage`.
 
 **Alguém repõe ou apaga de vez no caixote.**
 `views/TrashView.vue` (ecrã Caixote) → `routes/api.php` (`…/trash`) → `Admin\TrashController` (ver e repor: editores; apagar de vez: quem gere) → `Actions/RestoreTrashed` (endereço livre, histórico, webhooks) ou `Actions/PurgeTrashed` (versões, menus, relações; o ficheiro sai do disco). O `cms:media-purge` usa o mesmo `PurgeTrashed::media()` para os ficheiros com mais de 30 dias no caixote, e o "Apagar já" de Ficheiros (`DELETE …/media/{media}?purge=1`, `Admin\MediaController::destroy`) passa um ficheiro por ele sem esperar.
@@ -41,7 +41,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | --- | --- |
 | `app/` | Código PHP da aplicação (detalhe abaixo). |
 | `bootstrap/app.php` | Liga as rotas, os middlewares, os proxies de confiança (`TRUSTED_PROXIES`) e o tratamento de erros. |
-| `config/` | Configuração do Laravel. A do CMS está em `config/cms.php` (limites, ficheiros, webhooks, HSTS, palavra-passe da demonstração, modelos de página). |
+| `config/` | Configuração do Laravel. A do CMS está em `config/cms.php` (limites, ficheiros, webhooks, HSTS, palavra-passe da demonstração, modelos de página). Em `config/sanctum.php`, o endereço em que o painel foi aberto conta sempre como do painel, para a sessão funcionar noutra porta que não a do `APP_URL`. |
 | `database/migrations/` | Criação das tabelas, descritas no modelo de dados de `ARQUITETURA.md`. |
 | `database/factories/` | Dados falsos para os testes. |
 | `database/seeders/` | Demonstração: `DatabaseSeeder` (site, utilizadores com palavra-passe aleatória, chave), `DemoContentSeeder` (páginas, menus, Definições, coleções e registos) e `DemoPoster` (cartazes PNG desenhados em PHP, sem GD; com o GD ganham as cópias mais pequenas, como um ficheiro enviado). Não correm em produção. |
@@ -68,7 +68,7 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 
 | Pasta | Ficheiros | O que fazem |
 | --- | --- | --- |
-| `Actions/` | `SavePage`, `SaveEntry`, `SaveMenu`, `ReorderPages`, `RestoreTrashed`, `PurgeTrashed` | A lógica de gravar. O painel, os seeders e os testes passam todos por aqui: validação, caminhos das páginas, versões, atividade e webhooks. `RestoreTrashed` e `PurgeTrashed` são o "Repor" e o "Apagar de vez" do caixote. |
+| `Actions/` | `SavePage`, `MakeHomePage`, `SaveEntry`, `SaveMenu`, `ReorderPages`, `RestoreTrashed`, `PurgeTrashed` | A lógica de gravar. O painel, os seeders e os testes passam todos por aqui: validação, caminhos das páginas, versões, atividade e webhooks. `RestoreTrashed` e `PurgeTrashed` são o "Repor" e o "Apagar de vez" do caixote. |
 | `Blocks/` | `Block` (base), `BlockRegistry` (encontra os componentes), `BlockValidator`, `BlockRenderer` e um ficheiro por componente (`HeroBlock`, `TextBlock`…) | Os componentes das páginas. Cada um declara nome, ícone, campos e um exemplo; a view tem o mesmo nome em `resources/views/blocks/`. |
 | `Console/Commands/` | `NewClientDatabase` (`cms:novo-cliente`), `CreateAdmin` (`cms:admin`), `PublishScheduledEntries` (`cms:publish-scheduled`), `PurgeTrashedMedia` (`cms:media-purge`, esvazia o caixote dos ficheiros), `PurgeFailedSignIns` (`cms:activity-purge`), `DisableTwoFactor` (`cms:two-factor-off`, telemóvel perdido), `GenerateImageVariants` (`cms:media-variants`, cópias das imagens antigas) | Comandos de terminal. |
 | `Fields/` | `FieldTypes` (os 17 tipos de campo, as suas regras e a limpeza de referências a coisas apagadas), `AcceptedMedia` (confirma que um campo de ficheiro recebe só imagens ou só vídeos, conforme o `accept`), `EntryDataValidator`, `HtmlCleaner` | Validação de campos e limpeza do texto rico (tira scripts e links perigosos). |
