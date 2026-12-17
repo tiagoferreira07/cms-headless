@@ -16,14 +16,18 @@ return [
     | authentication cookies. Typically, these should include your local
     | and production domains which access your API via a frontend SPA.
     |
+    | The panel is served by this same app, so the address it was opened on
+    | (currentRequestHost) is always stateful too: opened on 127.0.0.1:8001
+    | while APP_URL says localhost:8000, it still signs in. Only a page on that
+    | same address counts; another site's requests stay stateless.
+    |
     */
 
     'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
         '%s%s',
         'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
         Sanctum::currentApplicationUrlWithPort(),
-        // Sanctum::currentRequestHost(),
-    ))),
+    )).Sanctum::currentRequestHost()),
 
     /*
     |--------------------------------------------------------------------------
