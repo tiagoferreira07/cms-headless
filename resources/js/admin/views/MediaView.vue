@@ -129,7 +129,7 @@ function actions(item) {
         { label: 'Onde é usado', icon: 'layers', onSelect: () => (usageOf.value = item) },
         ...(canEdit.value ? [{ separator: true }, { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => (deleting.value = { item, now: false }) }] : []),
         // "Apagar já": out of the disk now, without the trash (personal data). Only who manages the site.
-        ...(canManage.value ? [{ label: 'Apagar já', icon: 'trash', danger: true, onSelect: () => (deleting.value = { item, now: true }) }] : []),
+        ...(canManage.value ? [{ label: 'Apagar já', icon: 'trashForever', danger: true, onSelect: () => (deleting.value = { item, now: true }) }] : []),
     ];
 }
 
