@@ -139,7 +139,7 @@ final class SavePage
                 $toDraft && ! $liveChanged => 'page.draft_saved',
                 default => 'page.updated',
             };
-            $draftFields = array_keys(array_filter($content, fn ($value, $field) => $before[$field] != $value, ARRAY_FILTER_USE_BOTH));
+            $draftFields = array_keys(array_filter($content, fn ($value, $field) => ! self::sameContent($before[$field], $value), ARRAY_FILTER_USE_BOTH));
             $this->activity->record($site, $user, $action, $page, match ($action) {
                 'page.created' => [],
                 'page.draft_saved' => ['fields' => $draftFields],
@@ -163,9 +163,35 @@ final class SavePage
         }
 
         $working = array_replace($page->workingContent(), $content);
-        $page->draft = $working == $page->liveContent()
+        $live = $page->liveContent();
+        // A page saved without SEO has "seo": {}, and the editor always sends the four SEO fields.
+        [$working['seo'], $live['seo']] = [$this->cleanSeo($working['seo'] ?? []), $this->cleanSeo($live['seo'] ?? [])];
+
+        $page->draft = self::sameContent($working, $live)
             ? null
-            : [...$working, 'saved_at' => now()->toIso8601String(), 'saved_by' => $user?->id];
+            : [...array_replace($page->workingContent(), $content), 'saved_at' => now()->toIso8601String(), 'saved_by' => $user?->id];
+    }
+
+    /**
+     * Whether two values of a page's content are the same: strictly ("10" is not "10.0", null is not ""), and
+     * whatever the order of the keys of an object (PostgreSQL's jsonb keeps its own order). Lists keep their order.
+     */
+    public static function sameContent(mixed $a, mixed $b): bool
+    {
+        return self::canonical($a) === self::canonical($b);
+    }
+
+    private static function canonical(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $value = array_map(self::canonical(...), $value);
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+
+        return $value;
     }
 
     /** Builds the page's full path and checks it is free, not reserved, and not inside the page itself. */

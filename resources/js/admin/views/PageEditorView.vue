@@ -79,7 +79,7 @@
         <div v-if="page?.draft && live" class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-subtle px-4 py-2 text-[13px]" role="status">
             <Icon name="history" :size="15" class="text-accent" />
             <span class="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">
-                Alterações gravadas {{ page.draft.saved_at ? `às ${formatTime(page.draft.saved_at)}` : '' }}, ainda por publicar. O site mostra a versão publicada até carregar em
+                Alterações gravadas {{ page.draft.saved_at ? formatTime(page.draft.saved_at) : '' }}, ainda por publicar. O site mostra a versão publicada até carregar em
                 «{{ publishLabel }}».
             </span>
             <button v-if="canEdit" type="button" class="btn btn-ghost h-7" :disabled="busy" @click="discardServerDraft">Descartar alterações</button>
@@ -275,7 +275,7 @@
             <button type="button" class="btn btn-ghost btn-icon" aria-label="Refazer" :disabled="!editor.state.future.length" @click="editor.redo"><Icon name="redo" /></button>
             <span class="min-w-0 flex-1 truncate px-1 text-[13px] text-muted" aria-live="polite">{{ saveLabelShort }}</span>
             <button type="button" class="btn" :disabled="busy || !editor.dirty.value" @click="save()">Gravar</button>
-            <button type="button" class="btn btn-primary" :disabled="busy" @click="publish">{{ scheduled ? 'Publicar já' : 'Publicar' }}</button>
+            <button type="button" class="btn btn-primary" :disabled="busy" @click="publish">{{ scheduled ? 'Publicar já' : live ? 'Publicar alterações' : 'Publicar' }}</button>
         </div>
 
         <div v-else-if="!page" class="flex flex-1 items-center justify-center text-[13px]" :class="loadError ? 'text-danger' : 'text-muted'" :role="loadError ? 'alert' : null">{{ loadError || 'A abrir a página…' }}</div>
@@ -609,10 +609,14 @@ watch(
 );
 
 /** The time of day of a date, "14:05", for the draft's notice (with the day too when it is not today). */
+/** "às 14:05" today, "a 17/12/2026, às 14:05" on another day. */
 function formatTime(value) {
     const date = new Date(value);
-    const today = new Date().toDateString() === date.toDateString();
-    return new Intl.DateTimeFormat('pt-PT', today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    const time = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(date);
+    if (new Date().toDateString() === date.toDateString()) {
+        return `às ${time}`;
+    }
+    return `a ${new Intl.DateTimeFormat('pt-PT', { dateStyle: 'short' }).format(date)}, às ${time}`;
 }
 
 /** Forgets the changes kept by "Gravar" on this live page; the editor shows the published page again. */

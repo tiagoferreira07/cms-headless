@@ -468,5 +468,5 @@ Para front-ends separados, com a chave API (`Authorization: Bearer …`):
 
 - Nos blocos, no SEO e nas definições, os ficheiros vêm como objetos `{ id, url, filename, mime_type, size, width, height, alt }` (o site em Blade recebe os mesmos). `mime_type` serve, por exemplo, para o `<source type>` de um vídeo; `width` e `height` são `null` num vídeo. Blocos escondidos não aparecem.
 - Itens de menu que apontam para páginas ou registos não publicados (ou no lixo) não aparecem, nem os seus sub-itens. Itens do tipo `entry` têm `url: null` e trazem `entry: { collection, slug }` para o front-end montar o link.
-- `?preview=1` com uma chave que tenha a permissão `preview` mostra também rascunhos (sem cache).
+- `?preview=1` com uma chave que tenha a permissão `preview` mostra também rascunhos (sem cache): as páginas que ainda não estão publicadas. As alterações gravadas numa página publicada (o `draft`) só aparecem no painel e na sua pré-visualização, nunca na API pública.
 - SDK: `cms.pages()`, `cms.page(path)`, `cms.menu(handle)`, `cms.settings()`.

@@ -56,6 +56,12 @@ class PageDraftTest extends TestCase
 
         $this->get('/sobre')->assertOk()->assertSee('Versão publicada')->assertDontSee('Versão nova')->assertDontSee('Quem somos');
         $this->getJson("/api/admin/sites/{$this->site->id}/pages")->assertOk()->assertJsonPath('data.0.has_draft', true);
+        // Nor the public API, also with preview.
+        [, $key] = $this->makeKey($this->site, ['read', 'preview']);
+        $this->withToken($key)->getJson('/api/v1/pages?path=sobre&preview=1')->assertOk()
+            ->assertJsonPath('data.title', 'Sobre')
+            ->assertJsonPath('data.blocks.0.data.body', '<p>Versão publicada</p>');
+        $this->flushHeaders();
 
         // The signed preview shows the draft.
         $this->get($this->getJson($this->url())->json('preview_url'))->assertOk()->assertSee('Versão nova');
@@ -118,6 +124,19 @@ class PageDraftTest extends TestCase
         $this->patchJson($this->url(), ['blocks' => $this->text('Versão nova')])->assertOk()->assertJsonPath('draft.blocks.0.data.body', '<p>Versão nova</p>');
 
         $this->patchJson($this->url(), ['blocks' => $this->text('Versão publicada')])->assertOk()->assertJsonPath('draft', null);
+
+        // As the editor sends it, with the four SEO fields, on a page saved without SEO.
+        $this->patchJson($this->url(), ['title' => 'Sobre', 'blocks' => $this->text('Versão publicada'),
+            'seo' => ['title' => null, 'description' => null, 'image' => null, 'noindex' => false]])->assertOk()->assertJsonPath('draft', null);
+    }
+
+    public function test_a_change_that_only_looks_the_same_is_kept(): void
+    {
+        $this->page->forceFill(['title' => '10'])->save();
+
+        $this->patchJson($this->url(), ['title' => '10.0'])->assertOk()->assertJsonPath('draft.title', '10.0');
+        $this->patchJson($this->url(), ['blocks' => $this->text('+351912345678')])->assertOk();
+        $this->patchJson($this->url(), ['title' => '10', 'blocks' => $this->text('Versão publicada')])->assertOk()->assertJsonPath('draft', null);
     }
 
     public function test_a_draft_save_sends_no_webhook_and_publishing_does(): void
