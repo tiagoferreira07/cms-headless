@@ -131,7 +131,7 @@ import StatusDot from '../components/StatusDot.vue';
 import Icon from '../components/ui/Icon.vue';
 import MenuButton from '../components/ui/MenuButton.vue';
 import Modal from '../components/ui/Modal.vue';
-import { createPage, deletePage, duplicatePage, isLive, listPages, reorderPages } from '../page-builder/pagesApi';
+import { createPage, deletePage, duplicatePage, isLive, listPages, makeHomePage, reorderPages } from '../page-builder/pagesApi';
 import { can, formatDate, notify } from '../session';
 import { slugify } from '../text';
 
@@ -196,6 +196,7 @@ function rowActions(page) {
         { label: 'Abrir', icon: 'pages', onSelect: () => open(page) },
         ...(isLive(page) ? [{ label: 'Ver no site', icon: 'external', onSelect: () => window.open(page.path, '_blank', 'noopener') }] : []),
         { label: 'Duplicar', icon: 'copy', disabled: busy.value, onSelect: () => duplicate(page) },
+        ...(page.path !== '/' ? [{ label: 'Tornar página inicial', icon: 'home', disabled: busy.value, onSelect: () => makeHome(page) }] : []),
         { separator: true },
         { label: 'Apagar', icon: 'trash', danger: true, disabled: busy.value, onSelect: () => remove(page) },
     ];
@@ -250,6 +251,30 @@ async function duplicate(page) {
         open(copy);
     } catch (e) {
         notify(e.message, 'error');
+    } finally {
+        busy.value = false;
+    }
+}
+
+/** The page moves to "/"; the old home page gets an address from its title. Both show in the list again. */
+async function makeHome(page) {
+    if (pages.value.some((p) => p.parent_id === page.id)) {
+        notify(`«${page.title}» tem sub-páginas. Mova-as primeiro para a poder tornar a página inicial.`, 'error');
+        return;
+    }
+    const home = pages.value.find((p) => p.path === '/');
+    const old = home ? ` «${home.title}» deixa de ser a página inicial e passa a ter um endereço feito a partir do título.` : '';
+    const notLive = isLive(page) ? '' : ' Esta página ainda não está publicada: até a publicar, o site mostra um aviso no endereço /.';
+    if (!window.confirm(`Tornar «${page.title}» a página inicial?${old}${notLive}`)) {
+        return;
+    }
+    busy.value = true;
+    try {
+        await makeHomePage(siteId.value, page.id);
+        pages.value = await listPages(siteId.value);
+        notify(`«${page.title}» é agora a página inicial.`);
+    } catch (e) {
+        notify(e.field('page') || e.field('slug') || e.message, 'error');
     } finally {
         busy.value = false;
     }

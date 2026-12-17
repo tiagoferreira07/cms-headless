@@ -72,6 +72,7 @@ Route::prefix('admin')->group(function () {
             Route::post('pages/reorder', [Admin\PageController::class, 'reorder']);
             Route::apiResource('pages', Admin\PageController::class);
             Route::post('pages/{page}/duplicate', [Admin\PageController::class, 'duplicate']);
+            Route::post('pages/{page}/home', [Admin\PageController::class, 'makeHome']);
             Route::delete('pages/{page}/draft', [Admin\PageController::class, 'discardDraft']);
             Route::get('pages/{page}/revisions', [Admin\PageController::class, 'revisions']);
             Route::post('pages/{page}/revisions/{revision}/restore', [Admin\PageController::class, 'restore']);

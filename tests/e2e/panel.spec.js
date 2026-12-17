@@ -126,3 +126,35 @@ test('«Apagar já» tira um ficheiro do disco sem passar pelo caixote', async (
     await openPanel(page, 'trash');
     await expect(page.getByText(name)).toHaveCount(0);
 });
+
+test('«Tornar página inicial» troca a página do endereço / e a antiga fica com um endereço próprio', async ({ page }) => {
+    const errors = watchForErrors(page);
+    const accept = (dialog) => dialog.accept();
+    page.on('dialog', accept);
+
+    await openPanel(page, 'pages');
+    const home = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '/', exact: true }) });
+    const homeTitle = (await home.getByRole('link').innerText()).trim();
+    const other = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '/contactos', exact: true }) });
+    const otherTitle = (await other.getByRole('link').innerText()).trim();
+
+    await other.getByRole('button', { name: `Ações de «${otherTitle}»` }).click();
+    await page.getByRole('menuitem', { name: 'Tornar página inicial' }).click();
+    await expectNotice(page, `«${otherTitle}» é agora a página inicial.`);
+    const moved = page.getByRole('row').filter({ hasText: homeTitle });
+    await expect(moved.getByRole('cell', { name: '/', exact: true })).toHaveCount(0);
+
+    await page.goto('/');
+    await expect(page).toHaveTitle(new RegExp(otherTitle));
+
+    // Put the demonstration back as it was, for the other tests.
+    await openPanel(page, 'pages');
+    await moved.getByRole('button', { name: `Ações de «${homeTitle}»` }).click();
+    await page.getByRole('menuitem', { name: 'Tornar página inicial' }).click();
+    await expectNotice(page, `«${homeTitle}» é agora a página inicial.`);
+    await expect(other).toBeVisible();
+    await expect(home).toContainText(homeTitle);
+
+    page.off('dialog', accept);
+    errors.assertNone();
+});

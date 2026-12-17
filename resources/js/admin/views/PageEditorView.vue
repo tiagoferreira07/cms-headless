@@ -225,6 +225,8 @@
                                 <span class="truncate pl-2.5 font-mono text-xs text-muted">{{ parentPath }}/</span>
                                 <input :value="page.slug" autocomplete="off" autocapitalize="off" spellcheck="false" class="min-w-0 flex-1 bg-transparent py-[7px] pr-2.5 font-mono text-[13px] outline-none" :disabled="page.path === '/'" @input="editor.setPage('slug', slugify($event.target.value, '-'))" />
                             </span>
+                            <span v-if="page.path === '/'" class="hint">Esta é a página inicial. Para escolher outra, use «Tornar página inicial» no menu dessa página, em Páginas.</span>
+                            <span v-else class="hint">Para fazer desta a página inicial, use «Tornar página inicial» no menu da página, em Páginas.</span>
                             <ErrorText :message="validation?.field('slug')" />
                         </label>
                         <label class="label">

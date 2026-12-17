@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\MakeHomePage;
 use App\Actions\ReorderPages;
 use App\Actions\SavePage;
 use App\Http\Controllers\Controller;
@@ -104,6 +105,14 @@ class PageController extends Controller
         ], $request->user());
 
         return response()->json(new PageResource($copy), 201);
+    }
+
+    /** "Tornar página inicial": the page moves to "/" and the old home page gets an address from its title. */
+    public function makeHome(Request $request, Site $site, Page $page, MakeHomePage $makeHome): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::EDIT);
+
+        return response()->json(new PageResource($makeHome($site, $page, $request->user())));
     }
 
     public function reorder(Request $request, Site $site, ReorderPages $reorder): JsonResponse
