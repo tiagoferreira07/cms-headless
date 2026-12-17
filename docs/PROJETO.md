@@ -1,6 +1,6 @@
 # Projeto CMS Headless: estado, decisões e regras
 
-Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PRs 15 a 17 no `main`: testes ponta a ponta, verificação em dois passos e imagens em vários tamanhos; "Gravar" como rascunho no PR 18; "Apagar já" nos ficheiros no PR 19). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
+Este ficheiro passa o projeto das conversas no claude.ai para o Claude Code no VS Code. Resume o que foi decidido e feito até **14 de dezembro de 2026** (PRs 15 a 18 no `main`: testes ponta a ponta, verificação em dois passos, imagens em vários tamanhos e "Gravar" como rascunho; "Apagar já" nos ficheiros no PR 19). O plano completo está em [`docs/ARQUITETURA.md`](ARQUITETURA.md).
 
 Antes de começar uma tarefa, confirma no GitHub o estado real dos PRs e do `main` (`git fetch`, `gh pr list`): este resumo pode já estar atrasado.
 
@@ -90,7 +90,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [15](https://github.com/tiagoferreira07/cms-headless/pull/15) | Passo 3.3: testes ponta a ponta com o Playwright (painel e site, 1280 e 390 px) no CI e em `npm run e2e` | No `main` (`6d052a8`) |
 | [16](https://github.com/tiagoferreira07/cms-headless/pull/16) | Verificação em dois passos no painel (A minha conta, entrada com código, códigos de recuperação, desligar em Utilizadores e com `cms:two-factor-off`) | No `main` (`50ad21f`) |
 | [17](https://github.com/tiagoferreira07/cms-headless/pull/17) | B11: imagens em vários tamanhos (cópias WebP, `srcset` no site, `variants` na API, `cms:media-variants`) | No `main` (`c97e752`) |
-| [18](https://github.com/tiagoferreira07/cms-headless/pull/18) | "Gravar" numa página publicada guarda as alterações à parte até "Publicar alterações"; "Descartar alterações" | Aberto |
+| [18](https://github.com/tiagoferreira07/cms-headless/pull/18) | "Gravar" numa página publicada guarda as alterações à parte até "Publicar alterações"; "Descartar alterações" | No `main` (`bea143a`) |
 | [19](https://github.com/tiagoferreira07/cms-headless/pull/19) | "Apagar já" em Ficheiros: o ficheiro sai do disco logo, sem passar pelo caixote (só quem gere) | Aberto |
 
 **Ramo antigo que importa**
