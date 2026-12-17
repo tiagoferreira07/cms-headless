@@ -55,7 +55,10 @@
                             </span>
                         </td>
                         <td class="td font-mono text-xs text-muted">{{ row.page.path }}</td>
-                        <td class="td"><StatusDot :entry="row.page" page /></td>
+                        <td class="td">
+                            <StatusDot :entry="row.page" page />
+                            <span v-if="row.page.has_draft" class="block text-xs text-muted">Com alterações por publicar</span>
+                        </td>
                         <td class="td text-[13px] text-muted">{{ formatDate(row.page.updated_at) }}</td>
                         <td v-if="canEdit" class="td td-actions pr-2 pl-0" @click.stop>
                             <span class="flex items-center justify-end">

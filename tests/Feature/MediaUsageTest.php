@@ -254,8 +254,9 @@ class MediaUsageTest extends TestCase
         Storage::disk($trashed->disk)->assertMissing($trashed->path);
         $this->get('/sobre')->assertOk()->assertSee('Quem somos');
 
+        // "Publicar alterações" (with the status): on a live page, "Gravar" would keep the change in the draft.
         $sent = $this->getJson("$base/pages/$page")->json('blocks');
-        $this->patchJson("$base/pages/$page", ['blocks' => $sent])->assertOk()->assertJsonPath('blocks.0.data.image', null);
+        $this->patchJson("$base/pages/$page", ['blocks' => $sent, 'status' => 'published'])->assertOk()->assertJsonPath('blocks.0.data.image', null);
         $this->artisan('cms:media-purge')->assertSuccessful();
         $this->assertModelMissing($trashed);
     }

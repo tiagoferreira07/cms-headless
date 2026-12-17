@@ -27,7 +27,7 @@ class PreviewController extends Controller
         $page->load('site');
 
         return response()
-            ->view('site.'.$page->template, $content->viewData($page, preview: true))
+            ->view('site.'.($page = $page->withDraftApplied())->template, $content->viewData($page, preview: true))
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, private');
     }

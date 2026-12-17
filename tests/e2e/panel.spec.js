@@ -6,7 +6,7 @@ import { SESSIONS, expectNotice, fixture, openPanel, watchForErrors } from './su
 test.use({ storageState: SESSIONS.admin });
 test.skip(({ isMobile }) => isMobile, 'No telemóvel: panel-telemovel.spec.js');
 
-test('criar uma página com um bloco e publicá-la', async ({ page }, testInfo) => {
+test('criar uma página com um bloco, publicá-la e publicar uma alteração', async ({ page }, testInfo) => {
     const errors = watchForErrors(page);
     const title = `Página de teste ${testInfo.project.name} ${Date.now()}`;
     const heading = `Olá do teste ${Date.now()}`;
@@ -25,9 +25,33 @@ test('criar uma página com um bloco e publicá-la', async ({ page }, testInfo) 
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await expectNotice(page, 'Página publicada.');
 
+    const editorAddress = page.url();
     const address = await page.getByRole('link', { name: 'Ver no site' }).getAttribute('href');
     await page.goto(address);
     await expect(page.getByText(heading)).toBeVisible();
+
+    // On a published page "Gravar" keeps the change aside: the site changes only with "Publicar alterações".
+    const newHeading = `${heading} (alterado)`;
+    await page.goto(editorAddress);
+    await page.getByRole('button').filter({ hasText: heading }).first().click();
+    await page.getByRole('textbox', { name: /^Título/ }).fill(newHeading);
+    await page.getByRole('button', { name: 'Gravar', exact: true }).click();
+    await expectNotice(page, 'O site só muda quando carregar');
+    await expect(page.getByText('ainda por publicar')).toBeVisible();
+
+    await page.goto(address);
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+    await expect(page.getByText(newHeading)).toHaveCount(0);
+
+    await page.goto(editorAddress);
+    await page.getByRole('button').filter({ hasText: newHeading }).first().click();
+    await expect(page.getByRole('textbox', { name: /^Título/ })).toHaveValue(newHeading);
+    await page.getByRole('button', { name: 'Publicar alterações', exact: true }).click();
+    await expectNotice(page, 'Página publicada.');
+    await expect(page.getByText('ainda por publicar')).toHaveCount(0);
+
+    await page.goto(address);
+    await expect(page.getByText(newHeading)).toBeVisible();
     errors.assertNone();
 });
 

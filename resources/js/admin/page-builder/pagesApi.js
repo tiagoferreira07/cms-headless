@@ -21,6 +21,23 @@ export function getPage(siteId, pageId) {
     return api(`/sites/${siteId}/pages/${pageId}`);
 }
 
+/**
+ * The page as the editor shows it: on a live page with changes kept by "Gravar" (page.draft), the draft's
+ * title, layout, blocks and SEO in place of the published ones. The rest (status, address, draft) stays.
+ */
+export function editablePage(page) {
+    if (!page?.draft) {
+        return page;
+    }
+    const { title, template, blocks, seo } = page.draft;
+    return { ...page, title, template, blocks, seo };
+}
+
+/** "Descartar alterações": forgets the draft of a live page. Returns the page as the site shows it. */
+export function discardPageDraft(siteId, pageId) {
+    return api(`/sites/${siteId}/pages/${pageId}/draft`, { method: 'DELETE' });
+}
+
 export function savePage(siteId, pageId, payload) {
     return api(`/sites/${siteId}/pages/${pageId}`, { method: 'PATCH', body: payload });
 }
@@ -52,7 +69,10 @@ export function listPageRevisions(siteId, pageId) {
     return api(`/sites/${siteId}/pages/${pageId}/revisions`);
 }
 
-/** Puts back a version's title, blocks and SEO. Saving creates a new version; returns the page. */
+/**
+ * Puts back a version's title, blocks and SEO. Saving creates a new version; returns the page. On a live page
+ * the version goes to the draft, like "Gravar".
+ */
 export function restorePageRevision(siteId, pageId, revisionId) {
     return api(`/sites/${siteId}/pages/${pageId}/revisions/${revisionId}/restore`, { method: 'POST' });
 }

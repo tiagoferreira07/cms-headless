@@ -36,7 +36,9 @@ class PageController extends Controller
         $pages = $site->pages()
             ->when($params['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->orderBy('sort_order')->orderBy('title')
-            ->get(self::LIST_COLUMNS);
+            ->select(self::LIST_COLUMNS)
+            ->selectRaw('draft is not null as has_draft') // without loading the drafts themselves
+            ->get();
 
         return response()->json(['data' => PageSummaryResource::collection($pages)]);
     }
@@ -89,15 +91,16 @@ class PageController extends Controller
             $slug = $base.'-'.$i;
         }
 
+        $content = $page->workingContent(); // what the editor shows: the draft, when there is one
         $copy = $save($site, null, [
-            'title' => $page->title.' (cópia)',
+            'title' => $content['title'].' (cópia)',
             'slug' => $slug,
             'parent_id' => $page->parent_id,
-            'template' => $page->template,
+            'template' => $content['template'],
             'status' => 'draft',
             'sort_order' => $page->sort_order + 1,
-            'blocks' => array_map(fn (array $block) => array_diff_key($block, ['id' => true]), $page->blocks),
-            'seo' => $page->seo,
+            'blocks' => array_map(fn (array $block) => array_diff_key($block, ['id' => true]), $content['blocks']),
+            'seo' => $content['seo'],
         ], $request->user());
 
         return response()->json(new PageResource($copy), 201);
@@ -119,7 +122,10 @@ class PageController extends Controller
         return response()->json(PageRevisionResource::collection($page->revisions()->with('user:id,name')->get()));
     }
 
-    /** Put an old version back. Saving it creates a new revision, so this can be undone too. */
+    /**
+     * Put an old version back. Saving it creates a new revision, so this can be undone too. On a live page it goes to
+     * the draft, like "Gravar": the site changes only with "Publicar".
+     */
     public function restore(Request $request, Site $site, Page $page, PageRevision $revision, SavePage $save): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
@@ -127,5 +133,20 @@ class PageController extends Controller
         return response()->json(new PageResource($save($site, $page, [
             'title' => $revision->title, 'blocks' => $revision->blocks, 'seo' => $revision->seo,
         ], $request->user())));
+    }
+
+    /** "Descartar alterações": forgets the draft of a live page; the editor goes back to what the site shows. */
+    public function discardDraft(Request $request, Site $site, Page $page, Activity $activity): JsonResponse
+    {
+        $this->authorizeSite($request, $site, Role::EDIT);
+
+        if ($page->draft !== null) {
+            $page->draft = null;
+            $page->updated_by = $request->user()->id;
+            $page->save();
+            $activity->record($site, $request->user(), 'page.draft_discarded', $page);
+        }
+
+        return response()->json(new PageResource($page));
     }
 }

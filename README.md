@@ -170,7 +170,7 @@ Parâmetros da lista:
 | Paginação | `page=2&per_page=20` (máx. 100) |
 | Escolher campos | `fields=title,image` |
 | Expandir relações | `include=author` |
-| Rascunhos | `preview=1` (só com uma chave que tenha a habilidade `preview`) |
+| Rascunhos | `preview=1` (só com uma chave que tenha a habilidade `preview`): páginas e registos ainda não publicados. As alterações gravadas numa página já publicada só aparecem no painel. |
 
 Os campos `media` vêm já como objeto (`url`, `alt`, `width`, `height`…). As imagens JPEG, PNG e WebP trazem também `variants`: cópias em WebP mais estreitas que o original (480, 960, 1600 e 2400 px de largura, só as que forem menores), `[{ "url", "width", "height" }]`, para um `srcset`. Só se aceitam filtros e ordenações por campos da coleção ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.
 
