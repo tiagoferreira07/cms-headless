@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\PurgeTrashed;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Models\Site;
@@ -12,6 +13,7 @@ use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -104,10 +106,14 @@ class MediaController extends Controller
     /**
      * Moves the file to the trash. A file in use needs ?force=1, otherwise 409 with where it is used.
      * The file stays on the disk until cms:media-purge empties the trash (after 30 days).
+     *
+     * "Apagar já" (?purge=1, only who manages the site): the file skips the trash and leaves the disk now, as
+     * "Apagar de vez" in the trash does (PurgeTrashed::media, which records media.purged). Useful for personal data.
      */
-    public function destroy(Request $request, Site $site, Media $media, MediaUsage $usage, WebhookEvents $events, Activity $activity): JsonResponse
+    public function destroy(Request $request, Site $site, Media $media, MediaUsage $usage, WebhookEvents $events, Activity $activity, PurgeTrashed $purge): JsonResponse
     {
-        $this->authorizeSite($request, $site, Role::EDIT);
+        $purgeNow = $request->boolean('purge');
+        $this->authorizeSite($request, $site, $purgeNow ? Role::MANAGE : Role::EDIT);
 
         if (! $request->boolean('force') && ($usedIn = $usage->of($site, $media))) {
             return response()->json([
@@ -116,9 +122,16 @@ class MediaController extends Controller
             ], 409);
         }
 
-        $media->delete();
+        if ($purgeNow) {
+            DB::transaction(function () use ($request, $site, $media, $purge) {
+                $media->delete();
+                $purge($site, $media, $request->user());
+            });
+        } else {
+            $media->delete();
+            $activity->record($site, $request->user(), 'media.deleted', $media);
+        }
         $events->media('media.deleted', $media);
-        $activity->record($site, $request->user(), 'media.deleted', $media);
 
         return response()->json(null, 204);
     }

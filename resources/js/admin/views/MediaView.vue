@@ -44,7 +44,7 @@
         <button v-if="items.length < total" type="button" class="btn self-center" :disabled="loading" @click="loadMore">Carregar mais</button>
 
         <MediaUsageDialog v-if="usageOf" :site-id="siteId" :media="usageOf" @close="usageOf = null" />
-        <MediaDeleteDialog v-if="deleting" :site-id="siteId" :media="deleting" @close="deleting = null" @deleted="removed" />
+        <MediaDeleteDialog v-if="deleting" :site-id="siteId" :media="deleting.item" :now="deleting.now" @close="deleting = null" @deleted="removed" />
     </AppShell>
 </template>
 
@@ -63,6 +63,7 @@ import { fileSize } from '../text';
 const route = useRoute();
 const siteId = computed(() => route.params.siteId);
 const canEdit = computed(() => can(siteId.value, 'edit'));
+const canManage = computed(() => can(siteId.value, 'manage'));
 const items = ref([]);
 const total = ref(0);
 const perPage = ref(40);
@@ -126,14 +127,17 @@ function actions(item) {
     return [
         { label: 'Abrir o ficheiro', icon: 'external', onSelect: () => window.open(item.url, '_blank', 'noopener') },
         { label: 'Onde é usado', icon: 'layers', onSelect: () => (usageOf.value = item) },
-        ...(canEdit.value ? [{ separator: true }, { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => (deleting.value = item) }] : []),
+        ...(canEdit.value ? [{ separator: true }, { label: 'Apagar', icon: 'trash', danger: true, onSelect: () => (deleting.value = { item, now: false }) }] : []),
+        // "Apagar já": out of the disk now, without the trash (personal data). Only who manages the site.
+        ...(canManage.value ? [{ label: 'Apagar já', icon: 'trash', danger: true, onSelect: () => (deleting.value = { item, now: true }) }] : []),
     ];
 }
 
 function removed(item) {
+    const now = deleting.value?.now;
     items.value = items.value.filter((i) => i.id !== item.id);
     total.value -= 1;
-    notify('Ficheiro apagado.');
+    notify(now ? 'Ficheiro apagado de vez.' : 'Ficheiro apagado.');
 }
 
 function setType(value) {
