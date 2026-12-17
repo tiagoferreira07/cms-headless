@@ -608,8 +608,7 @@ watch(
     },
 );
 
-/** The time of day of a date, "14:05", for the draft's notice (with the day too when it is not today). */
-/** "às 14:05" today, "a 17/12/2026, às 14:05" on another day. */
+/** When the draft was saved, for its notice: "às 14:05" today, "a 17/12/26, às 14:05" on another day. */
 function formatTime(value) {
     const date = new Date(value);
     const time = new Intl.DateTimeFormat('pt-PT', { timeStyle: 'short' }).format(date);

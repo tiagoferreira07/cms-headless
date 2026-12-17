@@ -139,6 +139,7 @@ final class SavePage
                 $toDraft && ! $liveChanged => 'page.draft_saved',
                 default => 'page.updated',
             };
+            $before['seo'] = $this->cleanSeo($before['seo'] ?? []);
             $draftFields = array_keys(array_filter($content, fn ($value, $field) => ! self::sameContent($before[$field], $value), ARRAY_FILTER_USE_BOTH));
             $this->activity->record($site, $user, $action, $page, match ($action) {
                 'page.created' => [],

@@ -132,11 +132,23 @@ class PageDraftTest extends TestCase
 
     public function test_a_change_that_only_looks_the_same_is_kept(): void
     {
-        $this->page->forceFill(['title' => '10'])->save();
+        $hero = fn (string $title) => [['id' => 'h1', 'type' => 'hero', 'data' => ['title' => $title]]];
+        $this->patchJson($this->url(), ['title' => '10', 'blocks' => $hero('351912345678'), 'status' => 'published'])->assertOk();
 
         $this->patchJson($this->url(), ['title' => '10.0'])->assertOk()->assertJsonPath('draft.title', '10.0');
-        $this->patchJson($this->url(), ['blocks' => $this->text('+351912345678')])->assertOk();
-        $this->patchJson($this->url(), ['title' => '10', 'blocks' => $this->text('Versão publicada')])->assertOk()->assertJsonPath('draft', null);
+        $this->patchJson($this->url(), ['title' => '10'])->assertOk()->assertJsonPath('draft', null);
+
+        $this->patchJson($this->url(), ['blocks' => $hero('+351912345678')])->assertOk()
+            ->assertJsonPath('draft.blocks.0.data.title', '+351912345678');
+        $this->patchJson($this->url(), ['blocks' => $hero('351912345678')])->assertOk()->assertJsonPath('draft', null);
+    }
+
+    public function test_the_first_draft_of_a_page_without_seo_names_only_what_changed(): void
+    {
+        $this->patchJson($this->url(), ['title' => 'Quem somos', 'blocks' => $this->text('Versão publicada'),
+            'seo' => ['title' => null, 'description' => null, 'image' => null, 'noindex' => false]])->assertOk();
+
+        $this->assertSame(['fields' => ['title']], ActivityLog::where('action', 'page.draft_saved')->sole()->changes);
     }
 
     public function test_a_draft_save_sends_no_webhook_and_publishing_does(): void
