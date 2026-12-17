@@ -64,8 +64,16 @@ class Media extends Model
         return Storage::disk($this->disk)->url($this->path);
     }
 
+    /**
+     * The file for the site, the public API and the panel. "variants" lists the smaller copies of an image
+     * (App\Support\ImageVariants), smallest first; empty for other files, and for images without copies.
+     *
+     * @return array{id: string, url: string, filename: string, mime_type: string, size: int, width: ?int, height: ?int, alt: ?string, variants: list<array{url: string, width: int, height: int}>}
+     */
     public function toPublicArray(): array
     {
+        $disk = Storage::disk($this->disk);
+
         return [
             'id' => $this->id,
             'url' => $this->url(),
@@ -75,6 +83,12 @@ class Media extends Model
             'width' => $this->width,
             'height' => $this->height,
             'alt' => $this->alt,
+            'variants' => collect($this->meta['variants'] ?? [])
+                ->filter(fn ($variant) => is_array($variant) && isset($variant['path'], $variant['width'], $variant['height']))
+                ->sortBy('width')
+                ->map(fn (array $variant) => ['url' => $disk->url($variant['path']), 'width' => (int) $variant['width'], 'height' => (int) $variant['height']])
+                ->values()
+                ->all(),
         ];
     }
 }

@@ -63,7 +63,8 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | Saber onde um ficheiro é usado antes de o apagar | ✅ | "Onde é usado" na ficha do ficheiro. Apagar um ficheiro em uso mostra as páginas, registos e Definições que o usam e pede confirmação. |
 | Caixote: ver, repor e apagar de vez páginas, registos e ficheiros | ✅ | Ecrã Caixote no grupo Conteúdo (API em `/api/admin/sites/{site}/trash`, [`api-admin-paginas.md`](api-admin-paginas.md#caixote)). Ver e repor: editores e owners; apagar de vez: só quem gere, com confirmação. Ao repor, um endereço entretanto ocupado passa ao primeiro livre (`-2`) e o painel diz qual ficou. Uma subpágina só se repõe depois da mãe. Páginas e registos ficam no caixote até alguém decidir; um ficheiro sai do disco ao fim de 30 dias (`cms:media-purge`). No telemóvel, cartões em vez de tabela. |
 | Conteúdo que aponta para coisas apagadas | ✅ | Depois de apagar um ficheiro, uma página ou um registo, o conteúdo que os usava volta a gravar-se sem eles. |
-| Imagens em vários tamanhos, disco S3 | ❌ | B11, parado a pedido do Tiago. |
+| Imagens em vários tamanhos | ✅ | Cada JPEG, PNG ou WebP enviado ganha cópias em WebP de 480, 960, 1600 e 2400 px de largura (só as mais estreitas que o original), e o site oferece-as em `srcset` com o `sizes` de cada componente: um telemóvel descarrega a de 480 ou 960 em vez do original. Fotografias tiradas de lado ficam direitas. As imagens antigas ganham cópias com `php artisan cms:media-variants`. Precisa das extensões GD e exif do PHP; sem elas, o site mostra o original. |
+| Disco S3 | ❌ | B11, a segunda metade, fica para quando um cliente o pedir. |
 
 ### Site
 
@@ -90,6 +91,7 @@ Estado real a 14 de dezembro de 2026, com o ecrã Aparência e o Slideshow da fa
 | SDK JavaScript (`packages/cms-client`) | ✅ | `list`, `get`, `single`, `pages`, `page`, `menu`, `settings` e verificação de webhooks. Não está publicado no npm. |
 | `php artisan cms:novo-cliente "Nome" --seed` | ✅ | Base de dados e utilizador PostgreSQL só do cliente, `.env`, `APP_KEY`, migrações e demonstração. |
 | `php artisan cms:admin email` | ✅ | Primeiro admin em produção. |
+| `php artisan cms:media-variants` | ✅ | Faz as cópias mais pequenas das imagens que ainda não as têm (as enviadas antes do PR 17); `--all` refaz todas. Só conta as imagens que ganharam cópias; se alguma falhar (memória, sem exif, disco), diz qual e acaba com código 1. |
 | `php artisan cms:two-factor-off email` | ✅ | Desliga a verificação em dois passos de uma conta (telemóvel e códigos de recuperação perdidos). |
 | Tarefas agendadas | ✅ | `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | Mensagens de erro em português | ✅ | Validação com os nomes dos campos do painel, e 401, 403, 404, 419, 429. Um `.env` antigo com `APP_LOCALE=en` mostra-as em inglês: muda para `pt_PT`. |

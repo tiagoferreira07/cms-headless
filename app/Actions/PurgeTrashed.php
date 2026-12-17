@@ -11,6 +11,7 @@ use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
 use App\Support\Activity;
+use App\Support\ImageVariants;
 use App\Support\MediaUsage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -62,8 +63,8 @@ final class PurgeTrashed
     public function media(Media $media): bool
     {
         if ($media->file_deleted_at === null) {
-            [$disk, $path] = [$media->disk, $media->path];
-            DB::afterCommit(fn () => Storage::disk($disk)->delete($path));
+            [$disk, $paths] = [$media->disk, [$media->path, ...ImageVariants::paths($media)]];
+            DB::afterCommit(fn () => Storage::disk($disk)->delete($paths));
         }
 
         if ($media->site === null || $this->usage->of($media->site, $media, includeTrashed: true) === []) {

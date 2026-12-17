@@ -188,11 +188,12 @@ A pré-visualização do ecrã Aparência: a página inicial do site desenhada c
 
 ### `GET /api/admin/sites/{site}/media?type=&q=&ids=` (viewer)
 
-A biblioteca, paginada (40 por página), mais recentes primeiro. Cada ficheiro: `{ id, url, filename, mime_type, size, width, height, alt, created_at }`.
+A biblioteca, paginada (40 por página), mais recentes primeiro. Cada ficheiro: `{ id, url, filename, mime_type, size, width, height, alt, variants, created_at }`. `variants` lista as cópias WebP mais pequenas de uma imagem, da mais estreita à mais larga (`[{ url, width, height }]`); vazio nos outros ficheiros e nas imagens estreitas. O painel usa a primeira nas miniaturas.
 
 - `type`: `image` (imagens), `video` (só MP4 e WebM, os vídeos que um campo `accept: video` aceita) ou `other` (tudo o que não é imagem, também os vídeos). Outro valor: 422 em `type`.
 - `q` procura no nome do ficheiro; `ids` (uuids separados por vírgulas) devolve só esses.
 - Carregar (`POST`, campo `file`, editor): JPG, PNG, GIF, WebP, AVIF, PDF, MP4 e WebM, até `CMS_MEDIA_MAX_KB` (20480, 20 MB, por omissão). O PHP tem de aceitar o mesmo tamanho (`upload_max_filesize` e `post_max_size`; ver o `.env.example`): um pedido maior do que o `post_max_size` dá 413.
+- Um JPEG, PNG ou WebP ganha logo as cópias em WebP de `cms.media.image_widths` (480, 960, 1600 e 2400 px) que forem mais estreitas que ele (`App\Support\ImageVariants`), ao lado do original (`foto.jpg` → `foto-960.webp`). Uma fotografia tirada de lado (orientação EXIF) fica direita, e `width`/`height` passam a ser os da imagem direita. Se as cópias falharem (sem GD, um JPEG num PHP sem a extensão `exif`, uma imagem com mais de 60 milhões de píxeis ou grande demais para o `memory_limit`, ou o disco a recusar uma cópia), o envio conta na mesma, o ficheiro fica com as cópias que tinha e o site mostra o original até se correr `php artisan cms:media-variants`. "Apagar de vez" apaga também as cópias.
 
 ### `GET /api/admin/sites/{site}/media/{media}/usage` (viewer)
 

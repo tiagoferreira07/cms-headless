@@ -17,7 +17,7 @@ Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
 ### Sem Docker (o mais rápido)
 
-Precisas de PHP 8.4, Composer, Node 20 ou mais recente e **PostgreSQL 17**. No Mac, o PostgreSQL vem do Homebrew:
+Precisas de PHP 8.4 (com as extensões GD, com WebP, e exif, para as cópias mais pequenas das imagens), Composer, Node 20 ou mais recente e **PostgreSQL 17**. No Mac, o PostgreSQL vem do Homebrew:
 
 ```bash
 brew install postgresql@17          # só da primeira vez
@@ -172,7 +172,7 @@ Parâmetros da lista:
 | Expandir relações | `include=author` |
 | Rascunhos | `preview=1` (só com uma chave que tenha a habilidade `preview`) |
 
-Os campos `media` vêm já como objeto (`url`, `alt`, `width`, `height`…). Só se aceitam filtros e ordenações por campos da coleção ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.
+Os campos `media` vêm já como objeto (`url`, `alt`, `width`, `height`…). As imagens JPEG, PNG e WebP trazem também `variants`: cópias em WebP mais estreitas que o original (480, 960, 1600 e 2400 px de largura, só as que forem menores), `[{ "url", "width", "height" }]`, para um `srcset`. Só se aceitam filtros e ordenações por campos da coleção ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.
 
 Exemplo em JavaScript:
 
@@ -299,7 +299,8 @@ tests/Feature/                       testes da API pública, de administração 
 
 - [x] Painel de administração (Vue 3)
 - [x] Verificação em dois passos (2FA) no login do painel
-- [ ] Redimensionamento de imagens e disco S3
+- [x] Imagens em vários tamanhos (cópias WebP e `srcset`)
+- [ ] Disco S3
 - [ ] Registo de atividade, backups, documentação OpenAPI, imagem Docker de produção
 - [x] SDK em JS e webhooks
 - [ ] Publicar o SDK no npm

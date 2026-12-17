@@ -10,5 +10,5 @@
     @if ($data['button_label'] && $data['button_url'])
         <div class="mt-7 md:mt-8">@include('blocks._button', ['label' => $data['button_label'], 'url' => $data['button_url'], 'class' => 'w-full sm:w-auto'])</div>
     @endif
-    @include('blocks._image', ['media' => $data['image'], 'class' => 'mt-10 aspect-[4/3] w-full rounded-image bg-surface object-cover md:mt-16 md:aspect-video', 'eager' => true])
+    @include('blocks._image', ['media' => $data['image'], 'class' => 'mt-10 aspect-[4/3] w-full rounded-image bg-surface object-cover md:mt-16 md:aspect-video', 'eager' => true, 'sizes' => '(min-width: 1200px) 1160px, 100vw'])
 </section>

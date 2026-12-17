@@ -1,5 +1,5 @@
 <template>
-    <img v-if="kind === 'image'" :src="media.url" :alt="alt" class="block bg-hover object-cover" loading="lazy" />
+    <img v-if="kind === 'image'" :src="thumbnailUrl" :alt="alt" class="block bg-hover object-cover" loading="lazy" />
     <span v-else-if="kind === 'video'" class="relative block overflow-hidden bg-code">
         <!-- The first frame (#t=0.1 makes Safari draw it); only the metadata loads. -->
         <video
@@ -42,6 +42,8 @@ const kind = computed(() => {
     const mime = props.media.mime_type ?? '';
     return mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : 'other';
 });
+/** The smallest copy of an image (480 px wide, App\Support\ImageVariants), else the original. */
+const thumbnailUrl = computed(() => props.media.variants?.[0]?.url ?? props.media.url);
 const extension = computed(() => props.media.filename.split('.').pop().toUpperCase());
 
 const failed = ref(false);

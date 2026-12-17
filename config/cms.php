@@ -52,6 +52,10 @@ return [
         // PHP's upload_max_filesize and post_max_size must allow it too (see .env.example).
         'max_kb' => (int) env('CMS_MEDIA_MAX_KB', 20480),
         'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf', 'mp4', 'webm'],
+        // Widths of the smaller WebP copies made of each JPEG, PNG and WebP image (App\Support\ImageVariants), for
+        // srcset: a phone gets the 480 or 960, a large screen the 1600 or 2400. Only the ones narrower than the image.
+        'image_widths' => [480, 960, 1600, 2400],
+        'image_quality' => 80,
         // Days a deleted file stays in the trash before cms:media-purge takes it off the disk.
         // Pages and entries in the trash stay until someone restores them or deletes them for good.
         'trash_days' => 30,
