@@ -3,5 +3,5 @@
 FROM serversideup/php:8.4-fpm-nginx
 
 USER root
-RUN install-php-extensions intl gd pdo_pgsql redis
+RUN install-php-extensions intl gd exif pdo_pgsql redis
 USER www-data

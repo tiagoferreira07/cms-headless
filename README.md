@@ -17,7 +17,7 @@ Para começar um cliente novo, segue o guia [NOVO-CLIENTE.md](NOVO-CLIENTE.md).
 
 ### Sem Docker (o mais rápido)
 
-Precisas de PHP 8.4 (com a extensão GD, com WebP, para as cópias mais pequenas das imagens), Composer, Node 20 ou mais recente e **PostgreSQL 17**. No Mac, o PostgreSQL vem do Homebrew:
+Precisas de PHP 8.4 (com as extensões GD, com WebP, e exif, para as cópias mais pequenas das imagens), Composer, Node 20 ou mais recente e **PostgreSQL 17**. No Mac, o PostgreSQL vem do Homebrew:
 
 ```bash
 brew install postgresql@17          # só da primeira vez

@@ -112,7 +112,7 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 
 ## Ambiente local
 
-- Desenvolvimento sem Docker: PHP 8.4 (com a extensão GD), Composer, Node 22 e PostgreSQL 17, com a ligação à base de dados no `.env`.
+- Desenvolvimento sem Docker: PHP 8.4 (com as extensões GD e exif), Composer, Node 22 e PostgreSQL 17, com a ligação à base de dados no `.env`.
 - O Laravel corre com `php artisan serve` em http://localhost:8000; painel em `/admin` com `admin@example.test` (ou `editor@example.test`) e a palavra-passe que o `composer run demo` mostra no fim. Para ter sempre a mesma, define `CMS_DEMO_PASSWORD` no `.env`.
 - Os detalhes de cada computador (pasta, base de dados, ferramentas e skills instaladas) ficam em `docs/LOCAL.md`, que está no `.gitignore` e nunca vai para o GitHub. Se existir, lê-o.
 

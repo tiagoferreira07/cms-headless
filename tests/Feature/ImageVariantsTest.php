@@ -9,15 +9,17 @@ use App\Support\ImageVariants;
 use App\Support\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use RuntimeException;
 use Tests\Concerns\BuildsCms;
 use Tests\TestCase;
 
-/** B11: smaller WebP copies of the images, made at upload and by cms:media-variants, and offered in srcset. */
-#[RequiresPhpExtension('gd')]
+/** B11: smaller WebP copies of the images, made at upload and by cms:media-variants, and offered in srcset (needs GD with WebP, and exif as the README asks). */
+#[RequiresFunction('imagewebp')]
+#[RequiresFunction('exif_read_data')]
 class ImageVariantsTest extends TestCase
 {
     use BuildsCms, RefreshDatabase;
@@ -84,6 +86,65 @@ class ImageVariantsTest extends TestCase
         // Stored 1200 × 800, shown (and copied) 800 × 1200, as the browser shows the original.
         $this->assertSame([800, 1200], [$media['width'], $media['height']]);
         $this->assertSame([[480, 720]], array_map(fn (array $v) => [$v['width'], $v['height']], $media['variants']));
+    }
+
+    public function test_without_exif_a_photo_keeps_only_its_original_so_it_never_shows_sideways(): void
+    {
+        $this->partialMock(ImageVariants::class, fn ($mock) => $mock->shouldAllowMockingProtectedMethods()
+            ->shouldReceive('canReadOrientation')->andReturnFalse());
+        Log::spy();
+
+        $jpeg = $this->upload(UploadedFile::fake()->createWithContent('retrato.jpg', $this->jpeg(1200, 800, orientation: 6)));
+        $png = $this->upload(UploadedFile::fake()->image('esquema.png', 1200, 800));
+
+        $this->assertSame([], $jpeg['variants']);
+        $this->assertCount(2, $png['variants']);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, 'exif'));
+    }
+
+    public function test_a_copy_the_disk_refuses_leaves_the_file_with_the_copies_it_had(): void
+    {
+        config(['cms.media.image_widths' => [480]]);
+        $upload = $this->upload(UploadedFile::fake()->image('obra.png', 2000, 1000));
+        $media = Media::findOrFail($upload['id']);
+        [$copy] = ImageVariants::paths($media);
+
+        // A folder where the 960 px copy would go: the disk cannot write it.
+        config(['cms.media.image_widths' => [480, 960]]);
+        Storage::disk('public')->makeDirectory(str_replace('-480.webp', '-960.webp', $copy));
+
+        $this->artisan('cms:media-variants', ['--all' => true])
+            ->expectsOutput('Cópias feitas para 0 imagens. Falharam 1.')
+            ->assertFailed();
+
+        $this->assertSame([$copy], ImageVariants::paths($media->fresh()));
+        Storage::disk('public')->assertExists($copy);
+    }
+
+    public function test_the_command_reports_an_image_too_big_for_the_memory_and_skips_small_ones(): void
+    {
+        // Only the signature and the header of a 30000 × 30000 PNG: 900 million pixels.
+        $header = "\x89PNG\r\n\x1A\n".pack('N', 13).'IHDR'.pack('NN', 30000, 30000)."\x08\x02\x00\x00\x00";
+        $huge = $this->storedImage('enorme.png', $header.pack('N', crc32(substr($header, 12))), 30000, 30000);
+        $this->storedImage('icone.png', UploadedFile::fake()->image('icone.png', 300, 200)->getContent(), 300, 200);
+
+        $this->artisan('cms:media-variants')
+            ->expectsOutputToContain('enorme.png: ficou sem cópias')
+            ->expectsOutput('Cópias feitas para 0 imagens. Falharam 1.')
+            ->assertFailed();
+
+        $this->assertSame([], ImageVariants::paths($huge->fresh()));
+    }
+
+    private function storedImage(string $filename, string $bytes, int $width, int $height): Media
+    {
+        $path = "sites/{$this->site->id}/2026/11/$filename";
+        Storage::disk('public')->put($path, $bytes);
+        $media = new Media(['alt' => null]);
+        $media->forceFill(['site_id' => $this->site->id, 'disk' => 'public', 'path' => $path, 'filename' => $filename,
+            'mime_type' => 'image/png', 'size' => strlen($bytes), 'width' => $width, 'height' => $height])->save();
+
+        return $media;
     }
 
     public function test_the_upload_counts_even_if_the_copies_fail(): void

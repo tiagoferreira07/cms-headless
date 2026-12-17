@@ -32,6 +32,8 @@ export interface Media {
     width: number | null;
     height: number | null;
     alt: string | null;
+    /** Smaller WebP copies of a JPEG, PNG or WebP image, narrowest first (empty for other files), for srcset. */
+    variants: { url: string; width: number; height: number }[];
 }
 
 export interface Entry<TData = Record<string, unknown>> {
@@ -88,6 +90,8 @@ export interface Media {
     width: number | null;
     height: number | null;
     alt: string | null;
+    /** Smaller WebP copies of a JPEG, PNG or WebP image, narrowest first (empty for other files), for srcset. */
+    variants: { url: string; width: number; height: number }[];
 }
 
 export interface PageSummary {
