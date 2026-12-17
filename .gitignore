@@ -28,3 +28,9 @@ Thumbs.db
 
 # Detalhes do computador de cada pessoa (ver docs/PROJETO.md)
 /docs/LOCAL.md
+
+# Testes ponta a ponta (npm run e2e)
+/database/e2e.sqlite
+/playwright-report
+/test-results
+/tests/e2e/.auth
