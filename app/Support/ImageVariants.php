@@ -72,7 +72,12 @@ class ImageVariants
 
         [$width, $height] = $size;
         $orientation = $media->mime_type === 'image/jpeg' ? $this->orientation($disk->readStream($media->path)) : 1;
-        if ($width * $height > self::MAX_PIXELS || ! $this->fitsInMemory($width, $height, $orientation)) {
+        if ($width * $height > self::MAX_PIXELS) {
+            return $this->skipped($media, 'Imagem com mais de 60 milhões de píxeis: ficou sem cópias mais pequenas (o site mostra o original).', [
+                'width' => $width, 'height' => $height,
+            ]);
+        }
+        if (! $this->fitsInMemory($width, $height, $orientation)) {
             return $this->skipped($media, 'Imagem grande demais para a memória do PHP: ficou sem cópias mais pequenas.', [
                 'width' => $width, 'height' => $height, 'memory_limit' => ini_get('memory_limit'),
             ]);

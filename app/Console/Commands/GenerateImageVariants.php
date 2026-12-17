@@ -52,7 +52,7 @@ class GenerateImageVariants extends Command
 
                     if ($copies === null) {
                         $failed++;
-                        $this->warn("{$media->filename}: ficou sem cópias (o motivo está no log; se for a memória, corra com php -d memory_limit=1G).");
+                        $this->warn("{$media->filename}: ficou sem cópias (o motivo está no log: se for a memória do PHP, corra com php -d memory_limit=1G).");
                     } elseif ($copies === []) {
                         $none++;
                     } else {
