@@ -193,7 +193,7 @@ php artisan view:cache
 
 ### 7.4 Worker da fila e agendador sempre a correr
 
-Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada, a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias) e a das tentativas de entrada falhadas com mais de 90 dias (`cms:activity-purge`, todos os dias) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
+Os webhooks e os emails (mensagens do formulário de contacto, links para redefinir a palavra-passe) são enviados por um worker da fila, e a publicação agendada, a limpeza do caixote dos ficheiros (`cms:media-purge`, todos os dias), a das tentativas de entrada falhadas com mais de 90 dias (`cms:activity-purge`, todos os dias) e a cópia de segurança da base de dados (`cms:backup`, às 03:00; precisa do `pg_dump` da versão 17 no servidor, ver o README) precisam do agendador. Sem eles, nada disto acontece, e não aparece nenhum erro no painel.
 
 - [ ] O worker corre com o `supervisor`, que o volta a arrancar se parar. Cria `/etc/supervisor/conf.d/padaria-central-worker.conf`:
 
@@ -231,13 +231,8 @@ sudo supervisorctl status padaria-central-worker
 
 Uma cópia só serve se puderes repô-la. Guarda as cópias também fora do servidor: se o servidor se perder, as cópias que estão nele perdem-se com ele.
 
-- [ ] As cópias correm no `crontab` de um utilizador que consegue ler `storage/app/public` (pode ser o `www-data`). A pasta `/var/backups/padaria-central` existe e pertence a esse utilizador.
-- [ ] A palavra-passe da base de dados fica num ficheiro `~/.pgpass` desse utilizador, só legível por ele (`chmod 600 ~/.pgpass`), com a linha `127.0.0.1:5432:padaria_central:padaria_central:a-palavra-passe`.
-- [ ] Todos os dias, uma cópia da base de dados, guardada durante 14 dias (no `cron`, o `%` leva `\` antes):
-
-```cron
-30 3 * * * pg_dump -h 127.0.0.1 -U padaria_central -Fc -f /var/backups/padaria-central/bd-$(date +\%F).dump padaria_central && find /var/backups/padaria-central -name 'bd-*.dump' -mtime +14 -delete
-```
+- [ ] A cópia da base de dados é feita pelo próprio CMS: o agendador do passo 7.4 corre o `php artisan cms:backup` todos os dias às 03:00. A cópia fica em `storage/app/private/backups`, e as que têm mais de 14 dias (`CMS_BACKUP_KEEP_DAYS`) são apagadas. O `pg_dump` do servidor tem de ser da versão 17, como o PostgreSQL (`pg_dump --version`); se estiver noutro sítio, indica-o em `CMS_PG_DUMP`. Corre `php artisan cms:backup` uma vez à mão para confirmar.
+- [ ] As cópias dos ficheiros correm no `crontab` de um utilizador que consegue ler `storage/app/public` (pode ser o `www-data`). A pasta `/var/backups/padaria-central` existe e pertence a esse utilizador.
 
 - [ ] Todos os dias, uma cópia dos ficheiros carregados no painel (`storage/app/public`), também guardada durante 14 dias:
 
@@ -245,13 +240,13 @@ Uma cópia só serve se puderes repô-la. Guarda as cópias também fora do serv
 45 3 * * * tar -czf /var/backups/padaria-central/ficheiros-$(date +\%F).tar.gz -C /var/www/padaria-central/storage/app public && find /var/backups/padaria-central -name 'ficheiros-*.tar.gz' -mtime +14 -delete
 ```
 
-- [ ] A pasta `/var/backups/padaria-central` é copiada para outro sítio (outro servidor, ou um armazenamento como o S3 ou o Backblaze, por exemplo com o `rclone`).
+- [ ] As pastas `storage/app/private/backups` e `/var/backups/padaria-central` são copiadas para outro sítio (outro servidor, ou um armazenamento como o S3 ou o Backblaze, por exemplo com o `rclone`).
 - [ ] Se os ficheiros estiverem no S3 (`CMS_MEDIA_DISK=s3`), liga o versionamento no bucket em vez da cópia dos ficheiros.
 - [ ] Testa a reposição da primeira vez e depois de três em três meses, numa base de dados à parte, sem tocar na verdadeira:
 
 ```bash
 sudo -u postgres createdb -O padaria_central padaria_central_teste
-pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste /var/backups/padaria-central/bd-2026-12-13.dump
+pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste storage/app/private/backups/Padaria-Central-2026-12-13-030000.dump
 psql -h 127.0.0.1 -U padaria_central -d padaria_central_teste -c "select count(*) from pages;"
 sudo -u postgres dropdb padaria_central_teste
 tar -tzf /var/backups/padaria-central/ficheiros-2026-12-13.tar.gz | head
@@ -270,7 +265,7 @@ Para repor a sério: corre `php artisan down` e `sudo supervisorctl stop padaria
 
 ### 7.7 Atualizar
 
-- [ ] Faz primeiro uma cópia da base de dados: corre à mão o `pg_dump` do passo 7.5, sem as `\` antes do `%`.
+- [ ] Faz primeiro uma cópia da base de dados: `php artisan cms:backup`.
 - [ ] Depois, na pasta do projeto:
 
 ```bash

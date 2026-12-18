@@ -61,4 +61,17 @@ return [
         'trash_days' => 30,
     ],
 
+    // Database backups (cms:backup, every day at 03:00 in routes/console.php). The files go to this disk and folder:
+    // "local" is storage/app/private/backups, never served to the site. Use another disk (S3) to keep them off the
+    // server. Uploaded files are not in the backup: they live on the media disk (CMS_MEDIA_DISK).
+    'backup' => [
+        'disk' => env('CMS_BACKUP_DISK', 'local'),
+        'folder' => 'backups',
+        // Backups older than this are deleted after each new one (the newest always stays).
+        'keep_days' => (int) env('CMS_BACKUP_KEEP_DAYS', 14),
+        // PostgreSQL's pg_dump, of the same major version as the server (17). On a Mac with Homebrew it is often
+        // not on the PATH: CMS_PG_DUMP=/opt/homebrew/opt/postgresql@17/bin/pg_dump
+        'pg_dump' => env('CMS_PG_DUMP', 'pg_dump'),
+    ],
+
 ];

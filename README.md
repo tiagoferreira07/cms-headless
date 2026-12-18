@@ -125,6 +125,21 @@ php artisan cms:two-factor-off tu@exemplo.pt
 | `api_keys` | Chaves de API (só o hash) |
 | `webhooks`, `webhook_deliveries` | Webhooks e as suas entregas |
 
+### Cópias de segurança
+
+`php artisan cms:backup` copia a base de dados inteira para `storage/app/private/backups` (nunca é servida pelo site). O agendador corre-o todos os dias às 03:00, e cada cópia nova apaga as que têm mais de 14 dias (`CMS_BACKUP_KEEP_DAYS`); só apaga ficheiros com o nome que ele dá (`nome-do-site-AAAA-MM-DD-HHMMSS`). Se a cópia falhar, o comando acaba com erro, escreve-o em `storage/logs` e não apaga nenhuma das antigas. Para guardar as cópias fora do servidor, aponta `CMS_BACKUP_DISK` para um disco S3. Os ficheiros enviados no painel não vão na cópia: ficam no disco dos ficheiros (`CMS_MEDIA_DISK`) e copiam-se com ele.
+
+- **PostgreSQL:** usa o `pg_dump`, que tem de ser da mesma versão do servidor (17). No Mac com o Homebrew, o `pg_dump` do `postgresql@17` costuma não estar no PATH: põe `CMS_PG_DUMP=/opt/homebrew/opt/postgresql@17/bin/pg_dump` no `.env`. A cópia fica no formato do `pg_dump` (`.dump`, já comprimida).
+- **SQLite:** uma cópia do ficheiro (`.sqlite.gz`).
+
+Para repor uma cópia do PostgreSQL numa base de dados (apaga o que lá estiver):
+
+```bash
+pg_restore --clean --if-exists --no-owner -d padaria_silva storage/app/private/backups/padaria-silva-2026-12-18-030000.dump
+```
+
+Experimenta primeiro numa base de dados vazia (`createdb teste_copia` e `-d teste_copia`): uma cópia só vale se der para a repor.
+
 ## Testes
 
 ```bash
@@ -301,6 +316,9 @@ tests/Feature/                       testes da API pública, de administração 
 - [x] Verificação em dois passos (2FA) no login do painel
 - [x] Imagens em vários tamanhos (cópias WebP e `srcset`)
 - [ ] Disco S3
-- [ ] Registo de atividade, backups, documentação OpenAPI, imagem Docker de produção
+- [x] Registo de atividade
+- [x] Cópias de segurança da base de dados (`cms:backup`)
+- [ ] Documentação OpenAPI
+- [ ] Imagem Docker de produção
 - [x] SDK em JS e webhooks
 - [ ] Publicar o SDK no npm

@@ -15,6 +15,8 @@
         </include>
     </source>
     <php>
+        <!-- The image tests make WebP copies with GD, which needs room: with PHP's usual 128M the full suite ran out near the end. -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_LOCALE" value="pt_PT"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
