@@ -74,7 +74,7 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 
 ## Estado dos PRs
 
-| PR | O que traz | Estado a 17/12 |
+| PR | O que traz | Estado a 18/12 |
 | --- | --- | --- |
 | [1](https://github.com/tiagoferreira07/cms-headless/pull/1) | CI: PHPUnit em SQLite e PostgreSQL 17, Pint, testes do SDK | No `main` (pelo PR 4) |
 | [2](https://github.com/tiagoferreira07/cms-headless/pull/2) | Worker da fila e agendador no Docker | No `main` (pelo PR 4) |

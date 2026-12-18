@@ -96,7 +96,7 @@ Estado real a 17 de dezembro de 2026 (até ao PR 23): o que o código faz, o que
 | Tarefas agendadas | ✅ | `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | Mensagens de erro em português | ✅ | Validação com os nomes dos campos do painel, e 401, 403, 404, 419, 429. Um `.env` antigo com `APP_LOCALE=en` mostra-as em inglês: muda para `pt_PT`. |
 | Segurança | ✅ | Cabeçalhos de segurança em tudo, CSP no painel, HSTS em HTTPS, proxies de confiança (`TRUSTED_PROXIES`). Lista de verificação de produção em `NOVO-CLIENTE.md` §7. |
-| Testes ponta a ponta (Playwright) | ✅ | `tests/e2e`, a 1280 e a 390 px: site (slideshow, menu, formulário de contacto), criar e publicar uma página com a pré-visualização, Aparência, ficheiros e caixote, papéis. Correm no CI; no computador, `npm run e2e`. |
+| Testes ponta a ponta (Playwright) | ✅ | `tests/e2e`, a 1280 e a 390 px: site (slideshow, menu, formulário de contacto), criar e publicar uma página com a pré-visualização, "Tornar página inicial", duas pessoas na mesma página, Aparência, ficheiros e caixote, papéis. Correm no CI; no computador, `npm run e2e`. |
 
 ## Como funciona o painel, passo a passo
 

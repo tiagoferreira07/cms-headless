@@ -1,6 +1,6 @@
 # Estrutura do projeto: que ficheiro faz o quê
 
-Mapa das pastas e ficheiros a 13 de dezembro de 2026, depois do PR 11, do passo 2.8 (API Resources, PR 12) e do caixote (F12, PR 13: API e ecrã). As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
+Mapa das pastas e ficheiros a 18 de dezembro de 2026, com tudo o que entrou até ao PR 23. As funcionalidades estão em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## A ideia em três peças
 
@@ -55,8 +55,8 @@ O editor abre um `iframe` com `/preview/pagina/{id}` (link assinado, 30 minutos)
 | `routes/api.php` | Rotas da API pública (`/api/v1`) e da API do painel (`/api/admin`). |
 | `routes/console.php` | Tarefas agendadas: `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias). |
 | `storage/` | Ficheiros carregados (`app/public/sites/...`), cache, sessões e registos de erro. Fora do Git. |
-| `tests/Feature/` | 407 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
-| `tests/e2e/`, `playwright.config.js` | Testes ponta a ponta com o Playwright (`npm run e2e`), a 1280 e a 390 px: o site, o editor de páginas com a pré-visualização, a Aparência, os ficheiros e o caixote, os papéis, a verificação em dois passos. `auth.setup.js` entra uma vez com cada conta; `support.js` tem os atalhos. Arrancam o CMS com uma base SQLite própria (`database/e2e.sqlite`) e a demonstração. |
+| `tests/Feature/` | 418 testes PHPUnit (3 só em PostgreSQL), um ficheiro por área; o `AdminResponsesTest` fixa o formato das respostas do painel. `tests/Concerns/BuildsCms.php` tem os atalhos para criar sites, membros, coleções, registos e chaves. |
+| `tests/e2e/`, `playwright.config.js` | Testes ponta a ponta com o Playwright (`npm run e2e`), a 1280 e a 390 px: o site, o editor de páginas com a pré-visualização, a Aparência, os ficheiros e o caixote, os papéis, a verificação em dois passos, "Tornar página inicial" e duas pessoas na mesma página. `auth.setup.js` entra uma vez com cada conta; `support.js` tem os atalhos. Arrancam o CMS com uma base SQLite própria (`database/e2e.sqlite`) e a demonstração. |
 | `.github/workflows/ci.yml` | CI em cada PR: PHPUnit em SQLite e em PostgreSQL 17, Pint, testes do SDK, build do painel e os testes ponta a ponta (Playwright), que guardam o relatório e o `laravel.log` quando falham. |
 | `.claude/agents/` | Os papéis da equipa (arquiteto, backend, base de dados, design, front-end, testes, revisão). |
 | `.claude/skills/` | Guias do Laravel Boost (boas práticas, testes, Tailwind). |

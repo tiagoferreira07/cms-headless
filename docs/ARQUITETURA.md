@@ -2,7 +2,7 @@
 
 12 de dezembro de 2026 · Tiago
 
-> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 17 de dezembro de 2026 (atualizado no PR 24, com tudo o que entrou até ao PR 23). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
+> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 18 de dezembro de 2026 (atualizado no PR 24, com tudo o que entrou até ao PR 23). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
 
 ## Visão geral
 
@@ -112,7 +112,7 @@ Cada gravação guarda uma versão (no máximo 50 por página). Publicar muda o 
 - **Página já publicada (PR 18).** "Gravar" guarda o título, o layout, os blocos e o SEO na coluna `draft`, e o site continua com a versão publicada até "Publicar alterações". O endereço, a página-mãe e a ordem mudam logo. "Descartar alterações" esquece o rascunho e guarda uma versão com o conteúdo publicado (PR 23). Gravar só o rascunho e descartá-lo não mudam o `updated_at`, por isso o `lastmod` do sitemap e o `updated_at` da API pública só mudam quando o site muda (PR 23).
 - **Duas pessoas na mesma página (PR 23).** O editor manda o `edit_version` que abriu em cada "Gravar" e "Publicar". Se entretanto outra pessoa gravou a página, o servidor responde 409 e não escreve nada; as alterações ficam no navegador e voltam a aparecer depois de recarregar. Um pedido sem `edit_version` (outros clientes da API) grava como antes.
 - **Página inicial.** É a página de primeiro nível com o endereço vazio (`/`). "Tornar página inicial" (menu de cada página, `POST …/pages/{page}/home`, PR 20) passa outra página para lá, e a antiga fica com um endereço feito a partir do título.
-- Um texto vazio (`""`) nos campos dos blocos é guardado como `null`, como a API já faz com os pedidos (PR 23).
+- Um texto vazio (`""`) nos campos dos blocos, dos registos e das Definições é guardado como `null`, como a API já faz com os pedidos (PR 23).
 
 **Se um cliente tiver um front-end separado** (Nuxt, Next, Astro), o contrato é o mesmo: o `iframe` aponta para o URL de pré-visualização desse front-end, que recebe o rascunho por `postMessage` (de outra origem, o editor não pode mexer no iframe diretamente) através de uma função do SDK (`cms.onPreview(callback)`). A base usa Blade, por isso este caso fica para quando aparecer.
 
@@ -178,7 +178,7 @@ Cada funcionalidade só entra com testes que provam o comportamento e os erros p
 
 | Nível | Ferramenta | O que cobre | Já existe |
 | --- | --- | --- | --- |
-| Funcionalidade (API) | PHPUnit, `php artisan test` | Cada rota: permissões por papel, validação, respostas, revisões, publicação, webhooks | Sim: 418 testes PHPUnit no `main` a 17/12 |
+| Funcionalidade (API) | PHPUnit, `php artisan test` | Cada rota: permissões por papel, validação, respostas, revisões, publicação, webhooks | Sim: 418 testes PHPUnit no `main` a 18/12 |
 | Componentes | PHPUnit | Cada componente valida os seus campos e a sua view desenha sem erros com dados de exemplo | Sim (PR 11) |
 | Pré-visualização | PHPUnit | Token inválido ou expirado é recusado; o rascunho não é gravado; HTML igual ao da página publicada | Sim (PR 7 e PR 11) |
 | Base de dados | PHPUnit + CI | Migrações sobem e descem em SQLite e PostgreSQL; seeders de demonstração correm | Sim (PR 1 e PR 11) |
