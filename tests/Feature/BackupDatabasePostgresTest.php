@@ -15,7 +15,7 @@ class BackupDatabasePostgresTest extends TestCase
         Storage::fake('local');
         config([
             'database.default' => 'cliente',
-            'database.connections.cliente' => ['driver' => 'pgsql', 'host' => 'db.local', 'port' => 5433, 'database' => 'padaria_silva', 'username' => 'padaria_silva', 'password' => 'segredo'],
+            'database.connections.cliente' => ['driver' => 'pgsql', 'host' => 'db.local', 'port' => 5433, 'database' => 'padaria_silva', 'username' => 'padaria_silva', 'password' => 'segredo', 'sslmode' => 'require'],
             'cms.backup.pg_dump' => '/opt/pg17/bin/pg_dump',
         ]);
         Process::fake(function (PendingProcess $process) {
@@ -31,7 +31,7 @@ class BackupDatabasePostgresTest extends TestCase
             && in_array('--format=custom', $process->command, true)
             && in_array('--dbname=padaria_silva', $process->command, true)
             && in_array('--host=db.local', $process->command, true)
-            && $process->environment === ['PGPASSWORD' => 'segredo']);
+            && $process->environment === ['PGPASSWORD' => 'segredo', 'PGSSLMODE' => 'require']);
         $this->assertSame('PGDMP', Storage::disk('local')->get(Storage::disk('local')->files('backups')[0]));
 
         Process::fake(fn () => Process::result(errorOutput: 'server version mismatch', exitCode: 1));

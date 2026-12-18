@@ -7,8 +7,10 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -31,6 +33,8 @@ class BackupDatabase extends Command
 
         $connection = config('database.default');
         $settings = config("database.connections.$connection");
+        // The temporary copies hold the whole database: readable only by this user.
+        $previousUmask = umask(0077);
         $temporary = tempnam(sys_get_temp_dir(), 'cms-backup-');
 
         try {
@@ -41,18 +45,22 @@ class BackupDatabase extends Command
             };
 
             $disk = Storage::disk(config('cms.backup.disk'));
-            $name = config('cms.backup.folder').'/'.config('app.name', 'cms').'-'.now()->format('Y-m-d-His').'.'.$extension;
-            $name = preg_replace('/[^A-Za-z0-9._\/-]+/', '-', $name);
+            $name = config('cms.backup.folder').'/'.(Str::slug((string) config('app.name')) ?: 'cms').'-'.now()->format('Y-m-d-His').'.'.$extension;
             $stream = fopen($file, 'rb');
-            $disk->writeStream($name, $stream);
+            $written = $stream !== false && $disk->writeStream($name, $stream);
             if (is_resource($stream)) {
                 fclose($stream);
             }
+            if (! $written) {
+                throw new RuntimeException('Não foi possível gravar a cópia no disco «'.config('cms.backup.disk').'» (espaço, permissões ou credenciais). As cópias antigas ficaram.');
+            }
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
+            Log::error('cms:backup falhou: '.$exception->getMessage());
 
             return self::FAILURE;
         } finally {
+            umask($previousUmask);
             foreach ([$temporary, $temporary.'.sqlite', $temporary.'.gz'] as $leftover) {
                 if (is_file($leftover)) {
                     unlink($leftover);
@@ -61,7 +69,7 @@ class BackupDatabase extends Command
         }
 
         $deleted = $this->deleteOldBackups($disk, $name, $keepDays);
-        $this->info("Cópia gravada em {$name} (disco «".config('cms.backup.disk')."»). Apagadas {$deleted} cópias com mais de {$keepDays} dias.");
+        $this->info("Cópia gravada em {$name} (disco «".config('cms.backup.disk')."»). Cópias com mais de {$keepDays} dias apagadas: {$deleted}.");
 
         return self::SUCCESS;
     }
@@ -74,7 +82,10 @@ class BackupDatabase extends Command
     private function dumpPostgres(array $settings, string $file): string
     {
         $result = Process::timeout(3600)
-            ->env(array_filter(['PGPASSWORD' => (string) ($settings['password'] ?? '')]))
+            ->env(array_filter([
+                'PGPASSWORD' => (string) ($settings['password'] ?? ''),
+                'PGSSLMODE' => (string) ($settings['sslmode'] ?? ''),
+            ]))
             ->run([
                 config('cms.backup.pg_dump'),
                 '--format=custom', '--no-owner', '--no-privileges',
@@ -113,13 +124,14 @@ class BackupDatabase extends Command
         return $gzipped;
     }
 
-    /** Deletes the backups older than $keepDays, never the one just made. */
+    /** Deletes the backups older than $keepDays, never the one just made nor a file this command did not name. */
     private function deleteOldBackups(Filesystem $disk, string $newest, int $keepDays): int
     {
         $limit = now()->subDays($keepDays)->getTimestamp();
         $deleted = 0;
         foreach ($disk->files(config('cms.backup.folder')) as $path) {
-            if ($path !== $newest && $disk->lastModified($path) < $limit) {
+            $isBackup = preg_match('/^[a-z0-9-]+-\d{4}-\d{2}-\d{2}-\d{6}\.(dump|sqlite\.gz)$/i', basename($path)) === 1;
+            if ($isBackup && $path !== $newest && $disk->lastModified($path) < $limit) {
                 $disk->delete($path);
                 $deleted++;
             }
