@@ -4,13 +4,11 @@ Cliente para a API pública do CMS, mais a verificação da assinatura dos webho
 
 ## Instalar
 
-Enquanto não for publicado no npm, instala a partir da pasta:
-
 ```bash
-npm install ../cms-headless/packages/cms-client
+npm install @cms-headless/client
 ```
 
-Para publicar: tira `"private": true` do `package.json`, muda o `name` para o teu âmbito npm e corre `npm publish`.
+Antes da primeira publicação no npm, instala a partir da pasta: `npm install ../cms-headless/packages/cms-client`.
 
 ## Ler conteúdo
 
@@ -120,3 +118,13 @@ Eventos: `entry.created`, `entry.updated`, `entry.published`, `entry.unpublished
 ```bash
 npm test
 ```
+
+## Publicar uma versão nova
+
+A publicação é feita pelo GitHub Actions (`.github/workflows/publish-sdk.yml`), com a proveniência do pacote, e ninguém precisa de ter a chave do npm no computador:
+
+1. Muda a `version` no `package.json` (ex.: `0.2.0`), faz o commit e junta-o ao `main`.
+2. Envia a etiqueta com a mesma versão: `git tag sdk-v0.2.0 && git push origin sdk-v0.2.0`.
+3. O workflow confirma que a etiqueta bate com a versão, corre os testes e publica.
+
+A etiqueta tem de apontar para um commit do `main`. A primeira publicação usa o segredo `NPM_TOKEN` do repositório: um "Granular access token" do npmjs.com com permissão de escrita e a opção de contornar a verificação em dois passos (expira, no máximo, ao fim de 90 dias). Depois de o pacote existir no npm, liga "Trusted publishing" nas definições do pacote, apontado para este repositório e para `publish-sdk.yml`, e apaga o segredo: a partir daí não há chave nenhuma para guardar nem renovar.

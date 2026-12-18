@@ -1,0 +1,61 @@
+name: Publicar o SDK no npm
+
+# Corre quando se envia uma etiqueta sdk-vX.Y.Z (ex.: git tag sdk-v0.1.0 && git push origin sdk-v0.1.0).
+# A primeira vez com o segredo NPM_TOKEN no repositório (Settings > Secrets and variables > Actions); depois de o
+# pacote existir, com "Trusted publishing" configurado no npmjs.com para este workflow, sem segredo.
+
+on:
+  push:
+    tags:
+      - 'sdk-v*'
+
+permissions:
+  contents: read
+  id-token: write # proveniência do pacote (e trusted publishing)
+
+jobs:
+  publish:
+    name: npm publish (packages/cms-client)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: packages/cms-client
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing (OIDC) needs npm 11.5.1 or newer; Node 20 and 22 bring npm 10.
+      - name: npm 11
+        run: npm install -g npm@^11.5.1
+
+      - name: Confirmar que a etiqueta está no main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "A etiqueta ${GITHUB_REF_NAME} não aponta para um commit do main."
+            exit 1
+          fi
+
+      - name: Confirmar que a etiqueta bate com a versão do package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "sdk-v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "A etiqueta ${GITHUB_REF_NAME} não bate com a versão ${version} do package.json."
+            exit 1
+          fi
+
+      - name: Testes
+        run: npm test
+
+      - name: Publicar
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
