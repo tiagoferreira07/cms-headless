@@ -274,4 +274,34 @@ class PageDraftTest extends TestCase
         $this->patchJson($url, ['blocks' => $sent['blocks'], 'title' => $sent['title'], 'seo' => $sent['seo']])->assertOk()
             ->assertJsonPath('draft', null);
     }
+
+    public function test_every_change_from_the_editor_checks_the_version_it_opened(): void
+    {
+        $opened = $this->getJson($this->url())->json('edit_version');
+        $this->patchJson($this->url(), ['blocks' => $this->text('Do colega')])->assertOk();
+        $revision = PageRevision::where('page_id', $this->page->id)->oldest('id')->first();
+
+        // Unpublishing, discarding the draft and restoring a version would all throw the colleague's draft away.
+        $this->patchJson($this->url(), ['status' => 'draft', 'edit_version' => $opened])->assertStatus(409);
+        $this->deleteJson($this->url("/draft?edit_version=$opened"))->assertStatus(409);
+        $this->postJson($this->url("/revisions/{$revision->id}/restore"), ['edit_version' => $opened])->assertStatus(409);
+
+        $page = $this->page->fresh();
+        $this->assertSame('published', $page->status);
+        $this->assertSame('<p>Do colega</p>', $page->draft['blocks'][0]['data']['body']);
+
+        // With the current version they go through.
+        $this->deleteJson($this->url('/draft?edit_version='.$page->edit_version))->assertOk()->assertJsonPath('draft', null);
+    }
+
+    public function test_a_page_that_is_not_on_the_site_also_refuses_an_older_version(): void
+    {
+        $draft = app(SavePage::class)($this->site, null, ['title' => 'Por publicar'], null);
+        $url = "/api/admin/sites/{$this->site->id}/pages/{$draft->id}";
+        $opened = $this->getJson($url)->json('edit_version');
+
+        $this->patchJson($url, ['title' => 'Do colega', 'edit_version' => $opened])->assertOk();
+        $this->patchJson($url, ['title' => 'Meu', 'edit_version' => $opened])->assertStatus(409);
+        $this->assertSame('Do colega', $draft->fresh()->title);
+    }
 }

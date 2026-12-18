@@ -158,3 +158,30 @@ test('«Tornar página inicial» troca a página do endereço / e a antiga fica 
     page.off('dialog', accept);
     errors.assertNone();
 });
+
+test('duas pessoas na mesma página: a segunda gravação é recusada e as alterações voltam ao recarregar', async ({ page, context }, testInfo) => {
+    const title = `Página partilhada ${testInfo.project.name} ${Date.now()}`;
+    await openPanel(page, 'pages');
+    await page.getByRole('button', { name: 'Nova página' }).click();
+    await page.getByRole('dialog').getByLabel('Título').fill(title);
+    await page.getByRole('button', { name: 'Criar e abrir' }).click();
+    await expect(page).toHaveURL(/\/pages\/[^/]+$/);
+    const address = page.url();
+    const titleField = (tab) => tab.getByRole('textbox', { name: 'Título', exact: true });
+
+    // A colleague (another tab) changes and saves the page first.
+    const colleague = await context.newPage();
+    await colleague.goto(address);
+    await titleField(colleague).fill(`${title} (colega)`);
+    await colleague.getByRole('button', { name: 'Gravar', exact: true }).first().click();
+    await expectNotice(colleague, 'Página gravada.');
+    await colleague.close();
+
+    await titleField(page).fill(`${title} (meu)`);
+    await page.getByRole('button', { name: 'Gravar', exact: true }).first().click();
+    await expectNotice(page, 'Outra pessoa gravou esta página');
+
+    await page.reload();
+    await expect(titleField(page)).toHaveValue(`${title} (colega)`);
+    await expect(page.getByText('Este navegador tem alterações a esta página')).toBeVisible();
+});

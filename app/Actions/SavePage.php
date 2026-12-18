@@ -97,7 +97,7 @@ final class SavePage
         return DB::transaction(function () use ($site, $page, $valid, $content, $parent, $slug, $path, $user, $wasLive, $toDraft) {
             $isNew = ! $page->exists;
             if (! $isNew && array_key_exists('edit_version', $valid)) {
-                $this->ensureUnchangedSince($page, (int) $valid['edit_version']);
+                $page->ensureUnchangedSince((int) $valid['edit_version']);
             }
             $oldPath = $page->path;
             $hadDraft = $page->draft !== null;
@@ -120,12 +120,11 @@ final class SavePage
 
             // Only the draft changed: the site did not, so neither do updated_at and updated_by (the draft has saved_by).
             if ($toDraft && array_diff(array_keys($page->getDirty()), ['draft']) === []) {
-                $page->timestamps = false;
+                Page::withoutTimestamps(fn () => $page->save());
             } else {
                 $page->updated_by = $user?->id;
+                $page->save();
             }
-            $page->save();
-            $page->timestamps = true;
             $changes = $this->activity->changedFields($page);
             $liveChanged = $isNew || array_diff($changes['fields'] ?? [], ['draft']) !== [];
 
@@ -165,18 +164,6 @@ final class SavePage
 
             return $page->refresh();
         });
-    }
-
-    /**
-     * Refuses the save when the page changed after the version the editor opened (someone else saved it). The row is
-     * locked until the end of the save, so two saves sent at the same moment cannot both pass.
-     */
-    private function ensureUnchangedSince(Page $page, int $version): void
-    {
-        $current = (int) Page::withTrashed()->whereKey($page->getKey())->lockForUpdate()->value('edit_version');
-        if ($current !== $version) {
-            throw new HttpException(409, 'Outra pessoa gravou esta página depois de a abrir. Recarregue a página para ver a versão atual; as suas alterações ficam guardadas neste navegador.');
-        }
     }
 
     /**

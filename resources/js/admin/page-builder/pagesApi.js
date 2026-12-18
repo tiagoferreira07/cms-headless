@@ -34,8 +34,8 @@ export function editablePage(page) {
 }
 
 /** "Descartar alterações": forgets the draft of a live page. Returns the page as the site shows it. */
-export function discardPageDraft(siteId, pageId) {
-    return api(`/sites/${siteId}/pages/${pageId}/draft`, { method: 'DELETE' });
+export function discardPageDraft(siteId, pageId, editVersion) {
+    return api(`/sites/${siteId}/pages/${pageId}/draft`, { method: 'DELETE', query: { edit_version: editVersion } });
 }
 
 export function savePage(siteId, pageId, payload) {
@@ -78,8 +78,8 @@ export function listPageRevisions(siteId, pageId) {
  * Puts back a version's title, blocks and SEO. Saving creates a new version; returns the page. On a live page
  * the version goes to the draft, like "Gravar".
  */
-export function restorePageRevision(siteId, pageId, revisionId) {
-    return api(`/sites/${siteId}/pages/${pageId}/revisions/${revisionId}/restore`, { method: 'POST' });
+export function restorePageRevision(siteId, pageId, revisionId, editVersion) {
+    return api(`/sites/${siteId}/pages/${pageId}/revisions/${revisionId}/restore`, { method: 'POST', body: { edit_version: editVersion } });
 }
 
 /** True when the page is published and its date has arrived. */

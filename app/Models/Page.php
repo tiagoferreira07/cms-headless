@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * A page of the client's site, built from blocks (components) and placed in a tree.
@@ -55,6 +56,21 @@ class Page extends Model
         static::updating(function (Page $page) {
             $page->edit_version = (int) $page->getOriginal('edit_version') + 1;
         });
+    }
+
+    /**
+     * Refuses a change (409) when the page changed after the version the editor opened: someone else saved it. Call
+     * it inside the transaction: the row stays locked until the end, so two saves at the same moment cannot both pass.
+     * This model must also be the current version (not loaded before another save in the meantime).
+     *
+     * @throws HttpException
+     */
+    public function ensureUnchangedSince(int $version): void
+    {
+        $current = (int) self::withTrashed()->whereKey($this->getKey())->lockForUpdate()->value('edit_version');
+        if ($current !== $version || (int) $this->edit_version !== $version) {
+            throw new HttpException(409, 'Outra pessoa gravou esta página depois de a abrir. Recarregue a página para ver a versão atual; as suas alterações ficam guardadas neste navegador.');
+        }
     }
 
     public function site(): BelongsTo

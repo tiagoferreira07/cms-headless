@@ -630,7 +630,7 @@ async function discardServerDraft() {
     }
     busy.value = true;
     try {
-        const fresh = await discardPageDraft(siteId.value, pageId.value);
+        const fresh = await discardPageDraft(siteId.value, pageId.value, page.value.edit_version);
         editor.load({ ...fresh, preview_url: page.value.preview_url });
         localStorage.removeItem(draftKey.value);
         localDraft.value = null;
@@ -638,10 +638,25 @@ async function discardServerDraft() {
         notify('Alterações descartadas.');
         render();
     } catch (error) {
-        notify(error.message, 'error');
+        conflictOr(error);
     } finally {
         busy.value = false;
     }
+}
+
+/**
+ * Someone else saved the page after it was opened (409): keeps the unsaved changes in this browser, dated now, so the
+ * notice "Este navegador tem alterações…" offers them again after reloading. Any other error is just shown.
+ */
+function conflictOr(error) {
+    if (error.status !== 409) {
+        notify(error.message, 'error');
+        return;
+    }
+    if (canEdit.value && page.value && editor.dirty.value) {
+        localStorage.setItem(draftKey.value, JSON.stringify({ at: new Date().toISOString(), page: editor.snapshot() }));
+    }
+    notify(error.message, 'error', 10000);
 }
 
 function recoverDraft() {
@@ -694,7 +709,7 @@ async function save(extra = {}) {
     } catch (error) {
         validation.value = error;
         if (error.status === 409) {
-            notify(error.message, 'error', 10000);
+            conflictOr(error);
         } else if (error.status === 422) {
             const block = revealFirstError(error);
             notify(block ? `Há campos por corrigir no bloco «${block}».` : 'Há campos por corrigir.', 'error');
@@ -723,10 +738,10 @@ async function changeStatus(status, question, done) {
     }
     busy.value = true;
     try {
-        applySaved(await savePage(siteId.value, pageId.value, { status }));
+        applySaved(await savePage(siteId.value, pageId.value, { status, edit_version: page.value.edit_version }));
         notify(done);
     } catch (error) {
-        notify(error.message, 'error');
+        conflictOr(error);
     } finally {
         busy.value = false;
     }
@@ -798,7 +813,7 @@ async function restore(revision) {
     }
     busy.value = true;
     try {
-        const restored = await restorePageRevision(siteId.value, pageId.value, revision.id);
+        const restored = await restorePageRevision(siteId.value, pageId.value, revision.id, page.value.edit_version);
         // Keep the open preview link, so the iframe does not reload.
         editor.load({ ...editablePage(restored), preview_url: page.value.preview_url });
         localStorage.removeItem(draftKey.value);
@@ -808,7 +823,7 @@ async function restore(revision) {
         notify('Versão reposta.');
         render();
     } catch (error) {
-        notify(error.message, 'error');
+        conflictOr(error);
     } finally {
         busy.value = false;
     }

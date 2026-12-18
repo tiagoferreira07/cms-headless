@@ -142,6 +142,7 @@ class PageController extends Controller
 
         return response()->json(new PageResource($save($site, $page, [
             'title' => $revision->title, 'blocks' => $revision->blocks, 'seo' => $revision->seo,
+            ...$request->only('edit_version'),
         ], $request->user())));
     }
 
@@ -152,21 +153,24 @@ class PageController extends Controller
     public function discardDraft(Request $request, Site $site, Page $page, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
+        $params = $request->validate(['edit_version' => ['sometimes', 'integer', 'min:0']]);
 
-        if ($page->draft !== null) {
-            DB::transaction(function () use ($request, $site, $page, $activity) {
+        DB::transaction(function () use ($request, $site, $page, $activity, $params) {
+            // The editor sends the version it opened: a draft someone else saved since then is not thrown away unseen.
+            if (array_key_exists('edit_version', $params)) {
+                $page->ensureUnchangedSince((int) $params['edit_version']);
+            }
+            if ($page->draft !== null) {
                 $page->draft = null;
-                $page->timestamps = false;
-                $page->save();
-                $page->timestamps = true;
+                Page::withoutTimestamps(fn () => $page->save());
                 $page->revisions()->create([
                     'status' => $page->status,
                     'title' => $page->title, 'blocks' => $page->blocks, 'seo' => $page->seo, 'user_id' => $request->user()->id,
                 ]);
                 SavePage::pruneRevisions($page);
                 $activity->record($site, $request->user(), 'page.draft_discarded', $page);
-            });
-        }
+            }
+        });
 
         return response()->json(new PageResource($page));
     }
