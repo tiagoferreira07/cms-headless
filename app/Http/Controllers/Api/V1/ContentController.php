@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ContentCollection;
 use App\Support\EntryPresenter;
 use App\Support\EntryQuery;
+use Dedoc\Scramble\Attributes\Endpoint;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,10 +18,12 @@ use Illuminate\Support\Str;
  * Read-only API for frontends. The site comes from the API key, never from the URL.
  * Only published entries are returned, unless the key has the "preview" ability and ?preview=1 is sent.
  */
+#[Group('Conteúdo', 'Coleções e registos.', weight: 0)]
 class ContentController extends Controller
 {
     use PublicApiResponses;
 
+    #[Endpoint(title: 'Coleções', description: 'As coleções do site, com os campos de cada uma (`handle`, `label`, `type`, `required`, `options`).')]
     public function collections(Request $request): JsonResponse
     {
         $collections = $this->site($request)->collections()->with('fields')->orderBy('name')->get()
@@ -35,6 +40,13 @@ class ContentController extends Controller
         return $this->respond($request, ['data' => $collections]);
     }
 
+    #[Endpoint(title: 'Registos de uma coleção', description: 'A lista paginada dos registos publicados. Num singleton (`kind: singleton`), o objeto do único registo. Os campos `media` vêm como objeto (`url`, `alt`, `width`, `height` e, nas imagens, `variants` para um `srcset`). Só se filtra e ordena por campos da coleção ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.')]
+    #[QueryParameter('filter', description: 'Filtros por campo: `filter[categoria]=web`, `filter[ano][gte]=2025` ou `filter[categoria][in]=web,app`. Operadores: `eq ne gt gte lt lte contains in null`.', type: 'object')]
+    #[QueryParameter('sort', description: 'Campos separados por vírgulas; `-` à frente para descendente.', example: '-published_at,titulo')]
+    #[QueryParameter('per_page', description: 'Registos por página (20 por omissão).', example: 20)]
+    #[QueryParameter('fields', description: 'Só estes campos, separados por vírgulas.', example: 'titulo,imagem')]
+    #[QueryParameter('include', description: 'Campos `relation` a expandir (o registo ligado em vez do id).', example: 'autor')]
+    #[QueryParameter('preview', description: '`1` mostra também o que ainda não está publicado. Só com uma chave que tenha a habilidade `preview`; nunca fica em cache.', type: 'int', example: 1)]
     public function index(Request $request, string $handle): JsonResponse
     {
         $collection = $this->collection($request, $handle);
@@ -77,6 +89,10 @@ class ContentController extends Controller
         ]);
     }
 
+    #[Endpoint(title: 'Um registo', description: 'Um registo publicado, pelo `slug` ou pelo `id` (UUID). 404 se não existir ou não estiver publicado.')]
+    #[QueryParameter('fields', description: 'Só estes campos, separados por vírgulas.', example: 'titulo,imagem')]
+    #[QueryParameter('include', description: 'Campos `relation` a expandir.', example: 'autor')]
+    #[QueryParameter('preview', description: '`1` mostra também o que ainda não está publicado. Só com uma chave que tenha a habilidade `preview`; nunca fica em cache.', type: 'int', example: 1)]
     public function show(Request $request, string $handle, string $idOrSlug): JsonResponse
     {
         $collection = $this->collection($request, $handle);

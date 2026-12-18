@@ -3,8 +3,13 @@
 namespace App\Providers;
 
 use App\Blocks\BlockRegistry;
+use App\Models\User;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,5 +41,12 @@ class AppServiceProvider extends ServiceProvider
                 ->by(mb_strtolower(is_string($email = $request->input('email')) ? $email : '').'|'.$request->ip()),
             Limit::perMinute(config('cms.admin.login_attempts_per_ip_per_minute'))->by('ip|'.$request->ip()),
         ]);
+
+        // OpenAPI of the public API (Scramble, config/scramble.php): /docs/api and /docs/api.json. Open on a local
+        // machine; elsewhere only to a super admin signed in to the panel. Every request needs an API key.
+        Gate::define('viewApiDocs', fn (?User $user = null): bool => (bool) $user?->is_super_admin);
+        Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {
+            $openApi->secure(SecurityScheme::http('bearer'));
+        });
     }
 }

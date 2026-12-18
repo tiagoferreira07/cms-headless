@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Api\V1\Concerns\PublicApiResponses;
 use App\Http\Controllers\Controller;
 use App\Support\SiteContent;
+use Dedoc\Scramble\Attributes\Endpoint;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,6 +15,7 @@ use Illuminate\Http\Request;
  * Read-only API for pages, menus and settings, for frontends built outside this project (Next, Nuxt, Astro…).
  * Only published pages, unless the key has the "preview" ability and ?preview=1 is sent.
  */
+#[Group('Site', 'Páginas, menus e definições.', weight: 1)]
 class SiteController extends Controller
 {
     use PublicApiResponses;
@@ -20,6 +24,9 @@ class SiteController extends Controller
      * Without ?path: the list of published pages (for routing and sitemaps).
      * With ?path=/servicos/web: that page, with its blocks and SEO (media as objects).
      */
+    #[Endpoint(title: 'Páginas', description: 'Sem `path`: a lista das páginas publicadas (`id`, `parent_id`, `title`, `path`, `published_at`, `updated_at`), para as rotas e o sitemap de um front-end. Com `path`: essa página, com os blocos e o SEO. 404 se não houver página publicada nesse caminho.')]
+    #[QueryParameter('path', description: 'O caminho de uma página; `/` é a página inicial.', example: '/servicos/web')]
+    #[QueryParameter('preview', description: '`1` mostra também o que ainda não está publicado. Só com uma chave que tenha a habilidade `preview`; nunca fica em cache.', type: 'int', example: 1)]
     public function pages(Request $request, SiteContent $content): JsonResponse
     {
         $params = $request->validate(['path' => ['sometimes', 'string', 'max:1000']]);
@@ -41,6 +48,7 @@ class SiteController extends Controller
         return $this->respond($request, ['data' => $pages]);
     }
 
+    #[Endpoint(title: 'Um menu', description: 'Os itens de um menu (na demonstração, `topo` e `rodape`), já com os endereços das páginas. 404 se não existir.')]
     public function menu(Request $request, SiteContent $content, string $handle): JsonResponse
     {
         $menu = $content->menu($this->site($request), $handle);
@@ -49,6 +57,7 @@ class SiteController extends Controller
         return $this->respond($request, ['data' => $menu]);
     }
 
+    #[Endpoint(title: 'Definições', description: 'As definições do site (nome, contactos, redes sociais, aparência…), agrupadas como no painel.')]
     public function settings(Request $request, SiteContent $content): JsonResponse
     {
         return $this->respond($request, ['data' => (object) $content->settings($this->site($request))]);
