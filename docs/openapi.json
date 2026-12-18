@@ -1,0 +1,1101 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "API p\u00fablica do CMS",
+        "version": "1.0.0",
+        "description": "API p\u00fablica do CMS (s\u00f3 de leitura), para o front-end de um site: cole\u00e7\u00f5es e registos, p\u00e1ginas, menus e defini\u00e7\u00f5es. Cada pedido leva uma chave de API (painel \u203a Programadores \u203a Chaves de API) em `Authorization: Bearer <chave>` ou `X-Api-Key: <chave>`. S\u00f3 devolve conte\u00fado publicado, a n\u00e3o ser com `?preview=1` e uma chave com a habilidade `preview`."
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000/api/v1"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Conte\u00fado",
+            "description": "Cole\u00e7\u00f5es e registos."
+        },
+        {
+            "name": "Site",
+            "description": "P\u00e1ginas, menus e defini\u00e7\u00f5es."
+        }
+    ],
+    "security": [
+        {
+            "chave_bearer": []
+        },
+        {
+            "chave_header": []
+        }
+    ],
+    "paths": {
+        "/collections": {
+            "get": {
+                "operationId": "content.collections",
+                "description": "As cole\u00e7\u00f5es do site, com os campos de cada uma (`handle`, `label`, `type`, `required`, `options`).",
+                "summary": "Cole\u00e7\u00f5es",
+                "tags": [
+                    "Conte\u00fado"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "As cole\u00e7\u00f5es.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "handle": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "collection",
+                                                            "singleton"
+                                                        ]
+                                                    },
+                                                    "fields": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "handle": {
+                                                                    "type": "string"
+                                                                },
+                                                                "label": {
+                                                                    "type": "string"
+                                                                },
+                                                                "type": {
+                                                                    "type": "string"
+                                                                },
+                                                                "required": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "options": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "additionalProperties": {}
+                                                                        },
+                                                                        {
+                                                                            "type": "array"
+                                                                        },
+                                                                        {
+                                                                            "type": "null"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "handle",
+                                                                "label",
+                                                                "type",
+                                                                "required",
+                                                                "options"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "handle",
+                                                    "name",
+                                                    "kind",
+                                                    "fields"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/content/{handle}": {
+            "get": {
+                "operationId": "content.index",
+                "description": "A lista paginada dos registos publicados. Num singleton (`kind: singleton`), o objeto do \u00fanico registo. Os campos `media` v\u00eam como objeto (`url`, `alt`, `width`, `height` e, nas imagens, `variants` para um `srcset`). S\u00f3 se filtra e ordena por campos da cole\u00e7\u00e3o ou por `id`, `slug`, `published_at`, `created_at` e `updated_at`.",
+                "summary": "Registos de uma cole\u00e7\u00e3o",
+                "tags": [
+                    "Conte\u00fado"
+                ],
+                "parameters": [
+                    {
+                        "name": "handle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Campos separados por v\u00edrgulas; `-` \u00e0 frente para descendente.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "example": "-published_at,titulo"
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Registos por p\u00e1gina (20 por omiss\u00e3o).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        },
+                        "example": 20
+                    },
+                    {
+                        "name": "fields",
+                        "in": "query",
+                        "description": "S\u00f3 estes campos, separados por v\u00edrgulas.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
+                        },
+                        "example": "titulo,imagem"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "Campos `relation` a expandir (o registo ligado em vez do id).",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
+                        },
+                        "example": "autor"
+                    },
+                    {
+                        "name": "preview",
+                        "in": "query",
+                        "description": "`1` mostra tamb\u00e9m o que ainda n\u00e3o est\u00e1 publicado. S\u00f3 com uma chave que tenha a habilidade `preview`; nunca fica em cache.",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "description": "Filtros por campo: `filter[categoria]=web`, `filter[ano][gte]=2025` ou `filter[categoria][in]=web,app`. Operadores: `eq ne gt gte lt lte contains in null`. Os campos `richtext`, `json` e `blocks` n\u00e3o servem de filtro.",
+                        "style": "deepObject",
+                        "schema": {
+                            "type": "object"
+                        },
+                        "explode": true,
+                        "x-deepObject-style": "qs"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Numa cole\u00e7\u00e3o, a lista paginada (cada registo com `id`, `slug`, `status`, `published_at` e os campos). Num singleton, o registo.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "current_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total": {
+                                                            "type": "integer"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "current_page",
+                                                        "per_page",
+                                                        "total",
+                                                        "last_page"
+                                                    ]
+                                                },
+                                                "links": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "next": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "prev": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "next",
+                                                        "prev"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta",
+                                                "links"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Um filtro, uma ordena\u00e7\u00e3o ou um par\u00e2metro inv\u00e1lido.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "N\u00e3o h\u00e1 cole\u00e7\u00e3o com este handle, ou o singleton ainda n\u00e3o tem conte\u00fado publicado.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/content/{handle}/{idOrSlug}": {
+            "get": {
+                "operationId": "content.show",
+                "description": "Um registo publicado, pelo `slug` ou pelo `id` (UUID). 404 se n\u00e3o existir ou n\u00e3o estiver publicado.",
+                "summary": "Um registo",
+                "tags": [
+                    "Conte\u00fado"
+                ],
+                "parameters": [
+                    {
+                        "name": "handle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "idOrSlug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "fields",
+                        "in": "query",
+                        "description": "S\u00f3 estes campos, separados por v\u00edrgulas.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "titulo,imagem"
+                    },
+                    {
+                        "name": "include",
+                        "in": "query",
+                        "description": "Campos `relation` a expandir.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "autor"
+                    },
+                    {
+                        "name": "preview",
+                        "in": "query",
+                        "description": "`1` mostra tamb\u00e9m o que ainda n\u00e3o est\u00e1 publicado. S\u00f3 com uma chave que tenha a habilidade `preview`; nunca fica em cache.",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "O registo, com `id`, `slug`, `status`, `published_at` e os campos.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "O registo n\u00e3o existe ou n\u00e3o est\u00e1 publicado.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/pages": {
+            "get": {
+                "operationId": "site.pages",
+                "description": "Sem `path`: a lista das p\u00e1ginas publicadas (`id`, `parent_id`, `title`, `path`, `published_at`, `updated_at`), para as rotas e o sitemap de um front-end. Com `path`: essa p\u00e1gina, com os blocos e o SEO. 404 se n\u00e3o houver p\u00e1gina publicada nesse caminho.",
+                "summary": "P\u00e1ginas",
+                "tags": [
+                    "Site"
+                ],
+                "parameters": [
+                    {
+                        "name": "path",
+                        "in": "query",
+                        "description": "O caminho de uma p\u00e1gina; `/` \u00e9 a p\u00e1gina inicial.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        },
+                        "example": "/servicos/web"
+                    },
+                    {
+                        "name": "preview",
+                        "in": "query",
+                        "description": "`1` mostra tamb\u00e9m o que ainda n\u00e3o est\u00e1 publicado. S\u00f3 com uma chave que tenha a habilidade `preview`; nunca fica em cache.",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sem `path`, a lista das p\u00e1ginas; com `path`, a p\u00e1gina com `blocks` e `seo`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "parent_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "path": {
+                                                                "type": "string"
+                                                            },
+                                                            "published_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "updated_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "parent_id",
+                                                            "title",
+                                                            "path",
+                                                            "published_at",
+                                                            "updated_at"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "parent_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "title": {
+                                                            "type": "string"
+                                                        },
+                                                        "path": {
+                                                            "type": "string"
+                                                        },
+                                                        "template": {
+                                                            "type": "string"
+                                                        },
+                                                        "seo": {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        },
+                                                        "blocks": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "additionalProperties": {}
+                                                            }
+                                                        },
+                                                        "published_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "updated_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "parent_id",
+                                                        "title",
+                                                        "path",
+                                                        "template",
+                                                        "seo",
+                                                        "blocks",
+                                                        "published_at",
+                                                        "updated_at"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "N\u00e3o h\u00e1 nenhuma p\u00e1gina publicada neste caminho.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/menus/{handle}": {
+            "get": {
+                "operationId": "site.menu",
+                "description": "Os itens de um menu (na demonstra\u00e7\u00e3o, `topo` e `rodape`), j\u00e1 com os endere\u00e7os das p\u00e1ginas. 404 se n\u00e3o existir.",
+                "summary": "Um menu",
+                "tags": [
+                    "Site"
+                ],
+                "parameters": [
+                    {
+                        "name": "handle",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "O menu.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "handle": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "handle",
+                                                "name",
+                                                "items"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "N\u00e3o h\u00e1 nenhum menu com este handle.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings": {
+            "get": {
+                "operationId": "site.settings",
+                "description": "As defini\u00e7\u00f5es do site (nome, contactos, redes sociais, apar\u00eancia\u2026), uma chave por defini\u00e7\u00e3o (`email`, `logo`\u2026). Os ficheiros v\u00eam como objeto.",
+                "summary": "Defini\u00e7\u00f5es",
+                "tags": [
+                    "Site"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "As defini\u00e7\u00f5es, uma chave por defini\u00e7\u00e3o.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "chave_bearer": {
+                "type": "http",
+                "description": "A chave de API em `Authorization: Bearer <chave>`.",
+                "scheme": "bearer"
+            },
+            "chave_header": {
+                "type": "apiKey",
+                "description": "A chave de API em `X-Api-Key: <chave>`.",
+                "in": "header",
+                "name": "X-Api-Key"
+            }
+        },
+        "responses": {
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
