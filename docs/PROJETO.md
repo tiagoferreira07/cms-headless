@@ -105,7 +105,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [24](https://github.com/tiagoferreira07/cms-headless/pull/24) | Este resumo e `ARQUITETURA.md` em dia | No `main` (`7fe8a8b`) |
 | [25](https://github.com/tiagoferreira07/cms-headless/pull/25) | Cópias de segurança automáticas da base de dados (`cms:backup`, todos os dias às 03:00) | No `main` (`6439c78`) |
 | [26](https://github.com/tiagoferreira07/cms-headless/pull/26) | Imagem Docker de produção (`docker/production/Dockerfile`, `docker-compose.production.yml`) construída e arrancada no CI | No `main` (`2c6b96f`) |
-| [27](https://github.com/tiagoferreira07/cms-headless/pull/27) | Documentação OpenAPI da API pública (Scramble): `docs/openapi.json` e `/docs/api` | Aberto |
+| [27](https://github.com/tiagoferreira07/cms-headless/pull/27) | Documentação OpenAPI da API pública (Scramble): `docs/openapi.json` e `/docs/api` | No `main` (`de1a2c1`) |
+| [28](https://github.com/tiagoferreira07/cms-headless/pull/28) | SDK pronto para o npm: `package.json` público, licença MIT e publicação pelo GitHub Actions com a etiqueta `sdk-vX.Y.Z` | Aberto |
 
 **Ramo antigo que importa**
 
@@ -122,9 +123,9 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 5. ~~Cópias de segurança automáticas da base de dados~~ (PR 25).
 6. ~~Documentação da API (OpenAPI), útil também para um servidor MCP mais tarde~~ (PR 27).
 7. ~~Imagem Docker para produção, para pôr um cliente online~~ (PR 26).
-8. Publicar o SDK de JavaScript no npm.
+8. Publicar o SDK de JavaScript no npm (PR 28 prepara tudo; falta a primeira publicação, com a conta npm do Tiago).
 
-A 18/12 o Tiago pediu também as 5 a 8 ("faz tudo"), um PR de cada vez, pela ordem 5, 7, 6 e 8. Na 6 ficou o Scramble (`dedoc/scramble`), a dependência nova que o gestor recomendou, com a autorização do Tiago para continuar a lista. Na 8 a primeira publicação precisa da conta npm do Tiago. Fora da lista ficam as notas abaixo e o disco S3 (a outra metade do B11), quando um cliente o pedir.
+A 18/12 o Tiago pediu também as 5 a 8 ("faz tudo"), um PR de cada vez, pela ordem 5, 7, 6 e 8. Na 6 ficou o Scramble (`dedoc/scramble`), a dependência nova que o gestor recomendou, com a autorização do Tiago para continuar a lista. Na 8 a primeira publicação precisa da conta npm do Tiago: o nome `@cms-headless/client` pede uma organização `cms-headless` no npm (está livre a 18/12), e o workflow `publish-sdk.yml` precisa do segredo `NPM_TOKEN` ou de "Trusted publishing" configurado no npmjs.com. Fora da lista ficam as notas abaixo e o disco S3 (a outra metade do B11), quando um cliente o pedir.
 
 ## Notas por resolver
 
