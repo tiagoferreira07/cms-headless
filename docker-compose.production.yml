@@ -1,0 +1,83 @@
+# One client's site in production, with the image of docker/production/Dockerfile: the site, the queue worker,
+# the scheduler (publishing, trash, backups at 03:00) and PostgreSQL 17. On the server, next to a .env made from
+# .env.example (APP_KEY, APP_URL, DB_*, MAIL_*):
+#
+#   docker compose -f docker-compose.production.yml up -d --build
+#   docker compose -f docker-compose.production.yml exec app php artisan cms:admin tu@exemplo.pt
+#
+# The site answers on port 8080: put a proxy with HTTPS in front (Caddy, Nginx, Cloudflare) and set TRUSTED_PROXIES.
+# Guide: NOVO-CLIENTE.md, "Com Docker".
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/production/Dockerfile
+  # One name per client (CMS_IMAGE in the .env), so two clients on one server never start each other's image.
+  image: ${CMS_IMAGE:-cms}-app
+  env_file: .env
+  environment: &app-environment
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+    # Errors in `docker compose logs`, whatever LOG_CHANNEL the .env (made from .env.example) says.
+    LOG_CHANNEL: stderr
+  volumes:
+    - storage:/var/www/html/storage/app
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    # Only this server reaches 8080 (the proxy with HTTPS in front); CMS_PORT=8080 opens it to everyone.
+    ports:
+      - "${CMS_PORT:-127.0.0.1:8080}:8080"
+    environment:
+      <<: *app-environment
+      # Each start: storage:link, migrations, config/route/view caches.
+      AUTORUN_ENABLED: "true"
+
+  # Sends the webhooks and the emails (contact form, password reset).
+  queue:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    # After the site's container has run the migrations.
+    depends_on:
+      app:
+        condition: service_healthy
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 10s
+
+  # Scheduled publishing, trash and failed sign-ins clean-up, and the database backup (cms:backup) at 03:00.
+  scheduler:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  storage:
+  pgdata:

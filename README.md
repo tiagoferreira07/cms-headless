@@ -319,6 +319,6 @@ tests/Feature/                       testes da API pública, de administração 
 - [x] Registo de atividade
 - [x] Cópias de segurança da base de dados (`cms:backup`)
 - [ ] Documentação OpenAPI
-- [ ] Imagem Docker de produção
+- [x] Imagem Docker de produção (`docker/production/Dockerfile`, guia em `NOVO-CLIENTE.md` §7.8)
 - [x] SDK em JS e webhooks
 - [ ] Publicar o SDK no npm
