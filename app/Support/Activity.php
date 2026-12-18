@@ -46,7 +46,7 @@ final class Activity
     ];
 
     /** Columns that change on every save and say nothing to a reader of the log. */
-    private const IGNORED_CHANGES = ['updated_at', 'created_at', 'updated_by', 'created_by', 'published_event_at'];
+    private const IGNORED_CHANGES = ['updated_at', 'created_at', 'updated_by', 'created_by', 'published_event_at', 'edit_version'];
 
     /** @param  array<string, mixed>  $changes */
     public function record(?Site $site, ?User $user, string $action, ?Model $subject = null, array $changes = []): ActivityLog

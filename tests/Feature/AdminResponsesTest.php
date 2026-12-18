@@ -50,7 +50,7 @@ class AdminResponsesTest extends TestCase
 
     private const PAGE_SUMMARY = [...self::PAGE_FIELDS, 'has_draft'];
 
-    private const PAGE = [...self::PAGE_FIELDS, 'site_id', 'blocks', 'seo', 'draft', 'created_by', 'updated_by', 'created_at', 'deleted_at', 'preview_url', 'url'];
+    private const PAGE = [...self::PAGE_FIELDS, 'site_id', 'blocks', 'seo', 'draft', 'edit_version', 'created_by', 'updated_by', 'created_at', 'deleted_at', 'preview_url', 'url'];
 
     private const PAGE_REVISION = ['id', 'page_id', 'status', 'title', 'blocks', 'seo', 'user_id', 'created_at', 'user' => ['id', 'name']];
 

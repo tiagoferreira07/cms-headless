@@ -17,6 +17,7 @@ use App\Support\Role;
 use App\Webhooks\WebhookEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -141,20 +142,35 @@ class PageController extends Controller
 
         return response()->json(new PageResource($save($site, $page, [
             'title' => $revision->title, 'blocks' => $revision->blocks, 'seo' => $revision->seo,
+            ...$request->only('edit_version'),
         ], $request->user())));
     }
 
-    /** "Descartar alterações": forgets the draft of a live page; the editor goes back to what the site shows. */
+    /**
+     * "Descartar alterações": forgets the draft of a live page; the editor goes back to what the site shows. The site
+     * does not change, so updated_at stays; a version with the published content goes on top of "Versões".
+     */
     public function discardDraft(Request $request, Site $site, Page $page, Activity $activity): JsonResponse
     {
         $this->authorizeSite($request, $site, Role::EDIT);
+        $params = $request->validate(['edit_version' => ['sometimes', 'integer', 'min:0']]);
 
-        if ($page->draft !== null) {
-            $page->draft = null;
-            $page->updated_by = $request->user()->id;
-            $page->save();
-            $activity->record($site, $request->user(), 'page.draft_discarded', $page);
-        }
+        DB::transaction(function () use ($request, $site, $page, $activity, $params) {
+            // The editor sends the version it opened: a draft someone else saved since then is not thrown away unseen.
+            if (array_key_exists('edit_version', $params)) {
+                $page->ensureUnchangedSince((int) $params['edit_version']);
+            }
+            if ($page->draft !== null) {
+                $page->draft = null;
+                Page::withoutTimestamps(fn () => $page->save());
+                $page->revisions()->create([
+                    'status' => $page->status,
+                    'title' => $page->title, 'blocks' => $page->blocks, 'seo' => $page->seo, 'user_id' => $request->user()->id,
+                ]);
+                SavePage::pruneRevisions($page);
+                $activity->record($site, $request->user(), 'page.draft_discarded', $page);
+            }
+        });
 
         return response()->json(new PageResource($page));
     }

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Creates or updates a page: validates its fields, blocks and SEO, builds its path from its parent,
@@ -24,7 +25,11 @@ use Illuminate\Validation\ValidationException;
  * A page that is live keeps what the site shows: a save that sends neither "status" nor "published_at" ("Gravar"
  * in the editor) puts the title, template, blocks and SEO in the page's draft, and the site goes on showing the
  * published ones. A save with a status ("Publicar", "Despublicar", "Arquivar", a schedule) moves the draft, with what
- * it sends on top, into the page. The address, the parent and the order apply at once, as before.
+ * it sends on top, into the page. The address, the parent and the order apply at once, as before. A save that only
+ * changes the draft leaves updated_at alone: the sitemap's lastmod and the public API's updated_at follow the site.
+ *
+ * Two people on one page: a save that sends "edit_version" (the editor always does) is refused with 409 when the
+ * page changed since that version, so nobody overwrites someone else's work without knowing.
  */
 final class SavePage
 {
@@ -36,9 +41,10 @@ final class SavePage
     public function __construct(private BlockValidator $blocks, private WebhookEvents $events, private Activity $activity) {}
 
     /**
-     * @param  array<string, mixed>  $input  title, slug, parent_id, template, status, published_at, sort_order, blocks, seo
+     * @param  array<string, mixed>  $input  title, slug, parent_id, template, status, published_at, sort_order, blocks, seo, edit_version
      *
      * @throws ValidationException
+     * @throws HttpException 409 when edit_version is not the page's current one
      */
     public function __invoke(Site $site, ?Page $page, array $input, ?User $user): Page
     {
@@ -55,6 +61,7 @@ final class SavePage
             'status' => ['sometimes', Rule::in(Page::STATUSES)],
             'published_at' => ['sometimes', 'nullable', 'date'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'edit_version' => ['sometimes', 'integer', 'min:0'],
             'blocks' => ['sometimes', 'array'],
             'seo' => ['sometimes', 'array:title,description,image,noindex'],
             'seo.title' => ['nullable', 'string', 'max:255'],
@@ -89,6 +96,9 @@ final class SavePage
 
         return DB::transaction(function () use ($site, $page, $valid, $content, $parent, $slug, $path, $user, $wasLive, $toDraft) {
             $isNew = ! $page->exists;
+            if (! $isNew && array_key_exists('edit_version', $valid)) {
+                $page->ensureUnchangedSince((int) $valid['edit_version']);
+            }
             $oldPath = $page->path;
             $hadDraft = $page->draft !== null;
             $before = $page->workingContent();
@@ -108,8 +118,13 @@ final class SavePage
                 $page->published_at = now();
             }
 
-            $page->updated_by = $user?->id;
-            $page->save();
+            // Only the draft changed: the site did not, so neither do updated_at and updated_by (the draft has saved_by).
+            if ($toDraft && array_diff(array_keys($page->getDirty()), ['draft']) === []) {
+                Page::withoutTimestamps(fn () => $page->save());
+            } else {
+                $page->updated_by = $user?->id;
+                $page->save();
+            }
             $changes = $this->activity->changedFields($page);
             $liveChanged = $isNew || array_diff($changes['fields'] ?? [], ['draft']) !== [];
 
@@ -123,7 +138,7 @@ final class SavePage
                 'status' => $page->draft !== null ? 'draft' : $page->status,
                 'title' => $working['title'], 'blocks' => $working['blocks'], 'seo' => $working['seo'], 'user_id' => $user?->id,
             ]);
-            $this->pruneRevisions($page);
+            self::pruneRevisions($page);
 
             // A save that only changed the draft of a live page changes nothing on the site: no webhook.
             if (! $toDraft || $liveChanged) {
@@ -261,7 +276,8 @@ final class SavePage
         ];
     }
 
-    private function pruneRevisions(Page $page): void
+    /** Keeps the newest KEEP_REVISIONS versions of the page. */
+    public static function pruneRevisions(Page $page): void
     {
         $keep = $page->revisions()->limit(self::KEEP_REVISIONS)->pluck('id');
         $page->revisions()->whereNotIn('id', $keep)->delete();
