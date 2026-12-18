@@ -1,6 +1,6 @@
 # Funcionalidades do CMS e como se usa o painel
 
-Estado real a 17 de dezembro de 2026 (até ao PR 23): o que o código faz, o que o painel mostra e o que os testes cobrem. Onde fica cada ficheiro está em [`ESTRUTURA.md`](ESTRUTURA.md); os problemas encontrados e o plano estão em [`AUDITORIA.md`](AUDITORIA.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
+Estado real a 18 de dezembro de 2026 (até ao PR 23): o que o código faz, o que o painel mostra e o que os testes cobrem. Onde fica cada ficheiro está em [`ESTRUTURA.md`](ESTRUTURA.md); os problemas encontrados e o plano estão em [`AUDITORIA.md`](AUDITORIA.md); como passar a maqueta de um cliente para o site está em [`GUIA-AGENTES.md`](GUIA-AGENTES.md).
 
 ## Resumo em quatro frases
 
