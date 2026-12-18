@@ -298,18 +298,18 @@ docker compose -f docker-compose.production.yml exec app php artisan cms:admin t
 - [ ] O site responde em `127.0.0.1:8080`, só dentro do servidor. Põe à frente um proxy com HTTPS no mesmo servidor (Caddy ou Nginx), como no passo 7.2, e define `TRUSTED_PROXIES` no `.env`. Só se o proxy estiver noutra máquina, abre a porta com `CMS_PORT=8080` no `.env` e fecha-a na firewall do fornecedor a quem não for o proxy (o Docker passa à frente do `ufw`).
 - [ ] Os ficheiros enviados no painel e as cópias de segurança ficam no volume `storage`, e a base de dados no volume `pgdata`. Não apagues os volumes (`docker compose down -v` apaga-os).
 - [ ] Para atualizar: `git pull` e `docker compose -f docker-compose.production.yml up -d --build`. O worker e o agendador só arrancam depois de o site ter corrido as migrações.
-- [ ] Cópias de segurança: o agendador corre o `cms:backup` às 03:00, como no passo 7.5, mas as cópias e os ficheiros ficam no volume `storage`, no mesmo servidor. Todos os dias, tira-os do volume para uma pasta do servidor e manda essa pasta para fora (por exemplo com o `rclone`):
+- [ ] Cópias de segurança: o agendador corre o `cms:backup` às 03:00, como no passo 7.5, mas as cópias e os ficheiros ficam no volume `storage`, no mesmo servidor. Todos os dias, tira-os do volume para uma pasta do servidor e manda essa pasta para fora (por exemplo com o `rclone`). A linha vai no `crontab` de um utilizador que pode usar o Docker (o `root` ou alguém do grupo `docker`), e a pasta tem de existir (`sudo mkdir -p /var/backups/padaria-central`):
 
 ```cron
 45 3 * * * cd /srv/padaria-central && docker compose -f docker-compose.production.yml exec -T app tar -czf - -C /var/www/html/storage/app private/backups public > /var/backups/padaria-central/copia-$(date +\%F).tar.gz && find /var/backups/padaria-central -name 'copia-*.tar.gz' -mtime +14 -delete
 ```
 
-- [ ] Para repor uma cópia da base de dados (apaga o que lá estiver; experimenta primeiro numa base de dados à parte, como no passo 7.5):
+- [ ] Para repor uma cópia da base de dados (apaga o que lá estiver; experimenta primeiro numa base de dados à parte, como no passo 7.5), tira primeiro o `.dump` da cópia do dia (`tar -xzf /var/backups/padaria-central/copia-2026-12-13.tar.gz private/backups/padaria-central-2026-12-13-030000.dump`). Repõe-a com o código da mesma altura, ou corre `php artisan migrate` a seguir:
 
 ```bash
 docker compose -f docker-compose.production.yml exec app php artisan down
 docker compose -f docker-compose.production.yml stop queue scheduler
-docker compose -f docker-compose.production.yml exec -T app sh -c 'PGPASSWORD="$DB_PASSWORD" pg_restore -h db -U "$DB_USERNAME" -d "$DB_DATABASE" --clean --if-exists --no-owner' < padaria-central-2026-12-13-030000.dump
+docker compose -f docker-compose.production.yml exec -T app sh -c 'PGPASSWORD="$DB_PASSWORD" pg_restore -h db -U "$DB_USERNAME" -d "$DB_DATABASE" --clean --if-exists --no-owner' < private/backups/padaria-central-2026-12-13-030000.dump
 docker compose -f docker-compose.production.yml start queue scheduler
 docker compose -f docker-compose.production.yml exec app php artisan up
 ```
