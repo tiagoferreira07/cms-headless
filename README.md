@@ -316,6 +316,9 @@ tests/Feature/                       testes da API pública, de administração 
 - [x] Verificação em dois passos (2FA) no login do painel
 - [x] Imagens em vários tamanhos (cópias WebP e `srcset`)
 - [ ] Disco S3
-- [ ] Registo de atividade, backups, documentação OpenAPI, imagem Docker de produção
+- [x] Registo de atividade
+- [x] Cópias de segurança da base de dados (`cms:backup`)
+- [ ] Documentação OpenAPI
+- [ ] Imagem Docker de produção
 - [x] SDK em JS e webhooks
 - [ ] Publicar o SDK no npm
