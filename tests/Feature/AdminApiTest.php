@@ -27,6 +27,29 @@ class AdminApiTest extends TestCase
         $this->withToken($token)->getJson('/api/admin/me')->assertJsonPath('user.id', $user->id);
     }
 
+    public function test_the_panel_signs_in_on_another_address_or_port_than_app_url(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@example.test']);
+        $panel = ['Origin' => 'http://127.0.0.1:8765', 'Referer' => 'http://127.0.0.1:8765/admin/login'];
+
+        $this->withHeaders($panel)
+            ->postJson('http://127.0.0.1:8765/api/admin/login', ['email' => 'ana@example.test', 'password' => 'password'])
+            ->assertOk();
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->withHeaders($panel)->getJson('http://127.0.0.1:8765/api/admin/me')->assertJsonPath('user.id', $user->id);
+    }
+
+    public function test_another_site_cannot_use_the_panel_session(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@example.test']);
+
+        $this->withHeaders(['Origin' => 'http://outro-site.test', 'Referer' => 'http://outro-site.test/'])
+            ->postJson('http://127.0.0.1:8765/api/admin/login', ['email' => 'ana@example.test', 'password' => 'password']);
+
+        $this->assertGuest('web');
+    }
+
     public function test_the_panel_signs_in_with_a_session_cookie_and_no_token(): void
     {
         $user = User::factory()->create(['email' => 'ana@example.test']);
