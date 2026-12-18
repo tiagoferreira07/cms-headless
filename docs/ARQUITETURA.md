@@ -2,7 +2,7 @@
 
 12 de dezembro de 2026 · Tiago
 
-> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 14 de dezembro de 2026 (atualizado no PR 14). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
+> Cópia do documento de arquitetura escrito no claude.ai ([original](https://claude.ai/artifact/GQZg2HjXRkr3SGnBEY5ZhU)), com o estado das tarefas a 18 de dezembro de 2026 (atualizado no PR 24, com tudo o que entrou até ao PR 23). A partir de agora é este ficheiro a referência: quando uma decisão ou uma tarefa mudar, atualiza-o no mesmo PR. O resumo do projeto e as regras de trabalho estão em [`docs/PROJETO.md`](PROJETO.md).
 
 ## Visão geral
 
@@ -16,7 +16,7 @@ O que já existia com o PR 3 (hoje no `main`) e se mantém:
 - **Um site por instalação**: a tabela `sites` fica com uma linha; o guia NOVO-CLIENTE.md explica a cópia por cliente.
 - **SDK JS** em `packages/cms-client` e site de demonstração em `/` (Blade).
 
-O que falta para a visão do Tiago, e que este documento desenha: um **construtor de páginas** com componentes e **pré-visualização ao vivo**, menus, definições do site com identidade visual, e uma forma clara de **ver a base de dados** num cliente como o DBeaver.
+O que este documento desenhou para a visão do Tiago, e que já está todo no `main`: um **construtor de páginas** com componentes e **pré-visualização ao vivo**, menus, definições do site com identidade visual (e o ecrã Aparência), e uma forma clara de **ver a base de dados** num cliente como o DBeaver. Depois vieram o caixote, a verificação em dois passos, as imagens em vários tamanhos e os rascunhos das páginas publicadas; o estado de cada funcionalidade está em [`FUNCIONALIDADES.md`](FUNCIONALIDADES.md).
 
 Princípios de arquitetura:
 
@@ -33,7 +33,7 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 
 | Tabela | Para que serve | Colunas principais |
 | --- | --- | --- |
-| users | Contas do painel | name, email, password, is\_super\_admin |
+| users | Contas do painel | name, email, password, is\_super\_admin, two\_factor\_secret, two\_factor\_recovery\_codes, two\_factor\_confirmed\_at (verificação em dois passos, PR 16; os dois primeiros cifrados) |
 | sites | O site do cliente (uma linha) | name, slug, domains, settings (JSON) |
 | site\_user | Quem pode editar e com que papel | site\_id, user\_id, role (owner, editor, viewer) |
 | api\_keys | Chaves da API pública | prefix, key\_hash, abilities, expires\_at, revoked\_at |
@@ -41,14 +41,14 @@ As 11 tabelas atuais ficam; juntam-se 6 novas para páginas, menus, histórico e
 | fields | Campos de cada coleção | handle, label, type, options, is\_required, sort\_order |
 | entries | Registos de cada coleção | status, slug, data (JSON), published\_at |
 | entry\_revisions | Histórico de cada registo | entry\_id, status, data, user\_id |
-| media | Ficheiros carregados | disk, path, mime\_type, size, width, height, alt |
+| media | Ficheiros carregados | disk, path, mime\_type, size, width, height, alt, meta (com as cópias WebP em `meta.variants`, PR 17), file\_deleted\_at (o ficheiro já saiu do disco, PR 13), deleted\_at (caixote) |
 | webhooks, webhook\_deliveries | Avisos para sistemas externos | url, events, secret / status\_code, attempt |
 
 **Tabelas novas**
 
 | Tabela | Para que serve | Colunas |
 | --- | --- | --- |
-| pages | Páginas do site, em árvore | id (uuid), site\_id, parent\_id, title, slug, path (único por site), template, status (draft, published, archived), blocks (JSON), seo (JSON: título, descrição, imagem, noindex), draft (JSON: as alterações por publicar de uma página visível, ou nulo; PR 18), sort\_order, published\_at, created\_by, updated\_by, timestamps, deleted\_at |
+| pages | Páginas do site, em árvore | id (uuid), site\_id, parent\_id, title, slug, path (único por site), template, status (draft, published, archived), blocks (JSON), seo (JSON: título, descrição, imagem, noindex), draft (JSON: as alterações por publicar de uma página visível, ou nulo; PR 18), edit\_version (sobe a cada alteração, para dois editores não se apagarem um ao outro; PR 23), sort\_order, published\_at, created\_by, updated\_by, timestamps, deleted\_at |
 | page\_revisions | Histórico e reposição de páginas | page\_id, status, title, blocks, seo, user\_id, created\_at |
 | menus | Menus do site (topo, rodapé) | site\_id, handle (único por site), name |
 | menu\_items | Ligações de cada menu, com submenus | menu\_id, parent\_id, label, type (page, entry, url), page\_id, entry\_id, url, open\_in\_new\_tab, sort\_order |
@@ -78,7 +78,7 @@ Cada componente são dois ficheiros:
 - `app/Blocks/HeroBlock.php`: nome, ícone, categoria e a lista de campos, com os mesmos tipos das coleções (`text`, `richtext`, `media`, `select`, `relation`…) e um tipo novo, `repeater`, para listas de itens dentro do bloco (cartões, perguntas, testemunhos).
 - `resources/views/blocks/hero.blade.php`: o HTML do componente, com as classes do design do cliente.
 
-Um `BlockRegistry` encontra todos os componentes e serve-os ao painel em `GET /api/admin/blocks`. O painel desenha o formulário de cada componente a partir dessa descrição, por isso um componente novo não precisa de código Vue. O campo `blocks` das coleções passa a usar o mesmo registo, para que um artigo também possa ser montado com componentes.
+Um `BlockRegistry` encontra todos os componentes e serve-os ao painel em `GET /api/admin/blocks`. O painel desenha o formulário de cada componente a partir dessa descrição, por isso um componente novo não precisa de código Vue. O campo `blocks` das coleções deve passar a usar o mesmo registo, para que um artigo também possa ser montado com componentes (ainda por fazer: ver as notas em [`PROJETO.md`](PROJETO.md#notas-por-resolver)).
 
 **Como funciona a pré-visualização**
 
@@ -107,7 +107,12 @@ O servidor desenha o rascunho com as mesmas views do site público; a base de da
 
 **Gravar e publicar**
 
-Gravar cria uma revisão. Publicar muda o estado para `published`, define `published_at` (agora ou numa data futura, com o agendamento que já existe) e dispara o webhook `page.published`. O botão "Ver no site" abre a página publicada.
+Cada gravação guarda uma versão (no máximo 50 por página). Publicar muda o estado para `published`, define `published_at` (agora ou numa data futura, com o agendamento) e dispara o webhook `page.published`. O botão "Ver no site" abre a página publicada.
+
+- **Página já publicada (PR 18).** "Gravar" guarda o título, o layout, os blocos e o SEO na coluna `draft`, e o site continua com a versão publicada até "Publicar alterações". O endereço, a página-mãe e a ordem mudam logo. "Descartar alterações" esquece o rascunho e guarda uma versão com o conteúdo publicado (PR 23). Gravar só o rascunho e descartá-lo não mudam o `updated_at`, por isso o `lastmod` do sitemap e o `updated_at` da API pública só mudam quando o site muda (PR 23).
+- **Duas pessoas na mesma página (PR 23).** O editor manda o `edit_version` que abriu em cada "Gravar" e "Publicar". Se entretanto outra pessoa gravou a página, o servidor responde 409 e não escreve nada; as alterações ficam no navegador e voltam a aparecer depois de recarregar. Um pedido sem `edit_version` (outros clientes da API) grava como antes.
+- **Página inicial.** É a página de primeiro nível com o endereço vazio (`/`). "Tornar página inicial" (menu de cada página, `POST …/pages/{page}/home`, PR 20) passa outra página para lá, e a antiga fica com um endereço feito a partir do título.
+- Um texto vazio (`""`) nos campos dos blocos, dos registos e das Definições é guardado como `null`, como a API já faz com os pedidos (PR 23).
 
 **Se um cliente tiver um front-end separado** (Nuxt, Next, Astro), o contrato é o mesmo: o `iframe` aponta para o URL de pré-visualização desse front-end, que recebe o rascunho por `postMessage` (de outra origem, o editor não pode mexer no iframe diretamente) através de uma função do SDK (`cms.onPreview(callback)`). A base usa Blade, por isso este caso fica para quando aparecer.
 
@@ -118,7 +123,7 @@ A fase 1 tem 8 funcionalidades novas; tudo o que já existe (coleções, registo
 | # | Funcionalidade | Rotas principais | Fase |
 | --- | --- | --- | --- |
 | B1 | Registo de componentes (`BlockRegistry`, classes em `app/Blocks`, tipo `repeater`, validação de blocos) | `GET /api/admin/blocks` | 1 |
-| B2 | Páginas: criar, editar, árvore, reordenar, duplicar, revisões, repor, publicar e agendar | `/api/admin/sites/{site}/pages`, `…/pages/{page}/revisions`, `…/pages/reorder` | 1 |
+| B2 | Páginas: criar, editar, árvore, reordenar, duplicar, revisões, repor, publicar e agendar; rascunho de uma página publicada (PR 18), tornar página inicial (PR 20) | `/api/admin/sites/{site}/pages`, `…/pages/{page}/revisions`, `…/pages/reorder`, `…/pages/{page}/draft`, `…/pages/{page}/home` | 1 |
 | B3 | Pré-visualização: token assinado, rota da página e desenho do rascunho | `GET /preview/pagina/{page}`, `POST /api/admin/sites/{site}/preview/render` | 1 |
 | B4 | Site público em Blade: resolver o caminho, desenhar a página com os componentes, 404 | `GET /{path}` | 1 |
 | B5 | API pública para páginas, menus e definições (com ficheiros e relações já resolvidos) | `GET /api/v1/pages?path=`, `/api/v1/menus/{handle}`, `/api/v1/settings` | 1 |
@@ -141,14 +146,16 @@ A fase 1 tem 8 funcionalidades novas; tudo o que já existe (coleções, registo
 
 ## Estrutura do backoffice
 
-O painel continua em Vue 3 + Tailwind 4 em `/admin` e ganha 4 ecrãs novos (Páginas, Editor de página, Menus, Definições do site). A barra lateral fica agrupada assim:
+O painel continua em Vue 3 + Tailwind 4 em `/admin`. A barra lateral está agrupada assim (cada grupo só aparece a quem tem o papel):
 
-| Grupo | Ecrãs | Estado |
+| Grupo | Ecrãs | Quem vê |
 | --- | --- | --- |
-| Conteúdo | Início (atividade recente, atalhos), Páginas, Coleções e registos, Ficheiros, Mensagens | Páginas e Mensagens novos |
-| Site | Menus, Definições (identidade, contactos, SEO) | Novos |
-| Programadores | Chaves API, Webhooks, Construtor de coleções | Já existem |
-| Equipa | Membros, Utilizadores | Já existem |
+| Conteúdo | Início (atividade recente, atalhos), Páginas, Coleções e registos, Ficheiros, Mensagens, Caixote (PR 13) | Todos; o Caixote só editores e owners |
+| Site | Menus, Aparência (cabeçalho e rodapé, PR 14), Definições (identidade, contactos, SEO) | Menus para editores e owners; Aparência e Definições só para quem gere |
+| Programadores | Construtor de coleções, Chaves API, Webhooks | Quem gere |
+| Equipa | Membros, Utilizadores | Membros para quem gere; Utilizadores só para o super admin |
+
+Fora da barra lateral: "A minha conta" (nome, palavra-passe e verificação em dois passos, PR 16), a entrada com recuperação da palavra-passe e o pedido do código de 6 algarismos.
 
 **Editor de página** (o ecrã mais importante)
 
@@ -171,11 +178,11 @@ Cada funcionalidade só entra com testes que provam o comportamento e os erros p
 
 | Nível | Ferramenta | O que cobre | Já existe |
 | --- | --- | --- | --- |
-| Funcionalidade (API) | PHPUnit, `php artisan test` | Cada rota: permissões por papel, validação, respostas, revisões, publicação, webhooks | Sim, mais de 120 com os PRs 5 e 7 |
-| Componentes | PHPUnit | Cada componente valida os seus campos e a sua view desenha sem erros com dados de exemplo | Não |
-| Pré-visualização | PHPUnit | Token inválido ou expirado é recusado; o rascunho não é gravado; HTML igual ao da página publicada | Não |
-| Base de dados | PHPUnit + CI | Migrações sobem e descem em SQLite e PostgreSQL; seeders de demonstração correm | Parcial (PR 1) |
-| Ponta a ponta | Playwright | Entrar, criar página, adicionar 3 componentes, ver a pré-visualização mudar, publicar, abrir no site | Não |
+| Funcionalidade (API) | PHPUnit, `php artisan test` | Cada rota: permissões por papel, validação, respostas, revisões, publicação, webhooks | Sim: 418 testes PHPUnit no `main` a 18/12 |
+| Componentes | PHPUnit | Cada componente valida os seus campos e a sua view desenha sem erros com dados de exemplo | Sim (PR 11) |
+| Pré-visualização | PHPUnit | Token inválido ou expirado é recusado; o rascunho não é gravado; HTML igual ao da página publicada | Sim (PR 7 e PR 11) |
+| Base de dados | PHPUnit + CI | Migrações sobem e descem em SQLite e PostgreSQL; seeders de demonstração correm | Sim (PR 1 e PR 11) |
+| Ponta a ponta | Playwright | Entrar, criar página, adicionar componentes, ver a pré-visualização mudar, publicar, abrir no site; papéis, 2FA, caixote, página inicial | Sim (PR 15 em diante), a 1280 e a 390 px |
 | SDK | Testes do pacote | Funções novas (`getPage`, `getMenu`, `onPreview`) | Sim, parcial |
 
 **Regras**
@@ -183,7 +190,7 @@ Cada funcionalidade só entra com testes que provam o comportamento e os erros p
 - Usar factories (criar `PageFactory`, `MenuFactory`, `MenuItemFactory`) em vez de criar dados à mão.
 - Um teste por comportamento, com nome que diz o que prova.
 - O agente de testes revê cada PR das outras áreas e acrescenta o que faltar; não reescreve testes que já passam.
-- Playwright é uma dependência nova de desenvolvimento: só se instala com o sim do Tiago (ver decisões).
+- Playwright (`@playwright/test`) é dependência de desenvolvimento desde o PR 15, com o sim do Tiago. Corre no CI e no computador com `npm run e2e`.
 
 ## Divisão de tarefas por papel
 
@@ -207,7 +214,7 @@ O trabalho corre em 4 etapas; a base de dados abre caminho, o backend e o design
 | D4 | Design backoffice | Ligar o editor à pré-visualização ao vivo e à API real | D3, B2, B3 | 3 | Feito (PR 11) |
 | T1 | Testes | Plano de testes e revisão dos testes atuais; base para CI do PR 1 | nenhuma | 1 | Feito (PR 5) |
 | T2 | Testes | Testes de cada tarefa DB e B à medida que entram | cada tarefa | 1–3 | Contínuo; no PR 11, um teste por componente e um por fluxo principal |
-| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | Feito (PR 15): `tests/e2e` no CI, a 1280 e a 390 px |
+| T3 | Testes | Playwright ponta a ponta do editor | D4, decisão 3 | 4 | Feito (PR 15): `tests/e2e` no CI, a 1280 e a 390 px; cada PR de painel acrescenta o seu fluxo |
 | F1 | Front-end | Views Blade dos 10 componentes base e layout do site base (cabeçalho, rodapé com menus) | B1, referências do Tiago | 3 | Feito: estrutura no PR 11; design novo da fase 4 no PR 14 (cabeçalho em 4 formas, rodapé em 3, Slideshow e os componentes com o aspeto do protótipo aprovado) |
 | F2 | Front-end | Afinar o design base e o primeiro design de cliente | F1, D4 | 4 | Design base feito no PR 14; o design de cada cliente parte daí, pelo caminho em [`GUIA-AGENTES.md`](GUIA-AGENTES.md) |
 
@@ -227,4 +234,9 @@ Cinco decisões mudam o plano; cada uma tem uma recomendação, que é o que a e
 | 4 | Base de dados local (decidido): PostgreSQL, visto no DBeaver | PostgreSQL | Escolha do Tiago; o mesmo motor que em produção | Decidido: PostgreSQL |
 | 5 | Sites de referência para o design base | Recebidas: apple.com/pt, vercel.com, landonorris.com (com poucas animações) | O front-end está parado à espera disto e de F1 | Recebidas |
 
-Decisões do Tiago depois do documento: B11 (imagens em vários tamanhos e S3) ficou parado até 14/12, quando o Tiago disse sim às imagens em vários tamanhos (PR 17; o S3 continua por fazer); o backoffice usa o visual do PR 6 com modo escuro; nenhum PR é proposto para merge sem a aprovação da revisão de código.
+Decisões do Tiago depois do documento:
+
+- O backoffice usa o visual do PR 6, com modo escuro; nenhum PR é proposto para merge sem a aprovação da revisão de código.
+- 14/12: sim às cinco melhorias, feitas uma por PR. Testes ponta a ponta com o Playwright (PR 15). Verificação em dois passos com `pragmarx/google2fa` e `bacon/bacon-qr-code`, sem o Fortify (PR 16). Imagens em vários tamanhos com o GD (PR 17; o disco S3 fica para quando um cliente o pedir). "Gravar" como rascunho numa página publicada (PR 18). "Apagar já" nos ficheiros (PR 19).
+- 17/12: escolheu as correções seguintes. "Tornar página inicial" (PR 20). Um ícone próprio para "Apagar já" e "Apagar de vez" (PR 21). O painel entra noutra porta ou endereço que não o do `APP_URL` (PR 22). As notas das revisões dos rascunhos (PR 23). Esta atualização da documentação (PR 24).
+- 18/12: pediu também as cópias de segurança automáticas da base de dados, a imagem Docker de produção, a documentação OpenAPI e a publicação do SDK no npm, um PR de cada vez.
