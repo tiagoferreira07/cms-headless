@@ -119,6 +119,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Check docker-compose.production.yml
+        run: cp .env.example .env && docker compose -f docker-compose.production.yml config -q && rm .env
+
       - name: Build the image
         run: docker build -f docker/production/Dockerfile -t cms-production .
 
@@ -136,7 +139,9 @@ jobs:
           curl -fsS -o /dev/null http://localhost:8080/admin
 
       - name: Back up the database inside the container
-        run: docker exec app php artisan cms:backup
+        run: |
+          docker exec app php artisan migrate:status
+          docker exec app php artisan cms:backup
 
       - name: Logs
         if: failure()

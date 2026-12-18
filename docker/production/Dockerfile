@@ -56,8 +56,7 @@ COPY --chown=www-data:www-data --from=vendor /app /var/www/html
 COPY --chown=www-data:www-data --from=assets /app/public/build /var/www/html/public/build
 
 USER www-data
-RUN php artisan package:discover --ansi \
-    && rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php
+RUN php artisan package:discover --ansi
 
 # The site answers on 8080 (put a proxy with HTTPS in front, or SSL_MODE). Uploaded files and backups live in
 # storage/app: keep that folder in a volume, or they are lost when the container is replaced.

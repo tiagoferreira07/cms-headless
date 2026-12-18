@@ -20,5 +20,9 @@ database/*.sqlite
 tests/e2e/.auth
 test-results
 playwright-report
-docs/LOCAL.md
-packages/cms-client/node_modules
+docs
+packages
+tests
+.claude
+.ai
+playwright.config.js

@@ -12,12 +12,15 @@ x-app: &app
   build:
     context: .
     dockerfile: docker/production/Dockerfile
-  image: ${COMPOSE_PROJECT_NAME:-cms}-app
+  # One name per client (CMS_IMAGE in the .env), so two clients on one server never start each other's image.
+  image: ${CMS_IMAGE:-cms}-app
   env_file: .env
-  environment:
+  environment: &app-environment
     DB_CONNECTION: pgsql
     DB_HOST: db
     DB_PORT: 5432
+    # Errors in `docker compose logs`, whatever LOG_CHANNEL the .env (made from .env.example) says.
+    LOG_CHANNEL: stderr
   volumes:
     - storage:/var/www/html/storage/app
   restart: unless-stopped
@@ -28,12 +31,11 @@ x-app: &app
 services:
   app:
     <<: *app
+    # Only this server reaches 8080 (the proxy with HTTPS in front); CMS_PORT=8080 opens it to everyone.
     ports:
-      - "8080:8080"
+      - "${CMS_PORT:-127.0.0.1:8080}:8080"
     environment:
-      DB_CONNECTION: pgsql
-      DB_HOST: db
-      DB_PORT: 5432
+      <<: *app-environment
       # Each start: storage:link, migrations, config/route/view caches.
       AUTORUN_ENABLED: "true"
 
@@ -41,6 +43,10 @@ services:
   queue:
     <<: *app
     command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    # After the site's container has run the migrations.
+    depends_on:
+      app:
+        condition: service_healthy
     stop_signal: SIGTERM
     healthcheck:
       test: ["CMD", "healthcheck-queue"]
@@ -50,6 +56,9 @@ services:
   scheduler:
     <<: *app
     command: ["php", "/var/www/html/artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
     stop_signal: SIGTERM
     healthcheck:
       test: ["CMD", "healthcheck-schedule"]

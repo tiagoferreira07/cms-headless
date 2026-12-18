@@ -246,7 +246,7 @@ Uma cópia só serve se puderes repô-la. Guarda as cópias também fora do serv
 
 ```bash
 sudo -u postgres createdb -O padaria_central padaria_central_teste
-pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste storage/app/private/backups/Padaria-Central-2026-12-13-030000.dump
+pg_restore -h 127.0.0.1 -U padaria_central --no-owner -d padaria_central_teste storage/app/private/backups/padaria-central-2026-12-13-030000.dump
 psql -h 127.0.0.1 -U padaria_central -d padaria_central_teste -c "select count(*) from pages;"
 sudo -u postgres dropdb padaria_central_teste
 tar -tzf /var/backups/padaria-central/ficheiros-2026-12-13.tar.gz | head
@@ -287,7 +287,7 @@ php artisan up
 
 Se o servidor do cliente tiver Docker, a imagem de produção (`docker/production/Dockerfile`) já traz o código, os pacotes PHP sem os de desenvolvimento, o painel compilado e o `pg_dump` 17 para as cópias de segurança. O `docker-compose.production.yml` arranca o site, o worker da fila, o agendador e o PostgreSQL 17.
 
-- [ ] No servidor, com o projeto do cliente e o `.env` do passo 7.1 (com `DB_HOST=db`; o resto do `.env` é igual):
+- [ ] No servidor, com o projeto do cliente e o `.env` do passo 7.1, mais `CMS_IMAGE=padaria-central` (o nome da imagem deste cliente). O `DB_HOST` do `.env` é ignorado: o compose liga o site ao contentor `db`. Os registos de erros saem em `docker compose -f docker-compose.production.yml logs`, seja qual for o `LOG_CHANNEL` do `.env`.
 
 ```bash
 docker compose -f docker-compose.production.yml up -d --build
@@ -295,6 +295,21 @@ docker compose -f docker-compose.production.yml exec app php artisan cms:admin t
 ```
 
 - [ ] Em cada arranque, o contentor do site cria a ligação `storage`, corre as migrações e faz as caches da configuração, das rotas e das vistas. Depois de mudar o `.env`, basta `docker compose -f docker-compose.production.yml up -d`.
-- [ ] O site responde na porta 8080. Põe à frente um proxy com HTTPS (Caddy, Nginx ou Cloudflare), como no passo 7.2, e define `TRUSTED_PROXIES` no `.env`.
+- [ ] O site responde em `127.0.0.1:8080`, só dentro do servidor. Põe à frente um proxy com HTTPS no mesmo servidor (Caddy ou Nginx), como no passo 7.2, e define `TRUSTED_PROXIES` no `.env`. Só se o proxy estiver noutra máquina, abre a porta com `CMS_PORT=8080` no `.env` e fecha-a na firewall do fornecedor a quem não for o proxy (o Docker passa à frente do `ufw`).
 - [ ] Os ficheiros enviados no painel e as cópias de segurança ficam no volume `storage`, e a base de dados no volume `pgdata`. Não apagues os volumes (`docker compose down -v` apaga-os).
-- [ ] Para atualizar: `git pull` e `docker compose -f docker-compose.production.yml up -d --build`.
+- [ ] Para atualizar: `git pull` e `docker compose -f docker-compose.production.yml up -d --build`. O worker e o agendador só arrancam depois de o site ter corrido as migrações.
+- [ ] Cópias de segurança: o agendador corre o `cms:backup` às 03:00, como no passo 7.5, mas as cópias e os ficheiros ficam no volume `storage`, no mesmo servidor. Todos os dias, tira-os do volume para uma pasta do servidor e manda essa pasta para fora (por exemplo com o `rclone`):
+
+```cron
+45 3 * * * cd /srv/padaria-central && docker compose -f docker-compose.production.yml exec -T app tar -czf - -C /var/www/html/storage/app private/backups public > /var/backups/padaria-central/copia-$(date +\%F).tar.gz && find /var/backups/padaria-central -name 'copia-*.tar.gz' -mtime +14 -delete
+```
+
+- [ ] Para repor uma cópia da base de dados (apaga o que lá estiver; experimenta primeiro numa base de dados à parte, como no passo 7.5):
+
+```bash
+docker compose -f docker-compose.production.yml exec app php artisan down
+docker compose -f docker-compose.production.yml stop queue scheduler
+docker compose -f docker-compose.production.yml exec -T app sh -c 'PGPASSWORD="$DB_PASSWORD" pg_restore -h db -U "$DB_USERNAME" -d "$DB_DATABASE" --clean --if-exists --no-owner' < padaria-central-2026-12-13-030000.dump
+docker compose -f docker-compose.production.yml start queue scheduler
+docker compose -f docker-compose.production.yml exec app php artisan up
+```
