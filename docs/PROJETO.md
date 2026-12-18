@@ -125,7 +125,7 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 7. ~~Imagem Docker para produção, para pôr um cliente online~~ (PR 26).
 8. Publicar o SDK de JavaScript no npm (PR 28 prepara tudo; falta a primeira publicação, com a conta npm do Tiago).
 
-A 18/12 o Tiago pediu também as 5 a 8 ("faz tudo"), um PR de cada vez, pela ordem 5, 7, 6 e 8. Na 6 ficou o Scramble (`dedoc/scramble`), a dependência nova que o gestor recomendou, com a autorização do Tiago para continuar a lista. Na 8 a primeira publicação precisa da conta npm do Tiago: o nome `@cms-headless/client` pede uma organização `cms-headless` no npm (está livre a 18/12), e o workflow `publish-sdk.yml` precisa do segredo `NPM_TOKEN` ou de "Trusted publishing" configurado no npmjs.com. Fora da lista ficam as notas abaixo e o disco S3 (a outra metade do B11), quando um cliente o pedir.
+A 18/12 o Tiago pediu também as 5 a 8 ("faz tudo"), um PR de cada vez, pela ordem 5, 7, 6 e 8. Na 6 ficou o Scramble (`dedoc/scramble`), a dependência nova que o gestor recomendou, com a autorização do Tiago para continuar a lista. Na 8 a primeira publicação precisa da conta npm do Tiago: o nome `@cms-headless/client` pede uma organização `cms-headless` no npm (está livre a 18/12), e a primeira publicação pelo workflow `publish-sdk.yml` precisa do segredo `NPM_TOKEN` (um token granular, que expira ao fim de 90 dias); depois, "Trusted publishing" no npmjs.com dispensa o segredo. Fora da lista ficam as notas abaixo e o disco S3 (a outra metade do B11), quando um cliente o pedir.
 
 ## Notas por resolver
 

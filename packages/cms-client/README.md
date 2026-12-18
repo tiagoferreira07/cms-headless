@@ -127,4 +127,4 @@ A publicação é feita pelo GitHub Actions (`.github/workflows/publish-sdk.yml`
 2. Envia a etiqueta com a mesma versão: `git tag sdk-v0.2.0 && git push origin sdk-v0.2.0`.
 3. O workflow confirma que a etiqueta bate com a versão, corre os testes e publica.
 
-O workflow precisa de uma destas duas coisas, configurada uma vez: o segredo `NPM_TOKEN` no repositório (um "Granular access token" do npmjs.com só com permissão de publicar este pacote), ou "Trusted publishing" no npmjs.com apontado para este repositório e para `publish-sdk.yml`.
+A etiqueta tem de apontar para um commit do `main`. A primeira publicação usa o segredo `NPM_TOKEN` do repositório: um "Granular access token" do npmjs.com com permissão de escrita e a opção de contornar a verificação em dois passos (expira, no máximo, ao fim de 90 dias). Depois de o pacote existir no npm, liga "Trusted publishing" nas definições do pacote, apontado para este repositório e para `publish-sdk.yml`, e apaga o segredo: a partir daí não há chave nenhuma para guardar nem renovar.
