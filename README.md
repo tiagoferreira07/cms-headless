@@ -164,7 +164,7 @@ Criar uma coleção nova **não altera a base de dados**: só se acrescentam lin
 
 ## API pública (`/api/v1`)
 
-A descrição OpenAPI 3.1 desta API está em [`docs/openapi.json`](docs/openapi.json) (para gerar um cliente, importar no Postman ou dar a um agente), e com o CMS a correr em `/docs/api`, numa página onde se pode experimentar cada pedido. Num computador local (`APP_ENV=local`) a página está aberta; num servidor, só a vê um super admin com sessão iniciada no painel. É gerada a partir do código pelo [Scramble](https://scramble.dedoc.co): depois de mudar a API, corre `php artisan scramble:export` (um teste falha se o ficheiro ficar desatualizado).
+A descrição OpenAPI 3.1 desta API está em [`docs/openapi.json`](docs/openapi.json) (para gerar um cliente, importar no Postman ou dar a um agente), e com o CMS a correr em `/docs/api`, numa página onde se pode experimentar cada pedido. A página só abre num computador local (`APP_ENV=local`), porque carrega o visualizador de um CDN; num servidor dá 403, e serve o ficheiro do repositório. O `servers` do ficheiro aponta para `http://localhost:8000`: troca-o pelo endereço do site ao gerar um cliente. É gerada a partir do código pelo [Scramble](https://scramble.dedoc.co): depois de mudar a API, corre `php artisan scramble:export` (um teste falha se o ficheiro ficar desatualizado).
 
 Envia a chave em `Authorization: Bearer <chave>` ou em `X-Api-Key: <chave>`. Chaves no URL são recusadas, porque os URLs ficam em logs. A chave precisa da habilidade `read`: sem ela, a resposta é `403`.
 

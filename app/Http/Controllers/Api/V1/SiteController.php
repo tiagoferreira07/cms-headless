@@ -8,6 +8,7 @@ use App\Support\SiteContent;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
+use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,6 +28,8 @@ class SiteController extends Controller
     #[Endpoint(title: 'Páginas', description: 'Sem `path`: a lista das páginas publicadas (`id`, `parent_id`, `title`, `path`, `published_at`, `updated_at`), para as rotas e o sitemap de um front-end. Com `path`: essa página, com os blocos e o SEO. 404 se não houver página publicada nesse caminho.')]
     #[QueryParameter('path', description: 'O caminho de uma página; `/` é a página inicial.', example: '/servicos/web')]
     #[QueryParameter('preview', description: '`1` mostra também o que ainda não está publicado. Só com uma chave que tenha a habilidade `preview`; nunca fica em cache.', type: 'int', example: 1)]
+    #[Response(200, 'Sem `path`, a lista das páginas; com `path`, a página com `blocks` e `seo`.', type: 'array{data: list<array{id: string, parent_id: string|null, title: string, path: string, published_at: string|null, updated_at: string|null}>}|array{data: array<string, mixed>}')]
+    #[Response(404, 'Não há nenhuma página publicada neste caminho.')]
     public function pages(Request $request, SiteContent $content): JsonResponse
     {
         $params = $request->validate(['path' => ['sometimes', 'string', 'max:1000']]);
@@ -49,6 +52,8 @@ class SiteController extends Controller
     }
 
     #[Endpoint(title: 'Um menu', description: 'Os itens de um menu (na demonstração, `topo` e `rodape`), já com os endereços das páginas. 404 se não existir.')]
+    #[Response(200, 'O menu.', type: 'array{data: array<string, mixed>}')]
+    #[Response(404, 'Não há nenhum menu com este handle.')]
     public function menu(Request $request, SiteContent $content, string $handle): JsonResponse
     {
         $menu = $content->menu($this->site($request), $handle);
@@ -58,6 +63,7 @@ class SiteController extends Controller
     }
 
     #[Endpoint(title: 'Definições', description: 'As definições do site (nome, contactos, redes sociais, aparência…), agrupadas como no painel.')]
+    #[Response(200, 'As definições, por grupo.', type: 'array{data: array<string, array<string, mixed>>}')]
     public function settings(Request $request, SiteContent $content): JsonResponse
     {
         return $this->respond($request, ['data' => (object) $content->settings($this->site($request))]);
