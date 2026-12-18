@@ -1,5 +1,5 @@
-# Development image. A production image (code copied in, composer install --no-dev,
-# config/route cache) comes in the hardening milestone.
+# Development image (the code is mounted from your computer). The production image is
+# docker/production/Dockerfile (docker-compose.production.yml).
 FROM serversideup/php:8.4-fpm-nginx
 
 USER root

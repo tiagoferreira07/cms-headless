@@ -1,0 +1,74 @@
+# One client's site in production, with the image of docker/production/Dockerfile: the site, the queue worker,
+# the scheduler (publishing, trash, backups at 03:00) and PostgreSQL 17. On the server, next to a .env made from
+# .env.example (APP_KEY, APP_URL, DB_*, MAIL_*):
+#
+#   docker compose -f docker-compose.production.yml up -d --build
+#   docker compose -f docker-compose.production.yml exec app php artisan cms:admin tu@exemplo.pt
+#
+# The site answers on port 8080: put a proxy with HTTPS in front (Caddy, Nginx, Cloudflare) and set TRUSTED_PROXIES.
+# Guide: NOVO-CLIENTE.md, "Com Docker".
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/production/Dockerfile
+  image: ${COMPOSE_PROJECT_NAME:-cms}-app
+  env_file: .env
+  environment:
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: 5432
+  volumes:
+    - storage:/var/www/html/storage/app
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      # Each start: storage:link, migrations, config/route/view caches.
+      AUTORUN_ENABLED: "true"
+
+  # Sends the webhooks and the emails (contact form, password reset).
+  queue:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-queue"]
+      start_period: 10s
+
+  # Scheduled publishing, trash and failed sign-ins clean-up, and the database backup (cms:backup) at 03:00.
+  scheduler:
+    <<: *app
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  storage:
+  pgdata:

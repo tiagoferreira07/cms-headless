@@ -112,6 +112,36 @@ jobs:
       - name: Build
         run: npm run build
 
+  docker:
+    name: Imagem de produção (Docker)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -f docker/production/Dockerfile -t cms-production .
+
+      # The image starts against PostgreSQL 17, migrates, answers /up and copies the database with its pg_dump.
+      - name: Start it with PostgreSQL 17
+        run: |
+          docker network create cms
+          docker run -d --name db --network cms -e POSTGRES_DB=cms -e POSTGRES_USER=cms -e POSTGRES_PASSWORD=secret postgres:17-alpine
+          docker run -d --name app --network cms -p 8080:8080 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_URL=http://localhost:8080 \
+            -e DB_CONNECTION=pgsql -e DB_HOST=db -e DB_DATABASE=cms -e DB_USERNAME=cms -e DB_PASSWORD=secret \
+            -e AUTORUN_ENABLED=true cms-production
+          for i in $(seq 1 60); do curl -fsS http://localhost:8080/up && break; sleep 2; done
+          curl -fsS http://localhost:8080/up
+          curl -fsS -o /dev/null http://localhost:8080/admin
+
+      - name: Back up the database inside the container
+        run: docker exec app php artisan cms:backup
+
+      - name: Logs
+        if: failure()
+        run: docker logs app
+
   e2e:
     name: Ponta a ponta (Playwright)
     runs-on: ubuntu-latest

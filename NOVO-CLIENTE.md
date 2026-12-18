@@ -282,3 +282,19 @@ php artisan up
 ```
 
 - [ ] O `queue:restart` pede ao worker para acabar o trabalho que tem em mãos e parar. O `supervisor` arranca-o logo a seguir, já com o código novo. Sem este passo, o worker continua com o código antigo.
+
+### 7.8 Com Docker, em vez dos passos 7.3 e 7.4
+
+Se o servidor do cliente tiver Docker, a imagem de produção (`docker/production/Dockerfile`) já traz o código, os pacotes PHP sem os de desenvolvimento, o painel compilado e o `pg_dump` 17 para as cópias de segurança. O `docker-compose.production.yml` arranca o site, o worker da fila, o agendador e o PostgreSQL 17.
+
+- [ ] No servidor, com o projeto do cliente e o `.env` do passo 7.1 (com `DB_HOST=db`; o resto do `.env` é igual):
+
+```bash
+docker compose -f docker-compose.production.yml up -d --build
+docker compose -f docker-compose.production.yml exec app php artisan cms:admin tu@exemplo.pt
+```
+
+- [ ] Em cada arranque, o contentor do site cria a ligação `storage`, corre as migrações e faz as caches da configuração, das rotas e das vistas. Depois de mudar o `.env`, basta `docker compose -f docker-compose.production.yml up -d`.
+- [ ] O site responde na porta 8080. Põe à frente um proxy com HTTPS (Caddy, Nginx ou Cloudflare), como no passo 7.2, e define `TRUSTED_PROXIES` no `.env`.
+- [ ] Os ficheiros enviados no painel e as cópias de segurança ficam no volume `storage`, e a base de dados no volume `pgdata`. Não apagues os volumes (`docker compose down -v` apaga-os).
+- [ ] Para atualizar: `git pull` e `docker compose -f docker-compose.production.yml up -d --build`.

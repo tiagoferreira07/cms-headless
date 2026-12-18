@@ -93,6 +93,7 @@ Estado real a 18 de dezembro de 2026 (até ao PR 23): o que o código faz, o que
 | `php artisan cms:admin email` | ✅ | Primeiro admin em produção. |
 | `php artisan cms:media-variants` | ✅ | Faz as cópias mais pequenas das imagens que ainda não as têm (as enviadas antes do PR 17); `--all` refaz todas. Só conta as imagens que ganharam cópias; se alguma falhar (memória, sem exif, disco), diz qual e acaba com código 1. |
 | `php artisan cms:two-factor-off email` | ✅ | Desliga a verificação em dois passos de uma conta (telemóvel e códigos de recuperação perdidos). |
+| Imagem Docker de produção | ✅ | `docker/production/Dockerfile` (código, pacotes sem os de desenvolvimento, painel compilado, `pg_dump` 17) e `docker-compose.production.yml` (site, worker, agendador, PostgreSQL 17). Em cada arranque: migrações e caches. O CI constrói a imagem e arranca-a com o PostgreSQL. Guia em `NOVO-CLIENTE.md` §7.8. |
 | Tarefas agendadas | ✅ | `cms:publish-scheduled` (cada minuto), `cms:media-purge` e `cms:activity-purge` (todos os dias), `cms:backup` (às 03:00). |
 | `php artisan cms:backup` | ✅ | Cópia de segurança da base de dados em `storage/app/private/backups` (ou noutro disco, `CMS_BACKUP_DISK`), com `pg_dump` no PostgreSQL; apaga as cópias com mais de 14 dias. Como repor: README, "Cópias de segurança". Os ficheiros enviados não vão na cópia. |
 | Mensagens de erro em português | ✅ | Validação com os nomes dos campos do painel, e 401, 403, 404, 419, 429. Um `.env` antigo com `APP_LOCALE=en` mostra-as em inglês: muda para `pt_PT`. |

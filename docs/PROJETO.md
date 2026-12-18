@@ -39,6 +39,7 @@ O objetivo do Tiago para a base (13/12): **um CMS sem bugs e previsível**, para
 | Sessão do painel | O painel entra com sessão no endereço em que foi aberto, mesmo que não seja o do `APP_URL` (por exemplo `127.0.0.1:8001`): `Sanctum::currentRequestHost()` em `config/sanctum.php`. Pedidos de outros sites continuam sem sessão. | Gestor, PR 22 (aconteceu no Mac do Tiago) |
 | Imagens em vários tamanhos | Cópias WebP de 480, 960, 1600 e 2400 px de cada JPEG, PNG e WebP, feitas com o GD (sem dependências novas) ao enviar o ficheiro, e `srcset` com o `sizes` de cada componente no site. As antigas com `cms:media-variants`. O disco S3 (a outra metade do B11) fica para quando um cliente o pedir. | Tiago (sim a 14/12), PR 17 |
 | Cópias de segurança | `php artisan cms:backup` todos os dias às 03:00 (agendador): `pg_dump` em formato próprio no PostgreSQL (`CMS_PG_DUMP` para outro caminho), cópia comprimida em SQLite. Ficam no disco `CMS_BACKUP_DISK` (por omissão `storage/app/private/backups`) e as com mais de `CMS_BACKUP_KEEP_DAYS` dias (14) saem. Os ficheiros enviados não vão na cópia. Como repor: README. | Tiago pediu a 18/12, PR 25 |
+| Produção com Docker | Uma imagem por cliente (`docker/production/Dockerfile`, sobre `serversideup/php:8.4-fpm-nginx`) com o código, os pacotes sem os de desenvolvimento, o painel compilado e o `pg_dump` 17. A mesma imagem corre o site, o worker e o agendador (`docker-compose.production.yml`, com PostgreSQL 17). Migrações e caches em cada arranque; `storage/app` (ficheiros e cópias) num volume. O CI constrói-a e arranca-a com o PostgreSQL. Continua a dar para instalar sem Docker (`NOVO-CLIENTE.md` §7). | Tiago pediu a 18/12, PR 26 |
 | Vídeos | MP4 e WebM na biblioteca, até 20 MB (`CMS_MEDIA_MAX_KB`). Um campo de ficheiro aceita `image`, `video` ou `any`, e o servidor confirma-o. Nos slides, sem som, em ciclo e com imagem de capa. | PR 14 |
 
 **Decisões pedidas ao Tiago:** a lista de 13/12, com recomendações, está no fim de [`AUDITORIA.md`](AUDITORIA.md#5-plano-de-reestruturação). A 14/12 o Tiago disse sim às cinco que faltavam, todas no `main` (PRs 15 a 19). A 17/12 escolheu as correções 1 a 4 da lista seguinte (PRs 20 a 24); as funcionalidades 5 a 8 estão em [Próximas tarefas](#próximas-tarefas-por-ordem).
@@ -101,7 +102,8 @@ No claude.ai cada papel era uma conversa separada. No VS Code, a sessão princip
 | [22](https://github.com/tiagoferreira07/cms-headless/pull/22) | O painel entra com sessão noutro endereço ou porta que não o do `APP_URL` | No `main` (`7418696`) |
 | [23](https://github.com/tiagoferreira07/cms-headless/pull/23) | Rascunhos: `edit_version` e 409 para dois editores, `updated_at` só quando o site muda, versão ao descartar, `''` como `null` nos blocos | No `main` (`1808f9d`) |
 | [24](https://github.com/tiagoferreira07/cms-headless/pull/24) | Este resumo e `ARQUITETURA.md` em dia | No `main` (`7fe8a8b`) |
-| [25](https://github.com/tiagoferreira07/cms-headless/pull/25) | Cópias de segurança automáticas da base de dados (`cms:backup`, todos os dias às 03:00) | Aberto |
+| [25](https://github.com/tiagoferreira07/cms-headless/pull/25) | Cópias de segurança automáticas da base de dados (`cms:backup`, todos os dias às 03:00) | No `main` (`6439c78`) |
+| [26](https://github.com/tiagoferreira07/cms-headless/pull/26) | Imagem Docker de produção (`docker/production/Dockerfile`, `docker-compose.production.yml`) construída e arrancada no CI | Aberto |
 
 **Ramo antigo que importa**
 
@@ -117,7 +119,7 @@ O plano de reestruturação de 13/12 está em [`docs/AUDITORIA.md`](AUDITORIA.md
 4. ~~Documentação em dia~~ (PR 24).
 5. ~~Cópias de segurança automáticas da base de dados~~ (PR 25).
 6. Documentação da API (OpenAPI), útil também para um servidor MCP mais tarde.
-7. Imagem Docker para produção, para pôr um cliente online.
+7. ~~Imagem Docker para produção, para pôr um cliente online~~ (PR 26).
 8. Publicar o SDK de JavaScript no npm.
 
 A 18/12 o Tiago pediu também as 5 a 8 ("faz tudo"), um PR de cada vez, pela ordem 5, 7, 6 e 8. Na 6 falta o Tiago escolher entre o Scramble (dependência nova, gera o OpenAPI a partir do código) e um ficheiro escrito à mão. Na 8 a primeira publicação precisa da conta npm do Tiago. Fora da lista ficam as notas abaixo e o disco S3 (a outra metade do B11), quando um cliente o pedir.

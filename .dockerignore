@@ -1,0 +1,24 @@
+# Kept out of the production image (docker/production/Dockerfile) and of its build context.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/storage
+public/hot
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*.php
+database/*.sqlite
+tests/e2e/.auth
+test-results
+playwright-report
+docs/LOCAL.md
+packages/cms-client/node_modules
