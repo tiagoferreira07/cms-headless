@@ -25,7 +25,7 @@ class ContentController extends Controller
     use PublicApiResponses;
 
     #[Endpoint(title: 'Coleções', description: 'As coleções do site, com os campos de cada uma (`handle`, `label`, `type`, `required`, `options`).')]
-    #[Response(200, 'As coleções.', type: 'array{data: list<array{handle: string, name: string, kind: "collection"|"singleton", fields: list<array{handle: string, label: string, type: string, required: bool, options: array<string, mixed>|null}>}>}')]
+    #[Response(200, 'As coleções.', type: 'array{data: list<array{handle: string, name: string, kind: "collection"|"singleton", fields: list<array{handle: string, label: string, type: string, required: bool, options: array<string, mixed>|list<mixed>|null}>}>}')]
     public function collections(Request $request): JsonResponse
     {
         $collections = $this->site($request)->collections()->with('fields')->orderBy('name')->get()

@@ -32,6 +32,7 @@ class ApiDocumentationTest extends TestCase
             ?? data_get($document, "paths.{$path}.get.responses.200.content.application/json.schema.properties.data");
 
         $this->assertSame('object', $data('/settings')['type']);
+        $this->assertSame([], $data('/settings')['additionalProperties']);
         $this->assertSame('object', $data('/content/{handle}/{idOrSlug}')['type']);
         $this->assertSame('array', $data('/content/{handle}')['type']);
         $this->assertSame('object', $data('/content/{handle}', 1)['type']);
@@ -39,6 +40,8 @@ class ApiDocumentationTest extends TestCase
         $this->assertSame([['chave_bearer' => []], ['chave_header' => []]], $document['security']);
         $this->assertSame('deepObject', collect($document['paths']['/content/{handle}']['get']['parameters'])->firstWhere('name', 'filter')['style']);
         $this->assertArrayHasKey('401', $document['paths']['/settings']['get']['responses']);
+        $options = $data('/collections')['items']['properties']['fields']['items']['properties']['options'];
+        $this->assertContains('array', array_column($options['anyOf'], 'type'));
     }
 
     public function test_the_committed_docs_openapi_json_matches_the_code(): void

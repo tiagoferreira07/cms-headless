@@ -81,11 +81,18 @@
                                                                     "type": "boolean"
                                                                 },
                                                                 "options": {
-                                                                    "type": [
-                                                                        "object",
-                                                                        "null"
-                                                                    ],
-                                                                    "additionalProperties": {}
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "additionalProperties": {}
+                                                                        },
+                                                                        {
+                                                                            "type": "array"
+                                                                        },
+                                                                        {
+                                                                            "type": "null"
+                                                                        }
+                                                                    ]
                                                                 }
                                                             },
                                                             "required": [
@@ -115,13 +122,58 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -299,7 +351,22 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "description": "Um filtro, uma ordena\u00e7\u00e3o ou um par\u00e2metro inv\u00e1lido.",
@@ -351,10 +418,40 @@
                         }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -433,7 +530,22 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "description": "O registo n\u00e3o existe ou n\u00e3o est\u00e1 publicado.",
@@ -446,10 +558,40 @@
                         }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -546,7 +688,60 @@
                                             "properties": {
                                                 "data": {
                                                     "type": "object",
-                                                    "additionalProperties": {}
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "parent_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "title": {
+                                                            "type": "string"
+                                                        },
+                                                        "path": {
+                                                            "type": "string"
+                                                        },
+                                                        "template": {
+                                                            "type": "string"
+                                                        },
+                                                        "seo": {
+                                                            "type": "object",
+                                                            "additionalProperties": {}
+                                                        },
+                                                        "blocks": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "additionalProperties": {}
+                                                            }
+                                                        },
+                                                        "published_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "updated_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "parent_id",
+                                                        "title",
+                                                        "path",
+                                                        "template",
+                                                        "seo",
+                                                        "blocks",
+                                                        "published_at",
+                                                        "updated_at"
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -559,7 +754,22 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -584,10 +794,40 @@
                         }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -620,7 +860,26 @@
                                     "properties": {
                                         "data": {
                                             "type": "object",
-                                            "additionalProperties": {}
+                                            "properties": {
+                                                "handle": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "handle",
+                                                "name",
+                                                "items"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -631,7 +890,22 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "description": "N\u00e3o h\u00e1 nenhum menu com este handle.",
@@ -653,10 +927,40 @@
                         }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -664,14 +968,14 @@
         "/settings": {
             "get": {
                 "operationId": "site.settings",
-                "description": "As defini\u00e7\u00f5es do site (nome, contactos, redes sociais, apar\u00eancia\u2026), agrupadas como no painel.",
+                "description": "As defini\u00e7\u00f5es do site (nome, contactos, redes sociais, apar\u00eancia\u2026), uma chave por defini\u00e7\u00e3o (`email`, `logo`\u2026). Os ficheiros v\u00eam como objeto.",
                 "summary": "Defini\u00e7\u00f5es",
                 "tags": [
                     "Site"
                 ],
                 "responses": {
                     "200": {
-                        "description": "As defini\u00e7\u00f5es, por grupo.",
+                        "description": "As defini\u00e7\u00f5es, uma chave por defini\u00e7\u00e3o.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -679,10 +983,7 @@
                                     "properties": {
                                         "data": {
                                             "type": "object",
-                                            "additionalProperties": {
-                                                "type": "object",
-                                                "additionalProperties": {}
-                                            }
+                                            "additionalProperties": {}
                                         }
                                     },
                                     "required": [
@@ -693,13 +994,58 @@
                         }
                     },
                     "429": {
-                        "description": "Pedidos a mais com esta chave num minuto."
+                        "description": "Pedidos a mais com esta chave num minuto.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
-                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida."
+                        "description": "Falta a chave de API, ou n\u00e3o \u00e9 v\u00e1lida.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "A chave n\u00e3o tem a habilidade `read`."
+                        "description": "A chave n\u00e3o tem a habilidade `read`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
