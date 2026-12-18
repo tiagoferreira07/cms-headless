@@ -125,6 +125,21 @@ php artisan cms:two-factor-off tu@exemplo.pt
 | `api_keys` | Chaves de API (só o hash) |
 | `webhooks`, `webhook_deliveries` | Webhooks e as suas entregas |
 
+### Cópias de segurança
+
+`php artisan cms:backup` copia a base de dados inteira para `storage/app/private/backups` (nunca é servida pelo site). O agendador corre-o todos os dias às 03:00, e cada cópia nova apaga as que têm mais de 14 dias (`CMS_BACKUP_KEEP_DAYS`). Para guardar as cópias fora do servidor, aponta `CMS_BACKUP_DISK` para um disco S3. Os ficheiros enviados no painel não vão na cópia: ficam no disco dos ficheiros (`CMS_MEDIA_DISK`) e copiam-se com ele.
+
+- **PostgreSQL:** usa o `pg_dump`, que tem de ser da mesma versão do servidor (17). No Mac com o Homebrew, o `pg_dump` do `postgresql@17` costuma não estar no PATH: põe `CMS_PG_DUMP=/opt/homebrew/opt/postgresql@17/bin/pg_dump` no `.env`. A cópia fica no formato do `pg_dump` (`.dump`, já comprimida).
+- **SQLite:** uma cópia do ficheiro (`.sqlite.gz`).
+
+Para repor uma cópia do PostgreSQL numa base de dados (apaga o que lá estiver):
+
+```bash
+pg_restore --clean --if-exists --no-owner -d padaria_silva storage/app/private/backups/Padaria-Silva-2026-12-18-030000.dump
+```
+
+Experimenta primeiro numa base de dados vazia (`createdb teste_copia` e `-d teste_copia`): uma cópia só vale se der para a repor.
+
 ## Testes
 
 ```bash
